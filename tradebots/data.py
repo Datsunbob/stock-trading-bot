@@ -91,6 +91,21 @@ async def fetch_minutes(client, ticker, days=7) -> dict | None:
     return clean(old + [r for r in new if r[0] > last])
 
 
+async def fetch_open_averages(client, tickers, day: int) -> dict:
+    """{ticker: average price of 9:30 to 9:35} for one session, on the same adjustment as daily history."""
+    d = datetime.strptime(str(day), "%Y%m%d").replace(hour=9, minute=30, tzinfo=NY)
+    names = {t.replace("-", "."): t for t in tickers}
+    params = {"symbols": ",".join(names), "timeframe": "5Min", "start": d.isoformat(), "end": (d + timedelta(minutes=4, seconds=59)).isoformat(),
+              "limit": 10000, "adjustment": "all", "feed": "sip"}
+    while True:
+        r = await client.get(f"{_ALPACA}/bars", params=params, headers=_alpaca_headers())
+        if r.status_code == 429 or r.status_code >= 500:
+            await asyncio.sleep(3)
+            continue
+        r.raise_for_status()
+        return {names[s]: bars[0]["vw"] for s, bars in (r.json().get("bars") or {}).items() if bars}
+
+
 async def fetch_five_minutes(client, ticker, start: datetime) -> dict:
     """Years of 5-minute regular-hours bars. `w` is the volume-weighted price inside each bar."""
     rows, token = [], None

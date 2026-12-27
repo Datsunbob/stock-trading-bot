@@ -21,7 +21,7 @@ from .strategies import BY_ID, STRATEGIES, Bars
 log = logging.getLogger("research")
 WINDOWS = ("full", "prior", "recent")
 SEED = 20261227
-VERSION = 3  # raise when rules, costs or checks change, so the service runs everything again
+VERSION = 4  # raise when rules, costs or checks change, so the service runs everything again
 
 
 def _date(yyyymmdd):
@@ -234,8 +234,7 @@ def pick_bots(df: pd.DataFrame, universe: pd.DataFrame, per_book: int) -> pd.Dat
     return df.loc[chosen]
 
 
-def research(data: dict, meta: list[dict], progress=lambda msg: None) -> dict:
-    universe = choose_universe(data, meta, config.UNIVERSE_SIZE)
+def research(data: dict, universe: pd.DataFrame, progress=lambda msg: None) -> dict:
     progress(f"Testing {len(universe) * 2 * len(STRATEGIES):,} pairs")
     real = backtest(universe, data)
     noise = []

@@ -1,5 +1,6 @@
 """The always-on service: live prices, paper bots, nightly research and the dashboard."""
 import asyncio
+import json
 import logging
 import secrets
 import time
@@ -15,9 +16,11 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse, Response
 
 from . import config, data, market
+from .audit import audit
 from .data import NY
 from .engine import LEVERAGED_BOOK, LONG_BOOK
-from .research import VERSION, confirm_on_five_minutes, load_outlook, pick_bots, research, terms_at
+from .repair import from_real_start, repair
+from .research import VERSION, choose_universe, confirm_on_five_minutes, load_outlook, pick_bots, research, terms_at
 from .strategies import BY_ID, STRATEGIES
 from .trader import Desk, Store
 from .universe import candidates
@@ -37,6 +40,7 @@ class Service:
         self.status = {"data": "Starting", "job": "", "error": "", "quotes_at": 0, "news_at": 0}
         self.client = httpx.AsyncClient(timeout=20)
         self.busy = asyncio.Lock()
+        self.audit = None
 
     # ------------------------------------------------------------ research
 
@@ -51,6 +55,32 @@ class Service:
         """Changes when the rules or the market research change, which calls for a fresh run."""
         outlook = load_outlook()
         return [VERSION, 0 if outlook is None else int(pd.util.hash_pandas_object(outlook).sum() % 2**53)]
+
+    async def open_ratios(self, daily):
+        """First-five-minute average over the recorded open, per ticker and day. Kept on disk, so a normal night
+        fetches one day. A ratio does not change when history is re-adjusted later."""
+        path = config.DATA_DIR / "opens.json"
+        known = json.loads(path.read_text()) if path.exists() else {}
+        want = {}
+        for t, b in daily.items():
+            have = known.setdefault(t, {})
+            for d in b["date"][-int(252 * config.YEARS + 260):]:
+                if str(int(d)) not in have:
+                    want.setdefault(int(d), []).append(t)
+        gate, left = asyncio.Semaphore(4), [len(want)]
+
+        async def one(day, tickers):
+            async with gate:
+                got = await data.fetch_open_averages(self.client, tickers, day)
+            for t in tickers:
+                i = np.searchsorted(daily[t]["date"], day)
+                known[t][str(day)] = round(got[t] / float(daily[t]["o"][i]), 6) if t in got else 1.0
+            left[0] -= 1
+            self.status["job"] = f"Checking opening prices: {left[0]:,} days to go"
+
+        await asyncio.gather(*(one(d, t) for d, t in want.items()))
+        await asyncio.to_thread(path.write_text, json.dumps(known))
+        return {t: {int(d): k for d, k in v.items()} for t, v in known.items()}
 
     async def five_minutes(self, tickers):
         """5-minute history for these tickers, kept on disk for a week."""
@@ -95,10 +125,16 @@ class Service:
             daily = {t: b for t, b in daily.items() if len(b["c"])}
             if len(daily) < 300:
                 raise RuntimeError(f"Only {len(daily)} instruments came back with prices")
+            daily = {t: from_real_start(t, b) for t, b in daily.items()}
+            universe = choose_universe(daily, meta, config.UNIVERSE_SIZE)
+            daily = {t: daily[t] for t in universe.ticker} | {"SPY": daily["SPY"]}
+            daily, fixes = repair(daily, await self.open_ratios(daily))
             data.save_daily(daily)
             self.daily = daily
-            out = await asyncio.to_thread(research, daily, meta, lambda m: self.status.update(job=m))
+            out = await asyncio.to_thread(research, daily, universe, lambda m: self.status.update(job=m))
             df, self.universe, summary = out["results"], out["universe"], out["summary"]
+            self.audit = await asyncio.to_thread(audit, self.universe, daily, df) | {"repairs": fixes}
+            summary["repairs"] = len(fixes)
             waiting = not self.desk.bots or all(b.s["sessions"] == 0 for b in self.desk.bots)
             day = df[df.winner & df.strategy.str.startswith("D")]
             five = await self.five_minutes(sorted(day.ticker.unique()))
@@ -287,6 +323,16 @@ async def candles(ticker: str, tier: str = "5m"):
     if tier not in market.TIERS:
         raise HTTPException(400)
     return await service.candles(ticker.upper(), tier)
+
+
+@app.get("/api/audit")
+def data_audit():
+    """Price-history digest and result checks from the latest run."""
+    if service.audit is None:
+        if service.results is None:
+            raise HTTPException(404)
+        service.audit = audit(service.universe, service.daily, service.results)
+    return service.audit
 
 
 SORTS = {"full_ret", "recent_ret", "full_sharpe", "full_mdd", "risk", "prospects", "score", "full_trades"}
