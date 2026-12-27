@@ -142,7 +142,8 @@ def load_outlook() -> pd.DataFrame | None:
     if not path.exists():
         return None
     with open(path, newline="") as f:
-        rows = [{"ticker": r["ticker"].strip().upper(), **{k: _num(r.get(k)) for k in ("daytrade_score", "outlook_2027_score")}}
+        rows = [{"ticker": r["ticker"].strip().upper(), **{k: _num(r.get(k)) for k in ("daytrade_score", "outlook_2027_score")},
+                 "weight": 0.125 if r.get("confidence") == "low" else 0.25}
                 for r in csv.DictReader(f) if r.get("ticker")]
     return pd.DataFrame(rows).drop_duplicates("ticker").set_index("ticker") if rows else None
 
@@ -170,7 +171,8 @@ def add_prospects(df: pd.DataFrame, data: dict) -> pd.DataFrame:
     if outlook is not None:
         view = np.where(df.book == LONG_BOOK, df.ticker.map(outlook.outlook_2027_score), df.ticker.map(outlook.daytrade_score))
         df["outlook"] = view
-        base = np.where(np.isnan(view), base, 0.75 * base + 0.25 * view)
+        weight = df.ticker.map(outlook.weight)  # low-confidence views, often from one source, count half
+        base = np.where(np.isnan(view), base, (1 - weight) * base + weight * view)
     else:
         df["outlook"] = np.nan
     df["prospects"] = np.round(base, 1)
