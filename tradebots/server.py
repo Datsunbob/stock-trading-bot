@@ -1,5 +1,6 @@
 """The always-on service: live prices, paper bots, nightly research and the dashboard."""
 import asyncio
+import hmac
 import json
 import logging
 import secrets
@@ -8,12 +9,13 @@ from base64 import b64decode
 from contextlib import asynccontextmanager
 from datetime import datetime, timedelta
 from pathlib import Path
+from urllib.parse import parse_qs
 
 import httpx
 import numpy as np
 import pandas as pd
 from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import FileResponse, JSONResponse, Response
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, Response
 
 from . import config, data, fast, market
 from .audit import audit
@@ -278,16 +280,54 @@ async def lifespan(_):
 app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
 
 
+def _clean(typed: str) -> str:
+    """Phones add spaces and quotes when pasting, and Railway's raw view copies NAME="value"."""
+    return typed.strip().removeprefix("DASH_PASSWORD").strip(" \t\r\n=\"'")
+
+
+def _right(typed: str) -> bool:
+    return secrets.compare_digest(_clean(typed).encode(), config.DASH_PASSWORD.strip().encode())
+
+
+def _pass() -> str:
+    """Cookie value for a signed-in browser. Changing the password signs everyone out."""
+    return hmac.new(config.DASH_PASSWORD.encode(), b"dashboard sign-in", "sha256").hexdigest()
+
+
+def _login(note="", code=200):
+    return HTMLResponse((WEB / "login.html").read_text().replace("<!--note-->", note), code, headers={"Cache-Control": "no-store"})
+
+
 @app.middleware("http")
 async def password(request: Request, call_next):
-    if request.url.path != "/health" and config.DASH_PASSWORD:
-        try:
-            user, _, pw = b64decode(request.headers["authorization"].removeprefix("Basic ")).decode().partition(":")
-        except (KeyError, ValueError):
-            user = pw = ""
-        if not (secrets.compare_digest(user.encode(), config.DASH_USER.encode()) & secrets.compare_digest(pw.encode(), config.DASH_PASSWORD.encode())):
-            return Response(status_code=401, headers={"WWW-Authenticate": 'Basic realm="Stock paper bots"'})
-    return await call_next(request)
+    if request.url.path in ("/health", "/login") or not config.DASH_PASSWORD:
+        return await call_next(request)
+    if secrets.compare_digest(request.cookies.get("signed_in", "").encode(), _pass().encode()):
+        return await call_next(request)
+    try:  # scripts sign in with a header
+        user, _, pw = b64decode(request.headers["authorization"].removeprefix("Basic ")).decode().partition(":")
+        if user.strip().lower() == config.DASH_USER.lower() and _right(pw):
+            return await call_next(request)
+    except (KeyError, ValueError):
+        pass
+    return _login() if request.url.path == "/" else Response(status_code=401)
+
+
+@app.get("/login")
+def login_page():
+    return RedirectResponse("/", 303)
+
+
+@app.post("/login")
+async def login(request: Request):
+    typed = parse_qs((await request.body())[:2000].decode("utf-8", "replace")).get("password", [""])[0]
+    if not config.DASH_PASSWORD or not _right(typed):
+        await asyncio.sleep(1)
+        note = "That is the variable's name. Paste its value, the text hidden behind the dots in Railway." if typed.strip() == "DASH_PASSWORD" else "That password did not match. Copy the value of DASH_PASSWORD again."
+        return _login(note, 401)
+    out = RedirectResponse("/", 303)
+    out.set_cookie("signed_in", _pass(), max_age=90 * 86400, httponly=True, secure=request.headers.get("x-forwarded-proto") == "https", samesite="lax")
+    return out
 
 
 @app.get("/health")
