@@ -21,7 +21,7 @@ from .strategies import BY_ID, STRATEGIES, Bars
 log = logging.getLogger("research")
 WINDOWS = ("full", "prior", "recent")
 SEED = 20261227
-VERSION = 4  # raise when rules, costs or checks change, so the service runs everything again
+VERSION = 5  # raise when rules, costs or checks change, so the service runs everything again
 
 
 def _date(yyyymmdd):
@@ -209,29 +209,13 @@ def confirm_on_five_minutes(df: pd.DataFrame, data: dict, groups: dict, five: di
     return df
 
 
-def pick_bots(df: pd.DataFrame, universe: pd.DataFrame, per_book: int) -> pd.DataFrame:
-    """Best winners, spread out so one stock, rule or sector cannot dominate a book. Day trades take the first half
-    of the places; swing trades fill any that day trades leave empty."""
-    group = universe.set_index("ticker").group
-    chosen = []
-    for book in (LONG_BOOK, LEVERAGED_BOOK):
-        pool = df[(df.book == book) & df.winner & df.confirmed].sort_values("score", ascending=False)
-        used, rules, groups, picks = set(), {}, {}, []
-        want = {"day": per_book - per_book // 2, "swing": per_book}
-        for style in ("day", "swing", "day"):
-            limit = want["day"] if style == "day" and not picks else per_book
-            for r in pool.itertuples():
-                g = group[r.ticker]
-                if len(picks) >= limit:
-                    break
-                if BY_ID[r.strategy].style != style or r.ticker in used or rules.get(r.strategy, 0) >= 3 or groups.get(g, 0) >= 5:
-                    continue
-                used.add(r.ticker)
-                rules[r.strategy] = rules.get(r.strategy, 0) + 1
-                groups[g] = groups.get(g, 0) + 1
-                picks.append(r.Index)
-        chosen += picks
-    return df.loc[chosen]
+def pick_bots(df: pd.DataFrame) -> pd.DataFrame:
+    """Every pair that made money both before this year and this year goes live on paper. `core` marks the ones
+    that also passed every check. Five trades in each period keeps one-off flukes out."""
+    ok = (df.prior_days >= 252) & (df.prior_ret > 0) & (df.recent_ret > 0) & (df.prior_trades >= 5) & (df.recent_trades >= 5)
+    bots = df[ok | (df.winner & df.confirmed)].copy()
+    bots["core"] = bots.winner & bots.confirmed
+    return bots.sort_values(["core", "score"], ascending=False)
 
 
 def research(data: dict, universe: pd.DataFrame, progress=lambda msg: None) -> dict:

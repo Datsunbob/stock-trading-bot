@@ -39,7 +39,7 @@ th:first-child,td:first-child,.t{text-align:left}tbody tr[data-t]{cursor:pointer
 <body>
 <main>
 <header>
-  <div><div class="dim">Paper money, all bots</div><div class="big" id="total">–</div><div id="totalsub" class="dim"></div></div>
+  <div><div class="dim">Paper money, core bots</div><div class="big" id="total">–</div><div id="totalsub" class="dim"></div></div>
   <div class="stats" id="top"></div>
 </header>
 <div class="note wide" id="notice" hidden></div>
@@ -54,9 +54,23 @@ th:first-child,td:first-child,.t{text-align:left}tbody tr[data-t]{cursor:pointer
   <section class="card"><h2>Agents</h2><div id="agents"></div></section>
 </div>
 <section class="card wide"><h2>Market heatmap <small>Today's change, busiest 60 names</small></h2><div class="heat" id="heat"></div></section>
-<section class="card wide"><h2>Bots <small id="botcount"></small></h2>
+<section class="card wide"><h2>Core bots: passed every check <small id="botcount"></small></h2>
   <div class="row" id="botfilter"></div>
   <div class="scroll"><table><thead><tr><th>Stock<th>PnL<th class="t">Now<th>Open PnL<th class="t">Strategy<th>Risk<th>Prospects<th>5-year PnL<th class="t">Verdict</tr></thead><tbody id="bots"></tbody></table></div></section>
+<section class="card wide"><h2>All bots that made money in both periods <small id="livecount"></small></h2>
+  <div class="row"><select id="lsort" aria-label="Sort by"><option value="live_pnl">Live PnL</option><option value="five_year_pnl">5-year PnL</option><option value="this_year_pnl">PnL this year</option><option value="live_trades">Live trades</option><option value="risk">Lowest risk</option></select>
+    <input id="lq" placeholder="Ticker or strategy" aria-label="Search bots" size="16"><a href="/api/profitable.csv" style="color:inherit">Download the full list</a></div>
+  <p class="dim" id="trial" style="margin:0 0 8px"></p>
+  <div class="scroll"><table><thead><tr><th>Stock<th>Live PnL<th>Live trades<th>5-year PnL<th>This year<th class="t">Strategy<th>Risk<th>Passed all checks</tr></thead><tbody id="live"></tbody></table></div>
+  <div class="row" style="margin-top:8px"><button id="lprev">Previous</button><button id="lnext">Next</button></div></section>
+<section class="card wide"><h2>Fast candle bots: 5 seconds to 4 hours <small id="fcount"></small></h2>
+  <p class="dim" id="fnote" style="margin:0 0 8px"></p>
+  <div class="scroll"><table><thead><tr><th>Candle<th class="t">Book<th>Days tested<th>Pairs tested<th>Made money earlier<th>And again later*<th>Repeat rate<th>Any pair up later*<th>Live bots<th>Ahead / behind<th>Live PnL</tr></thead><tbody id="fsizes"></tbody></table></div>
+  <div class="row" style="margin-top:12px"><select id="fsort" aria-label="Sort by"><option value="live_pnl">Live PnL</option><option value="recent_pnl">Later-period PnL</option><option value="earlier_pnl">Earlier-period PnL</option><option value="live_trades">Live trades</option></select>
+    <select id="fcandle" aria-label="Candle size"><option value="">All candles</option></select>
+    <input id="fq" placeholder="Ticker or strategy" aria-label="Search fast bots" size="16"><a href="/api/fast.csv" style="color:inherit">Download the full list</a></div>
+  <div class="scroll"><table><thead><tr><th>Stock<th>Candle<th>Live PnL<th>Live trades<th>Earlier PnL<th>Later PnL<th class="t">Strategy<th>Worst drop, daily closes<th class="t">Now</tr></thead><tbody id="fast"></tbody></table></div>
+  <div class="row" style="margin-top:8px"><button id="fprev">Previous</button><button id="fnext">Next</button></div></section>
 <div class="three wide">
   <section class="card"><h2>Equity <small id="bench"></small></h2><div id="curve"></div></section>
   <section class="card"><h2>Long and short exposure</h2><div class="bar" id="expo"></div><h2 style="margin-top:16px">Closed trades</h2><div class="stats" id="closed"></div></section>
@@ -92,7 +106,7 @@ const marks=L.createSeriesMarkers(candle,[])
 const cchart=L.createChart($('curve'),base),curve=cchart.addSeries(L.AreaSeries,{lineColor:'#9887ef',topColor:'#9887ef55',bottomColor:'#9887ef05',lineWidth:2,priceLineVisible:false})
 const ema=(b,n)=>{let k=2/(n+1),e=null,o=[];b.forEach((x,i)=>{e=e==null?x.close:e+k*(x.close-e);if(i>=n-1)o.push({time:x.time,value:e})});return o}
 const rs=(b,n=14)=>{let u=0,d=0,o=[];for(let i=1;i<b.length;i++){let c=b[i].close-b[i-1].close,a=Math.max(c,0),z=Math.max(-c,0);if(i<=n){u+=a/n;d+=z/n}else{u+=(a-u)/n;d+=(z-d)/n}if(i>=n)o.push({time:b[i].time,value:u+d?100*u/(u+d):50})}return o}
-$('tiers').innerHTML=['1m','5m','15m','30m','1h','4h','1D','1W'].map(t=>`<button data-tier="${t}" aria-pressed="${t==tier}">${t}</button>`).join('')
+$('tiers').innerHTML=['5s','15s','30s','45s','1m','2m','3m','5m','10m','15m','30m','45m','1h','2h','3h','4h','1D','1W'].map(t=>`<button data-tier="${t}" aria-pressed="${t==tier}">${t}</button>`).join('')
 $('tiers').onclick=e=>{let t=e.target.dataset.tier;if(!t)return;tier=t;[...$('tiers').children].forEach(b=>b.ariaPressed=b.dataset.tier==t);candles()}
 $('botfilter').innerHTML=[['all','All'],['open','In a trade'],['long','Long only'],['leveraged','Leveraged'],['day','Day trades'],['swing','Swing trades']].map(([k,n])=>`<button data-f="${k}" aria-pressed="${k==filter}">${n}</button>`).join('')
 $('botfilter').onclick=e=>{let f=e.target.dataset.f;if(!f)return;filter=f;[...$('botfilter').children].forEach(b=>b.ariaPressed=b.dataset.f==f);bots()}
@@ -114,7 +128,7 @@ function paint(){if(!S)return;let total=S.bots.reduce((a,b)=>a+b.equity,0),start
  let mine=S.bots.filter(b=>b.ticker==sym),b=mine.find(x=>x.side)||mine[0],h=S.heat.find(x=>x.ticker==sym);$('sym').textContent=sym||'–';$('px').innerHTML=b?.price?money(b.price):h?money(h.price):'';$('symnote').textContent=h?pct(h.change,2)+' today':''
  lines.forEach(l=>candle.removePriceLine(l));lines=[];if(b?.side)for(let[p,c,t]of[[b.entry,'#9887ef',(b.side>0?'Long ':'Short ')+b.leverage.toFixed(1)+'x'],[b.stop,'#f0585a','Stop'],[b.target,'#2ecc71','Take profit'],[b.liquidation,'#d28e05','Liquidation']])if(p>0)lines.push(candle.createPriceLine({price:p,color:c,title:t,lineWidth:1,lineStyle:2}))
  $('pos').innerHTML=b?`<h2>${esc(b.ticker)} ${side(b.side)} <small>${b.side?'Opened '+when(b.opened):'No open trade'}</small></h2><div class="mid">${colored(b.side?b.open_pnl:b.pnl)}</div><p class="dim" style="margin:2px 0 10px">${b.side?'on the open trade':'since the bot started'}. ${esc(b.strategy)}: ${esc(b.how)}</p><div class="stats">${(b.side?[['Entry',money(b.entry)],['Mark',money(b.price)],['Size',money(b.size,0)],['Stop',money(b.stop)],...(b.liquidation>0?[['Liquidation',money(b.liquidation)]]:[])]:[]).concat([['Bot value',money(b.equity)],['Risk (1–10)',b.risk],['Prospects',b.prospects]]).map(([a,c])=>`<div><span>${a}</span><b>${c}</b></div>`).join('')}</div>`:`<h2>Position</h2><p class="dim">No bot trades ${esc(sym||'this stock')}.</p>`
- bots();let L1=S.bots.filter(b=>b.side>0).reduce((a,b)=>a+b.size,0),S1=S.bots.filter(b=>b.side<0).reduce((a,b)=>a+b.size,0),all=L1+S1
+ let tr=S.trial;$('trial').textContent=tr.bots?`These include ${tr.bots.toLocaleString()} bots on trial that made money but missed at least one stricter check. Live so far, ${tr.ahead.toLocaleString()} are ahead and ${tr.behind.toLocaleString()} behind, for ${signed(tr.pnl)} in total. They are not counted in the headline balance.`:'';bots();let L1=S.bots.filter(b=>b.side>0).reduce((a,b)=>a+b.size,0),S1=S.bots.filter(b=>b.side<0).reduce((a,b)=>a+b.size,0),all=L1+S1
  $('expo').innerHTML=all?`<div style="flex:${L1};background:#17633a">Long ${money(L1,0)}</div><div style="flex:${S1};background:#7a2a30">Short ${money(S1,0)}</div>`:'<div class="dim" style="background:#1a1a25;flex:1">Nothing open</div>'
  let T=S.totals;$('closed').innerHTML=[['Trades',T.n],['Won',T.won],['Lost',T.n-T.won],['Win rate',T.n?Math.round(100*T.won/T.n)+'%':'–'],['Realized',colored(T.pnl)]].map(([a,b])=>`<div><span>${a}</span><b>${b}</b></div>`).join('')
  $('fills').innerHTML=S.trades.map(t=>`<div data-t="${esc(t.ticker)}"><b>${esc(t.ticker)}</b> ${side(t.side)} ${colored(t.pnl)}<br><span class="dim">${when(t.closed)} · ${esc(t.strategy)} · ${esc(t.reason)}</span></div>`).join('')||'<p class="dim">No closed trades yet.</p>'
@@ -129,7 +143,19 @@ async function rank(){let p=new URLSearchParams({book:$('rbook').value,sort:$('r
  $('rank').innerHTML=d.rows.map(r=>`<tr data-t="${esc(r.ticker)}"><td><b>${esc(r.ticker)}</b><td class="t">${esc(r.name)} <span class="tag">${r.style=='day'?'Day':'Swing'}</span><td>${r.pnl_rank.toLocaleString()}<td>${colored(r.full_ret*1000,x=>signed(x,0))}<td>${colored(r.recent_ret*1000,x=>signed(x,0))}<td>${r.hold_full==null?'–':signed(r.hold_full*1000,0)}<td>${r.full_sharpe.toFixed(2)}<td>−${Math.round(r.full_mdd*100)}%<td>${r.full_trades}<td>${r.risk}<td>${r.prospects}<td>${r.winner?(r.confirmed?'✓':'✓ but failed 5m'):''}</tr>`).join('')||'<tr><td colspan="12" class="t dim">Nothing to show yet.</tr>'}
 for(let i of['rbook','rsort','rstyle','rwin'])$(i).onchange=()=>{off=0;rank()};let deb;$('rq').oninput=()=>{clearTimeout(deb);deb=setTimeout(()=>{off=0;rank()},300)}
 $('prev').onclick=()=>{off=Math.max(0,off-50);rank()};$('next').onclick=()=>{off+=50;rank()}
-let had=false;async function tick(){try{S=await get('/api/state');paint();if(!had&&S.summary){had=true;rank()}}catch(e){$('notice').hidden=false;$('notice').textContent='Lost contact with the bots. Retrying.'}setTimeout(tick,document.hidden?60000:S?.open?5000:20000)}
+let loff=0;async function live(){let p=new URLSearchParams({sort:$('lsort').value,q:$('lq').value.trim(),offset:loff});try{var d=await get('/api/live?'+p)}catch{return}
+ $('livecount').textContent=d.total?`${loff+1}–${loff+d.rows.length} of ${d.total.toLocaleString()}`:'';$('lprev').disabled=!loff;$('lnext').disabled=loff+d.rows.length>=d.total
+ $('live').innerHTML=d.rows.map(r=>`<tr data-t="${esc(r.ticker)}"><td><b>${esc(r.ticker)}</b><td>${colored(r.live_pnl)}<td>${r.live_trades}<td>${colored(r.five_year_pnl,x=>signed(x,0))}<td>${colored(r.this_year_pnl,x=>signed(x,0))}<td class="t">${esc(r.strategy)} <span class="tag">${r.style=='day'?'Day':'Swing'}</span> ${r.book=='leveraged'?'<span class="tag">Leveraged</span>':''}<td>${r.risk}<td>${r.passed_all_checks?'✓':''}</tr>`).join('')}
+$('lsort').onchange=()=>{loff=0;live()};let ldeb;$('lq').oninput=()=>{clearTimeout(ldeb);ldeb=setTimeout(()=>{loff=0;live()},300)};$('lprev').onclick=()=>{loff=Math.max(0,loff-50);live()};$('lnext').onclick=()=>{loff+=50;live()};setInterval(()=>{if(!document.hidden&&S?.open)live()},30000)
+let foff=0;async function fastBots(){let p=new URLSearchParams({sort:$('fsort').value,candle:$('fcandle').value,q:$('fq').value.trim(),offset:foff});try{var d=await get('/api/fast?'+p)}catch{return}
+ $('fcount').textContent=d.total?`${foff+1}–${foff+d.rows.length} of ${d.total.toLocaleString()}`:'';$('fprev').disabled=!foff;$('fnext').disabled=foff+d.rows.length>=d.total
+ $('fnote').textContent=d.sizes.length?`${d.stream}. Every bot starts with $1,000. Trades on candles up to 1 hour close before the day ends, and 2 to 4 hour ones can hold overnight. Candles under a minute were tested on the last few weeks only, longer ones on five years, split into an earlier part and a later part. *Counts only pairs with at least 5 later trades.`:'Appears after the first fast-candle test.'
+ $('fsizes').innerHTML=d.sizes.map(s=>`<tr><td><b>${s.candle}</b><td class="t">${s.book=='long'?'Long only':'Leveraged'}<td>${s.days.toLocaleString()}<td>${s.tested.toLocaleString()}<td>${s.profitable_before.toLocaleString()}<td>${s.profitable_both.toLocaleString()}<td>${s.repeat_rate==null?'–':Math.round(s.repeat_rate*100)+'%'}<td>${Math.round(s.any_rate*100)}%<td>${(s.live?.bots??0).toLocaleString()}<td>${s.live?s.live.ahead+' / '+s.live.behind:'–'}<td>${s.live?colored(s.live.pnl):'–'}</tr>`).join('')
+ if($('fcandle').length<2)$('fcandle').innerHTML+=[...new Set(d.sizes.map(s=>s.candle))].map(c=>`<option>${c}</option>`).join('')
+ $('fast').innerHTML=d.rows.map(r=>`<tr data-t="${esc(r.ticker)}"><td><b>${esc(r.ticker)}</b><td>${r.candle}<td>${colored(r.live_pnl)}<td>${r.live_trades}<td>${colored(r.earlier_pnl)}<td>${colored(r.recent_pnl)}<td class="t">${esc(r.strategy)} ${r.book=='leveraged'?'<span class="tag">Leveraged</span>':''}<td>−${r.max_drop_pct}%<td class="t">${r.in_trade?side(r.in_trade=='long'?1:-1):''}</tr>`).join('')}
+for(let i of['fsort','fcandle'])$(i).onchange=()=>{foff=0;fastBots()};let fdeb;$('fq').oninput=()=>{clearTimeout(fdeb);fdeb=setTimeout(()=>{foff=0;fastBots()},300)};$('fprev').onclick=()=>{foff=Math.max(0,foff-50);fastBots()};$('fnext').onclick=()=>{foff+=50;fastBots()};setInterval(()=>{if(!document.hidden)fastBots()},S?.open?10000:60000)
+setInterval(()=>{if(!document.hidden&&S?.open&&tier.endsWith('s'))candles()},2000)
+let had=false;async function tick(){try{S=await get('/api/state');paint();if(!had&&S.summary){had=true;rank();live();fastBots()}}catch(e){$('notice').hidden=false;$('notice').textContent='Lost contact with the bots. Retrying.'}setTimeout(tick,document.hidden?60000:S?.open?5000:20000)}
 tick();setInterval(()=>{if(!document.hidden&&S?.open)candles()},20000)
 </script>
 </body>

@@ -172,7 +172,7 @@ def test_missed_sessions_are_financed(tmp_path):
     b.s.update(side=1, qty=2000 / p, entry=p, stop=p * .5, last=p, cash=1000.0, base=1000.0, planned=int(hist["date"][-3]), held=1)
     hist["c"][-3:] = p
     at = datetime(2026, 12, 28, 9, 31, tzinfo=NY)
-    b.rule = type("R", (), {"style": "swing", "max_hold": 0, "rule": staticmethod(lambda x: (np.zeros(len(x), bool),) * 4)})
+    b.rule = type("R", (), {"id": "R", "style": "swing", "max_hold": 0, "rule": staticmethod(lambda x: (np.zeros(len(x), bool),) * 4)})
     b.start_session(hist, quote(p, at)["X"], at)
     assert 1000 - b.s["cash"] == pytest.approx(3 * 1000 * 0.075 / 252, rel=1e-3) and b.s["held"] == 4
 

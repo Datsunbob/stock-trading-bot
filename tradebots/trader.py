@@ -19,7 +19,7 @@ STALE = 300           # seconds without a trade before a price is not used for f
 LATE = timedelta(minutes=10)
 
 SCHEMA = """
-create table if not exists bots(id integer primary key, ticker text, book text, strategy text, state text, terms text, info text, created text, retired text);
+create table if not exists bots(id integer primary key, ticker text, book text, strategy text, state text, terms text, info text, created text, retired text, core integer default 1);
 create table if not exists trades(id integer primary key, bot integer, ticker text, side integer, qty real, entry real, exit real, opened text, closed text, pnl real, reason text);
 create table if not exists equity(ts integer, bot integer, value real, primary key(bot, ts));
 create table if not exists events(id integer primary key, ts text, kind text, text text);
@@ -36,6 +36,9 @@ class Store:
         with self.write() as db:
             db.execute("pragma journal_mode=wal")
             db.executescript(SCHEMA)
+            if "core" not in [c["name"] for c in db.execute("pragma table_info(bots)")]:
+                db.execute("alter table bots add column core integer default 1")
+            db.execute("create index if not exists trades_bot on trades(bot)")
 
     @contextmanager
     def write(self):
@@ -68,6 +71,7 @@ class Bot:
 
     def __init__(self, row):
         self.id, self.ticker, self.book = row["id"], row["ticker"], row["book"]
+        self.core, self.saved = bool(row["core"]), row["state"]
         self.rule, self.terms, self.info = BY_ID[row["strategy"]], Terms(**json.loads(row["terms"])), json.loads(row["info"])
         self.s = self.FRESH | json.loads(row["state"])
         self.lev = dict(zip((1, -1), leverage(self.rule, self.book, self.terms)))
@@ -111,7 +115,7 @@ class Bot:
             return True
         return False
 
-    def start_session(self, hist, quote, now):
+    def start_session(self, hist, quote, now, shared=None):
         """The decision the backtest makes at the open of session t, on the same data. Signals use the
         session's opening price, fills use the price seen now."""
         s, today, late, price = self.s, as_int(now.date()), now > hours(now.date())[0] + LATE, quote["price"]
@@ -120,10 +124,13 @@ class Bot:
             return
         missed = int((hist["date"] > s["planned"]).sum()) if s["planned"] else 0  # sessions the service slept through
         s.update(planned=today, seen=now.timestamp(), orders={}, sessions=s["sessions"] + 1)
-        bars = Bars(*(np.append(hist[k], opened if k != "v" else 0.0) for k in "ohlcv"))
+        shared = {} if shared is None else shared
+        if self.ticker not in shared:  # bots on one ticker share its indicators
+            shared[self.ticker] = Bars(*(np.append(hist[k], opened if k != "v" else 0.0) for k in "ohlcv"))
+        bars = shared[self.ticker]
         atr = float(bars.atr()[-2])
-        with np.errstate(invalid="ignore"):
-            sig = self.rule.rule(bars)
+        with np.errstate(all="ignore"):
+            sig = bars.get(("signals", self.rule.id), lambda: self.rule.rule(bars))
         if self.rule.style == "day":
             for side, want, trig in ((1, sig[0][-1], sig[2][-1]), (-1, sig[1][-1], sig[3][-1])):
                 if want and self.lev[side] > 0 and np.isfinite(trig):
@@ -217,10 +224,10 @@ class Desk:
         with self.store.write() as db:
             for r in picks.itertuples():
                 info = {k: round(float(getattr(r, k)), 4) for k in ("full_ret", "recent_ret", "full_sharpe", "full_mdd", "risk", "prospects", "score", "hold_full", "full_trades", "full_win")}
-                if r.strategy.startswith("D"):
+                if r.strategy.startswith("D") and np.isfinite(r.five_ret):
                     info["five_ret"] = round(float(r.five_ret), 4)
-                db.execute("insert into bots(ticker,book,strategy,state,terms,info,created) values(?,?,?,?,?,?,?)",
-                           (r.ticker, r.book, r.strategy, json.dumps(Bot.FRESH | {"cash": config.BOT_CASH}), json.dumps(terms[r.ticker].__dict__), json.dumps(info), datetime.now().astimezone().isoformat(timespec="seconds")))
+                db.execute("insert into bots(ticker,book,strategy,state,terms,info,created,core) values(?,?,?,?,?,?,?,?)",
+                           (r.ticker, r.book, r.strategy, json.dumps(Bot.FRESH | {"cash": config.BOT_CASH}), json.dumps(terms[r.ticker].__dict__), json.dumps(info), datetime.now().astimezone().isoformat(timespec="seconds"), int(getattr(r, "core", True))))
         self.reload()
 
     def step(self, quotes, history, now):
@@ -228,6 +235,7 @@ class Desk:
         start, end = hours(now.date())
         today, trading = as_int(now.date()), is_session(now.date()) and start + timedelta(seconds=30) <= now < end
         closing = now >= end - timedelta(minutes=2)
+        shared = {}
         for b in self.bots:
             s, q, hist = b.s, quotes.get(b.ticker), history.get(b.ticker)
             if b.rule.style == "day" and s["side"] and (s["planned"] < today or now >= end):
@@ -244,7 +252,7 @@ class Desk:
                     if s["side"] and b.protect(q["price"], now):
                         s["last_time"] = q["time"]
                     continue
-                b.start_session(hist, q, now)
+                b.start_session(hist, q, now, shared)
             s["last_time"] = q["time"]
             b.tick(q, now)
             if closing:
@@ -254,11 +262,14 @@ class Desk:
     def save(self, now):
         with self.store.write() as db:
             for b in self.bots:
-                db.execute("update bots set state=? where id=?", (json.dumps(b.s), b.id))
+                state = json.dumps(b.s)
+                if state != b.saved:
+                    db.execute("update bots set state=? where id=?", (state, b.id))
+                    b.saved = state
                 db.executemany("insert into trades(bot,ticker,side,qty,entry,exit,opened,closed,pnl,reason) values(?,?,?,?,?,?,?,?,?,?)", b.done)
                 b.done = []
             ts = int(now.timestamp()) // 300 * 300
-            db.executemany("insert or replace into equity values(?,?,?)", [(ts, b.id, b.equity()) for b in self.bots] + [(ts, 0, sum(b.equity() for b in self.bots))])
+            db.executemany("insert or replace into equity values(?,?,?)", [(ts, 0, sum(b.equity() for b in self.bots if b.core)), (ts, -1, sum(b.equity() for b in self.bots if not b.core))])
 
     def verdicts(self) -> dict:
         """After five sessions the lower half is marked to cut. A mark changes nothing by itself."""

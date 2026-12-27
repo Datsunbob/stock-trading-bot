@@ -15,7 +15,7 @@ import pandas as pd
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse, Response
 
-from . import config, data, market
+from . import config, data, fast, market
 from .audit import audit
 from .data import NY
 from .engine import LEVERAGED_BOOK, LONG_BOOK
@@ -35,6 +35,7 @@ class Service:
     def __init__(self):
         self.store = Store(config.DATA_DIR / "bots.db")
         self.desk = Desk(self.store)
+        self.fast = fast.FastDesk(self.store, config.DATA_DIR / "fast")
         self.daily, self.results, self.universe = {}, None, None
         self.quotes, self.minutes, self.news = {}, {}, []
         self.status = {"data": "Starting", "job": "", "error": "", "quotes_at": 0, "news_at": 0}
@@ -46,6 +47,7 @@ class Service:
 
     def load(self):
         self.daily = data.load_daily()
+        self.fast.warm()
         path = config.DATA_DIR / "results.pkl"
         if path.exists():
             self.results, self.universe = pd.read_pickle(path)
@@ -103,8 +105,7 @@ class Service:
 
     def _stale(self, now):
         """True when the newest finished session is missing from the stored history."""
-        d = now.date()
-        done = d if market.is_session(d) and now > market.hours(d)[1] + timedelta(minutes=90) else market.previous_session(d)
+        done = self._last_done(now)
         return self.store.get("version") != self._version() or self.results is None or not self.daily or max(b["date"][-1] for b in self.daily.values()) < market.as_int(done)
 
     async def refresh(self):
@@ -150,12 +151,12 @@ class Service:
             self.store.set("version", self._version())
             self.store.event("Scanner", f"Tested {summary['pairs']:,} pairs: {summary[LONG_BOOK]['winners'] + summary[LEVERAGED_BOOK]['winners']:,} winners")
             if waiting:  # bots that have never traded give way to the newest picks
-                bots = pick_bots(df, self.universe, config.BOTS_PER_BOOK)
+                bots = pick_bots(df)
                 self.desk.clear()
                 self.desk.hire(bots, {t: self.terms(t) for t in bots.ticker.unique()})
                 self.desk.save(datetime.now(NY))
                 self.store.set("benchmark", {"start": float(daily["SPY"]["c"][-1])})
-                self.store.event("Executor", f"{len(bots)} paper bots ready with ${config.BOT_CASH:,.0f} each")
+                self.store.event("Executor", f"{int(bots.core.sum()):,} core bots and {int((~bots.core).sum()):,} more on trial, ${config.BOT_CASH:,.0f} each")
             self.status.update(job="", error="")
 
     def terms(self, ticker):
@@ -173,11 +174,23 @@ class Service:
                     self.status["data"] = "Waiting for Alpaca keys"
                 elif self._stale(now) and not self._in_session(now):
                     await self.refresh()
+                elif self._fast_stale(now) and not self._in_session(now):
+                    await self.fast.refresh(self.client, lambda m: self.status.update(job=m), self._last_done(now))
+                    self.status["job"] = ""
             except Exception as e:
                 log.exception("research failed")
                 self.status.update(job="", error=f"Research run failed: {type(e).__name__}: {str(e)[:200]}")
                 await asyncio.sleep(900)
             await asyncio.sleep(60)
+
+    @staticmethod
+    def _last_done(now):
+        d = now.date()
+        return d if market.is_session(d) and now > market.hours(d)[1] + timedelta(minutes=90) else market.previous_session(d)
+
+    def _fast_stale(self, now):
+        done = self._last_done(now)
+        return self.store.get("fast_version") != fast.VERSION or self.store.get("fast_day") != done.isoformat()
 
     @staticmethod
     def _in_session(now):
@@ -189,15 +202,15 @@ class Service:
             pause = 15 if self._in_session(now) else 120
             if config.ALPACA_KEY and self.universe is not None:
                 try:
-                    names = list(dict.fromkeys([b.ticker for b in self.desk.bots] + list(self.universe.ticker) + ["SPY", "QQQ"]))
+                    names = list(dict.fromkeys(list(self.universe.ticker) + ["SPY", "QQQ"]))
                     self.quotes.update(await data.fetch_quotes(self.client, names))
                     self.status.update(quotes_at=time.time(), data="Live" if self._in_session(now) else "Market closed")
                     today = market.as_int(now.date())
-                    hist = {b.ticker: {k: x[self.daily[b.ticker]["date"] < today] for k, x in self.daily[b.ticker].items()} for b in self.desk.bots if b.ticker in self.daily}
+                    hist = {t: {k: x[self.daily[t]["date"] < today] for k, x in self.daily[t].items()} for t in {b.ticker for b in self.desk.bots} if t in self.daily}
                     await asyncio.to_thread(self.desk.step, self.quotes, hist, datetime.now(NY))
                     if time.time() - self.status["news_at"] > 300 and self.desk.bots:
                         self.status["news_at"] = time.time()
-                        self.news = await data.fetch_news(self.client, [b.ticker for b in self.desk.bots])
+                        self.news = await data.fetch_news(self.client, list(dict.fromkeys(b.ticker for b in self.desk.bots if b.core))[:50])
                 except Exception as e:
                     log.exception("live update failed")
                     code = getattr(getattr(e, "response", None), "status_code", "")
@@ -207,7 +220,16 @@ class Service:
     async def candles(self, ticker, tier):
         if ticker not in self.daily:
             raise HTTPException(404)
-        if tier in ("1D", "1W"):
+        if tier in SECOND_TIERS:
+            b = self.fast.bars.get((ticker, int(tier[:-1])))
+            if b is None or not len(b["t"]):
+                return {"bars": [], "read": {"text": "Second-level candles stream for 30 stocks only: " + ", ".join(fast.SYMBOLS), "bias": 0, "marks": []}}
+            now = self.fast.building.get((ticker, int(tier[:-1])))
+            b = {"date": b["t"][-400:]} | {k: b[k][-400:] for k in "ohlcv"}
+            if now and now[0] > b["date"][-1]:
+                b = {k: np.append(x, y) for (k, x), y in zip(b.items(), now)}
+            times = [int(t) + int(datetime.fromtimestamp(t, NY).utcoffset().total_seconds()) for t in b["date"]]
+        elif tier in ("1D", "1W"):
             b = self.daily[ticker]
             if tier == "1W":
                 b = market.group_bars(b, "1W")
@@ -235,6 +257,7 @@ class Service:
         return {"bars": bars, "read": read}
 
 
+SECOND_TIERS = [fast.label(s) for s in fast.SECONDS]
 service: Service | None = None
 
 
@@ -243,7 +266,9 @@ async def lifespan(_):
     global service
     service = Service()
     await asyncio.to_thread(service.load)
-    tasks = [asyncio.create_task(service.research_loop()), asyncio.create_task(service.live_loop())]
+    tasks = [asyncio.create_task(service.research_loop()), asyncio.create_task(service.live_loop()), asyncio.create_task(service.fast.clock())]
+    if config.ALPACA_KEY:
+        tasks.append(asyncio.create_task(service.fast.stream()))
     yield
     for t in tasks:
         t.cancel()
@@ -298,11 +323,12 @@ def _bot(b, verdict):
 def state():
     s, now = service, datetime.now(NY)
     verdicts = s.desk.verdicts()
-    bots = [_bot(b, verdicts[b.id]) for b in s.desk.bots]
-    trades = s.store.rows("select t.*, b.strategy, b.book from trades t join bots b on b.id=t.bot order by t.id desc limit 60")
+    bots = [_bot(b, verdicts[b.id]) for b in s.desk.bots if b.core]
+    trial = [b.equity(_price(b.ticker)) for b in s.desk.bots if not b.core]
+    trades = s.store.rows("select t.*, b.strategy, b.book from trades t join bots b on b.id=t.bot where b.core=1 order by t.id desc limit 60")
     for t in trades:
         t["strategy"] = BY_ID[t["strategy"]].name
-    totals = s.store.rows("select count(*) n, coalesce(sum(pnl>0),0) won, coalesce(sum(pnl),0) pnl from trades")[0]
+    totals = s.store.rows("select count(*) n, coalesce(sum(pnl>0),0) won, coalesce(sum(pnl),0) pnl from trades where bot in (select id from bots where core=1)")[0]
     curve = s.store.rows("select ts, value from equity where bot=0 order by ts")
     curve = curve[::max(1, len(curve) // 600)] + (curve[-1:] if len(curve) > 600 else [])
     heat = []
@@ -314,15 +340,63 @@ def state():
     bench = s.store.get("benchmark")
     is_open = market.is_session(now.date()) and market.hours(now.date())[0] <= now < market.hours(now.date())[1]
     return JSONResponse({"now": now.isoformat(), "open": is_open, "next_open": market.next_open(now).isoformat(), "status": s.status, "cash": config.BOT_CASH, "bots": bots, "trades": trades,
-                         "totals": totals, "curve": curve, "heat": heat, "benchmark": _price("SPY") / bench["start"] - 1 if bench and _price("SPY") else None,
+                         "totals": totals, "trial": {"bots": len(trial), "pnl": sum(trial) - config.BOT_CASH * len(trial), "ahead": sum(e > config.BOT_CASH + 1e-6 for e in trial), "behind": sum(e < config.BOT_CASH - 1e-6 for e in trial)}, "curve": curve, "heat": heat, "benchmark": _price("SPY") / bench["start"] - 1 if bench and _price("SPY") else None,
                          "summary": s.store.get("summary"), "events": s.store.rows("select ts,kind,text from events order by id desc limit 30"), "news": s.news[:25]})
 
 
 @app.get("/api/candles/{ticker}")
 async def candles(ticker: str, tier: str = "5m"):
-    if tier not in market.TIERS:
+    if tier not in market.TIERS and tier not in SECOND_TIERS:
         raise HTTPException(400)
     return await service.candles(ticker.upper(), tier)
+
+
+def _live_rows():
+    trades = {r["bot"]: r for r in service.store.rows("select bot, count(*) n, sum(pnl>0) won from trades group by bot")}
+    out = []
+    for b in service.desk.bots:
+        i, t = b.info, trades.get(b.id, {"n": 0, "won": 0})
+        out.append({"ticker": b.ticker, "strategy": b.rule.name, "style": b.rule.style, "book": b.book, "passed_all_checks": b.core, "live_pnl": round(b.equity(_price(b.ticker)) - config.BOT_CASH, 2),
+                    "live_trades": t["n"], "live_won": t["won"], "in_trade": {1: "long", -1: "short", 0: ""}[b.s["side"]], "five_year_pnl": round(i["full_ret"] * config.BOT_CASH), "this_year_pnl": round(i["recent_ret"] * config.BOT_CASH),
+                    "holding_pnl": round(i["hold_full"] * config.BOT_CASH), "sharpe": i["full_sharpe"], "max_drop_pct": round(i["full_mdd"] * 100), "risk": i["risk"], "prospects": i["prospects"], "backtest_trades": int(i["full_trades"])})
+    return out
+
+
+@app.get("/api/live")
+def live(sort: str = "live_pnl", q: str = "", offset: int = 0, limit: int = 50):
+    """Every bot that made money in both periods, with its live paper result."""
+    rows = [r for r in _live_rows() if not q or q.upper() == r["ticker"] or q.lower() in r["strategy"].lower()]
+    if rows and sort not in rows[0]:
+        raise HTTPException(400)
+    rows.sort(key=lambda r: (r[sort], r["five_year_pnl"]), reverse=sort != "risk")
+    return {"total": len(rows), "rows": rows[offset:offset + min(limit, 200)]}
+
+
+@app.get("/api/profitable.csv")
+def profitable():
+    return Response(pd.DataFrame(_live_rows()).sort_values(["passed_all_checks", "five_year_pnl"], ascending=False).to_csv(index=False), media_type="text/csv",
+                    headers={"Content-Disposition": 'attachment; filename="profitable-bots.csv"'})
+
+
+@app.get("/api/fast")
+def fast_bots(sort: str = "live_pnl", q: str = "", candle: str = "", offset: int = 0, limit: int = 50):
+    """Bots on 5-second to 4-hour candles that made money in both test periods, with live paper results."""
+    rows = every = service.fast.rows()
+    if rows and sort not in rows[0]:
+        raise HTTPException(400)
+    rows = [r for r in rows if (not candle or r["candle"] == candle) and (not q or q.upper() == r["ticker"] or q.lower() in r["strategy"].lower())]
+    rows.sort(key=lambda r: (r[sort], r["recent_pnl"]), reverse=True)
+    live = {}
+    for r in every:
+        x = live.setdefault((r["candle"], r["book"]), {"bots": 0, "ahead": 0, "behind": 0, "pnl": 0.0, "trades": 0})
+        x["bots"] += 1; x["ahead"] += r["live_pnl"] > 0; x["behind"] += r["live_pnl"] < 0; x["pnl"] += r["live_pnl"]; x["trades"] += r["live_trades"]
+    sizes = [s | {"live": live.get((s["candle"], s["book"]))} for s in service.store.get("fast_summary", [])]
+    return {"total": len(rows), "rows": rows[offset:offset + min(limit, 200)], "sizes": sizes, "stream": service.fast.state, "latency": service.fast.latency}
+
+
+@app.get("/api/fast.csv")
+def fast_csv():
+    return Response(pd.DataFrame(service.fast.rows()).to_csv(index=False), media_type="text/csv", headers={"Content-Disposition": 'attachment; filename="fast-candle-bots.csv"'})
 
 
 @app.get("/api/audit")
