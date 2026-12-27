@@ -1,0 +1,126 @@
+"""Prices from Alpaca. A free account gets full-market history once it is 15 minutes old, and live
+trades from the IEX exchange only."""
+import asyncio
+from datetime import datetime, timedelta, timezone
+from zoneinfo import ZoneInfo
+
+import httpx
+import numpy as np
+
+from . import config
+
+NY = ZoneInfo("America/New_York")
+FIELDS = ("date", "o", "h", "l", "c", "v")
+def _day(ts: float) -> int:
+    d = datetime.fromtimestamp(ts, NY)
+    return d.year * 10000 + d.month * 100 + d.day
+
+
+def clean(rows) -> dict | None:
+    """Sort, drop broken bars, and force high/low to contain open/close."""
+    a = np.array([r for r in rows if None not in r and all(x > 0 for x in r[1:5])], dtype=np.float64)
+    if len(a) == 0:
+        return None
+    _, last = np.unique(a[:, 0][::-1], return_index=True)
+    a = a[len(a) - 1 - last]
+    a[:, 2] = a[:, 1:5].max(axis=1)
+    a[:, 3] = a[:, 1:5].min(axis=1)
+    return {k: a[:, i] for i, k in enumerate(FIELDS)}
+
+
+_ALPACA = "https://data.alpaca.markets/v2/stocks"
+
+
+def _alpaca_headers():
+    return {"APCA-API-KEY-ID": config.ALPACA_KEY, "APCA-API-SECRET-KEY": config.ALPACA_SECRET}
+
+
+async def _alpaca_bars(client, tickers, timeframe, start, feed="sip"):
+    """Bars for many tickers. Free accounts get full-market data once it is 15 minutes old."""
+    out, token = {}, None
+    end = datetime.now(timezone.utc) - timedelta(minutes=16 if feed == "sip" else 0)
+    names = {t.replace("-", "."): t for t in tickers}
+    params = {"symbols": ",".join(names), "timeframe": timeframe, "start": start.strftime("%Y-%m-%dT%H:%M:%SZ"),
+              "end": end.strftime("%Y-%m-%dT%H:%M:%SZ"), "limit": 10000, "adjustment": "all", "feed": feed}
+    while True:
+        r = await client.get(f"{_ALPACA}/bars", params=params | ({"page_token": token} if token else {}), headers=_alpaca_headers())
+        if r.status_code == 429:
+            await asyncio.sleep(5)
+            continue
+        r.raise_for_status()
+        body = r.json()
+        for s, bars in (body.get("bars") or {}).items():
+            out.setdefault(names.get(s, s), []).extend((datetime.fromisoformat(b["t"].replace("Z", "+00:00")).timestamp(), b["o"], b["h"], b["l"], b["c"], b["v"]) for b in bars)
+        token = body.get("next_page_token")
+        if not token:
+            return out
+
+
+async def _alpaca_daily(client, tickers, start, progress):
+    out = {}
+    for i in range(0, len(tickers), 50):
+        chunk = tickers[i:i + 50]
+        for t, rows in (await _alpaca_bars(client, chunk, "1Day", start)).items():
+            bars = clean([(_day(r[0]), *r[1:]) for r in rows])
+            if bars:
+                out[t] = bars
+        progress(len(chunk))
+    return out
+
+
+async def fetch_daily(tickers, start: datetime, progress=lambda n: None) -> dict:
+    async with httpx.AsyncClient(timeout=60) as client:
+        return await _alpaca_daily(client, tickers, start, progress)
+
+
+async def fetch_minutes(client, ticker, days=7) -> dict | None:
+    """One-minute regular-session bars, newest last. All but the last 16 minutes are full-market."""
+    start = datetime.now(timezone.utc) - timedelta(days=days)
+    old = (await _alpaca_bars(client, [ticker], "1Min", start)).get(ticker, [])
+    new = (await _alpaca_bars(client, [ticker], "1Min", datetime.now(timezone.utc) - timedelta(minutes=20), "iex")).get(ticker, [])
+    last = old[-1][0] if old else 0
+    return clean([r for r in old + [r for r in new if r[0] > last] if in_session(r[0])])
+
+
+def in_session(ts) -> bool:
+    d = datetime.fromtimestamp(ts, NY)
+    return d.weekday() < 5 and 570 <= d.hour * 60 + d.minute < 960
+
+
+async def fetch_quotes(client, tickers) -> dict:
+    """{ticker: {price, prev, time, and today's open, high, low once it has traded}}."""
+    out = {}
+    for i in range(0, len(tickers), 200):
+        names = {t.replace("-", "."): t for t in tickers[i:i + 200]}
+        r = await client.get(f"{_ALPACA}/snapshots", params={"symbols": ",".join(names), "feed": "iex"}, headers=_alpaca_headers())
+        r.raise_for_status()
+        for s, q in r.json().items():
+            if q and q.get("latestTrade"):
+                day, prev = q.get("dailyBar") or {}, q.get("prevDailyBar") or {}
+                ts = datetime.fromisoformat(q["latestTrade"]["t"].replace("Z", "+00:00")).timestamp()
+                same_day = day and _day(datetime.fromisoformat(day["t"].replace("Z", "+00:00")).timestamp()) == _day(ts)
+                out[names.get(s, s)] = {"price": q["latestTrade"]["p"], "prev": prev.get("c") or q["latestTrade"]["p"], "time": ts,
+                                        **({"open": day["o"], "high": day["h"], "low": day["l"]} if same_day else {})}
+    return out
+
+
+def save_daily(data: dict):
+    path = config.DATA_DIR / "daily.npz"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(".tmp.npz")
+    np.savez_compressed(tmp, **{t: np.stack([b[k] for k in FIELDS]) for t, b in data.items()})
+    tmp.replace(path)
+
+
+def load_daily() -> dict:
+    path = config.DATA_DIR / "daily.npz"
+    if not path.exists():
+        return {}
+    with np.load(path) as z:
+        return {t: dict(zip(FIELDS, z[t])) for t in z.files}
+
+
+async def fetch_news(client, tickers, limit=30) -> list[dict]:
+    r = await client.get("https://data.alpaca.markets/v1beta1/news", params={"symbols": ",".join(t.replace("-", ".") for t in tickers), "limit": limit, "sort": "desc"}, headers=_alpaca_headers())
+    r.raise_for_status()
+    return [{"time": n["created_at"], "title": n["headline"], "url": n.get("url"), "source": n.get("source"), "tickers": n.get("symbols", [])[:6]} for n in r.json().get("news", [])]

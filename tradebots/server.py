@@ -1,0 +1,279 @@
+"""The always-on service: live prices, paper bots, nightly research and the dashboard."""
+import asyncio
+import logging
+import secrets
+import time
+from base64 import b64decode
+from contextlib import asynccontextmanager
+from datetime import datetime, timedelta
+from pathlib import Path
+
+import httpx
+import numpy as np
+import pandas as pd
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.responses import FileResponse, JSONResponse, Response
+
+from . import config, data, market
+from .data import NY
+from .engine import LEVERAGED_BOOK, LONG_BOOK
+from .research import research, terms_at
+from .strategies import BY_ID, STRATEGIES
+from .trader import Desk, Store
+from .universe import candidates
+
+logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(message)s")
+logging.getLogger("httpx").setLevel(logging.WARNING)
+log = logging.getLogger("server")
+WEB = Path(__file__).parent / "web"
+
+
+class Service:
+    def __init__(self):
+        self.store = Store(config.DATA_DIR / "bots.db")
+        self.desk = Desk(self.store)
+        self.daily, self.results, self.universe = {}, None, None
+        self.quotes, self.minutes, self.news = {}, {}, []
+        self.status = {"data": "Starting", "job": "", "error": "", "quotes_at": 0, "news_at": 0}
+        self.client = httpx.AsyncClient(timeout=20)
+        self.busy = asyncio.Lock()
+
+    # ------------------------------------------------------------ research
+
+    def load(self):
+        self.daily = data.load_daily()
+        path = config.DATA_DIR / "results.pkl"
+        if path.exists():
+            self.results, self.universe = pd.read_pickle(path)
+
+    def _stale(self, now):
+        """True when the newest finished session is missing from the stored history."""
+        d = now.date()
+        done = d if market.is_session(d) and now > market.hours(d)[1] + timedelta(minutes=90) else market.previous_session(d)
+        return self.results is None or not self.daily or max(b["date"][-1] for b in self.daily.values()) < market.as_int(done)
+
+    async def refresh(self):
+        """Download history, test everything, and open the bots the first time winners exist."""
+        async with self.busy:
+            meta, got = candidates(), [0]
+
+            def progress(n):
+                got[0] += n
+                self.status["job"] = f"Downloading history: {got[0]} of {len(meta)}"
+
+            start = datetime.now(NY) - timedelta(days=int(365.25 * (config.YEARS + 1.2)))
+            daily = await data.fetch_daily([m["ticker"] for m in meta], start, progress)
+            now = datetime.now(NY)
+            open_day = market.as_int(now.date()) if market.is_session(now.date()) and now < market.hours(now.date())[1] + timedelta(minutes=20) else None
+            if open_day:  # never test on half a session
+                daily = {t: {k: x[b["date"] < open_day] for k, x in b.items()} for t, b in daily.items()}
+            daily = {t: b for t, b in daily.items() if len(b["c"])}
+            if len(daily) < 300:
+                raise RuntimeError(f"Only {len(daily)} instruments came back with prices")
+            data.save_daily(daily)
+            self.daily = daily
+            t0 = time.time()
+            out = await asyncio.to_thread(research, daily, meta, lambda m: self.status.update(job=m))
+            self.results, self.universe = out["results"], out["universe"]
+            tmp = config.DATA_DIR / "results.tmp"
+            pd.to_pickle((self.results, self.universe), tmp)
+            tmp.replace(config.DATA_DIR / "results.pkl")
+            self.store.set("summary", out["summary"])
+            self.store.event("Scanner", f"Tested {out['summary']['pairs']:,} pairs in {time.time() - t0:.0f}s: {out['summary'][LONG_BOOK]['winners'] + out['summary'][LEVERAGED_BOOK]['winners']:,} winners")
+            if not self.desk.bots and len(out["bots"]):
+                terms = {t: self.terms(t) for t in out["bots"].ticker.unique()}
+                self.desk.hire(out["bots"], terms)
+                self.desk.save(datetime.now(NY))
+                self.store.set("benchmark", {"start": float(daily["SPY"]["c"][-1])})
+                self.store.event("Executor", f"Opened {len(out['bots'])} paper bots with ${config.BOT_CASH:,.0f} each")
+            self.status.update(job="", error="")
+
+    def terms(self, ticker):
+        b = self.daily[ticker]
+        group = self.universe.set_index("ticker").group[ticker]
+        return terms_at(group, b, len(b["c"]))  # bots start now, so they pay today's costs
+
+    # ------------------------------------------------------------ loops
+
+    async def research_loop(self):
+        while True:
+            now = datetime.now(NY)
+            try:
+                if not config.ALPACA_KEY:
+                    self.status["data"] = "Waiting for Alpaca keys"
+                elif self._stale(now) and not self._in_session(now):
+                    await self.refresh()
+            except Exception as e:
+                log.exception("research failed")
+                self.status.update(job="", error=f"Research run failed: {type(e).__name__}: {str(e)[:200]}")
+                await asyncio.sleep(900)
+            await asyncio.sleep(60)
+
+    @staticmethod
+    def _in_session(now):
+        return market.is_session(now.date()) and market.hours(now.date())[0] - timedelta(minutes=10) <= now < market.hours(now.date())[1]
+
+    async def live_loop(self):
+        while True:
+            now = datetime.now(NY)
+            pause = 15 if self._in_session(now) else 120
+            if config.ALPACA_KEY and self.universe is not None:
+                try:
+                    names = list(dict.fromkeys([b.ticker for b in self.desk.bots] + list(self.universe.ticker) + ["SPY", "QQQ"]))
+                    self.quotes.update(await data.fetch_quotes(self.client, names))
+                    self.status.update(quotes_at=time.time(), data="Live" if self._in_session(now) else "Market closed")
+                    today = market.as_int(now.date())
+                    hist = {b.ticker: {k: x[self.daily[b.ticker]["date"] < today] for k, x in self.daily[b.ticker].items()} for b in self.desk.bots if b.ticker in self.daily}
+                    await asyncio.to_thread(self.desk.step, self.quotes, hist, datetime.now(NY))
+                    if time.time() - self.status["news_at"] > 300 and self.desk.bots:
+                        self.status["news_at"] = time.time()
+                        self.news = await data.fetch_news(self.client, [b.ticker for b in self.desk.bots])
+                except Exception as e:
+                    log.exception("live update failed")
+                    code = getattr(getattr(e, "response", None), "status_code", "")
+                    self.status["data"] = "Alpaca refused the keys" if code in (401, 403) else f"Price feed error {code}".strip()
+            await asyncio.sleep(pause)
+
+    async def candles(self, ticker, tier):
+        if ticker not in self.daily:
+            raise HTTPException(404)
+        if tier in ("1D", "1W"):
+            b = self.daily[ticker]
+            if tier == "1W":
+                b = market.group_bars(b, "1W")
+            b = {k: x[-300:] for k, x in b.items()}
+            times = [datetime.strptime(str(int(d)), "%Y%m%d").strftime("%Y-%m-%d") for d in b["date"]]
+        else:
+            at, b = self.minutes.get(ticker, (0, None))
+            if time.time() - at > (20 if self._in_session(datetime.now(NY)) else 600):
+                b = await data.fetch_minutes(self.client, ticker)
+                self.minutes[ticker] = (time.time(), b)
+                if len(self.minutes) > 80:
+                    self.minutes.pop(min(self.minutes, key=lambda t: self.minutes[t][0]))
+            if b is None:
+                return {"bars": [], "read": {"text": "No candles for this tier yet.", "bias": 0, "marks": []}}
+            b = {k: x[-400:] for k, x in market.group_bars(b, tier).items()}
+            times = [int(t) + int(datetime.fromtimestamp(t, NY).utcoffset().total_seconds()) for t in b["date"]]  # charts show New York time
+        read = market.read_candles(b)
+        for m in read["marks"]:
+            m["time"] = times[m["i"]]
+        bars = [{"time": t, "open": round(o, 4), "high": round(h, 4), "low": round(l, 4), "close": round(c, 4), "volume": v}
+                for t, o, h, l, c, v in zip(times, *(b[k].tolist() for k in "ohlcv"))]
+        return {"bars": bars, "read": read}
+
+
+service: Service | None = None
+
+
+@asynccontextmanager
+async def lifespan(_):
+    global service
+    service = Service()
+    await asyncio.to_thread(service.load)
+    tasks = [asyncio.create_task(service.research_loop()), asyncio.create_task(service.live_loop())]
+    yield
+    for t in tasks:
+        t.cancel()
+    await service.client.aclose()
+
+
+app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
+
+
+@app.middleware("http")
+async def password(request: Request, call_next):
+    if request.url.path != "/health" and config.DASH_PASSWORD:
+        try:
+            user, _, pw = b64decode(request.headers["authorization"].removeprefix("Basic ")).decode().partition(":")
+        except (KeyError, ValueError):
+            user = pw = ""
+        if not (secrets.compare_digest(user.encode(), config.DASH_USER.encode()) & secrets.compare_digest(pw.encode(), config.DASH_PASSWORD.encode())):
+            return Response(status_code=401, headers={"WWW-Authenticate": 'Basic realm="Stock paper bots"'})
+    return await call_next(request)
+
+
+@app.get("/health")
+def health():
+    return {"ok": True}
+
+
+@app.get("/")
+def page():
+    return FileResponse(WEB / "index.html", headers={"Cache-Control": "no-cache"})
+
+
+@app.get("/charts.js")
+def charts():
+    return FileResponse(WEB / "charts.js", media_type="text/javascript", headers={"Cache-Control": "max-age=86400"})
+
+
+def _price(t):
+    q = service.quotes.get(t)
+    return q["price"] if q else (float(service.daily[t]["c"][-1]) if t in service.daily else None)
+
+
+def _bot(b, verdict):
+    p = _price(b.ticker)
+    s, eq = b.s, b.equity(p)
+    return {"id": b.id, "ticker": b.ticker, "book": b.book, "strategy": b.rule.name, "how": b.rule.how, "style": b.rule.style, "side": s["side"], "entry": s["entry"], "stop": s["stop"],
+            "target": s["target"], "size": s["qty"] * (p or 0), "leverage": s["qty"] * (p or 0) / eq if s["side"] and eq else 0, "liquidation": b.liquidation() if s["side"] and b.book == LEVERAGED_BOOK else 0,
+            "equity": eq, "open_pnl": eq - s["base"] if s["side"] else 0, "pnl": eq - config.BOT_CASH, "price": p, "opened": s["opened"] if s["side"] else "", "waiting": {k: v[0] for k, v in s["orders"].items()},
+            "verdict": verdict, "sessions": s["sessions"], **b.info}
+
+
+@app.get("/api/state")
+def state():
+    s, now = service, datetime.now(NY)
+    verdicts = s.desk.verdicts()
+    bots = [_bot(b, verdicts[b.id]) for b in s.desk.bots]
+    trades = s.store.rows("select t.*, b.strategy, b.book from trades t join bots b on b.id=t.bot order by t.id desc limit 60")
+    for t in trades:
+        t["strategy"] = BY_ID[t["strategy"]].name
+    totals = s.store.rows("select count(*) n, coalesce(sum(pnl>0),0) won, coalesce(sum(pnl),0) pnl from trades")[0]
+    curve = s.store.rows("select ts, value from equity where bot=0 order by ts")
+    curve = curve[::max(1, len(curve) // 600)] + (curve[-1:] if len(curve) > 600 else [])
+    heat = []
+    if s.universe is not None:
+        for r in s.universe.head(60).itertuples():
+            q = s.quotes.get(r.ticker)
+            if q:
+                heat.append({"ticker": r.ticker, "change": q["price"] / q["prev"] - 1, "price": q["price"]})
+    bench = s.store.get("benchmark")
+    is_open = market.is_session(now.date()) and market.hours(now.date())[0] <= now < market.hours(now.date())[1]
+    return JSONResponse({"now": now.isoformat(), "open": is_open, "next_open": market.next_open(now).isoformat(), "status": s.status, "cash": config.BOT_CASH, "bots": bots, "trades": trades,
+                         "totals": totals, "curve": curve, "heat": heat, "benchmark": _price("SPY") / bench["start"] - 1 if bench and _price("SPY") else None,
+                         "summary": s.store.get("summary"), "events": s.store.rows("select ts,kind,text from events order by id desc limit 30"), "news": s.news[:25]})
+
+
+@app.get("/api/candles/{ticker}")
+async def candles(ticker: str, tier: str = "5m"):
+    if tier not in market.TIERS:
+        raise HTTPException(400)
+    return await service.candles(ticker.upper(), tier)
+
+
+SORTS = {"full_ret", "recent_ret", "full_sharpe", "full_mdd", "risk", "prospects", "score", "full_trades"}
+
+
+@app.get("/api/rank")
+def rank(book: str = LONG_BOOK, sort: str = "full_ret", winners: bool = False, q: str = "", style: str = "", offset: int = 0, limit: int = 50):
+    df = service.results
+    if df is None:
+        return {"total": 0, "rows": []}
+    if sort not in SORTS:
+        raise HTTPException(400)
+    df = df[df.book == book]
+    if winners:
+        df = df[df.winner]
+    if style:
+        df = df[df.strategy.str.startswith("D" if style == "day" else "S")]
+    if q:
+        names = [s.id for s in STRATEGIES if q.lower() in s.name.lower()]
+        df = df[(df.ticker == q.upper()) | df.strategy.isin(names)]
+    total = len(df)
+    df = df.sort_values(sort, ascending=sort in ("risk", "full_mdd")).iloc[offset:offset + min(limit, 200)]
+    cols = ["ticker", "strategy", "pnl_rank", "full_ret", "recent_ret", "full_sharpe", "full_mdd", "full_trades", "full_win", "risk", "prospects", "score", "winner", "hold_full"]
+    rows = df[cols].replace({np.nan: None}).to_dict("records")
+    for r in rows:
+        r["name"], r["style"] = BY_ID[r["strategy"]].name, BY_ID[r["strategy"]].style
+    return {"total": total, "rows": rows}
