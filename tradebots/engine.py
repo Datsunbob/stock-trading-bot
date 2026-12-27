@@ -164,12 +164,92 @@ def run_day(o, h, l, c, atr, want_l, want_s, trig_l, trig_s, k_stop, k_target, l
     return eq, pos, done, np.zeros((n, 2))
 
 
+@njit(cache=True)
+def _five_trade(side, trig, i, last, o, h, l, c, w, close, dist, lev, cost, slip, ml, ms):
+    """One trade entered in bar i. Returns the equity multiple and whether it was liquidated."""
+    at_open = trig > 0 and side * (o[i] - trig) >= 0
+    entry = w[i] if trig == 0 else o[i] if at_open else trig * (1 + side * slip)
+    qty = lev / (entry * (1 + lev * cost))
+    left = 1 - qty * entry * cost
+    liq = liquidation_price(entry, side, qty, left, ml, ms)
+    stop = entry - side * dist
+    level = max(stop, liq) if side > 0 else min(stop, liq)
+    hit = 0.0
+    if not at_open and side * (c[i] - level) <= 0:  # only this bar's close surely came after the entry
+        hit = c[i]
+    else:
+        for j in range(i if at_open else i + 1, last):
+            if side * ((l[j] if side > 0 else h[j]) - level) <= 0:
+                hit = o[j] if side * (o[j] - level) <= 0 else level
+                break
+    was_liq = hit > 0 and side * (hit - liq) <= 0
+    out = hit * (1 - side * slip) if hit > 0 else close
+    return max(left + side * qty * (out - entry) - qty * out * cost, 0.0), was_liq
+
+
+@njit(cache=True)
+def replay_day(day_start, day_end, o, h, l, c, w, close, atr, want_l, want_s, trig_l, trig_s, k_stop, lev_l, lev_s, cost, slip, ml, ms):
+    """run_day on real 5-minute bars, which show the true order of moves. day_start/day_end index the bars of
+    each session (equal when it cannot be tested). Entries at the open pay the average price of the first five
+    minutes, because nobody can both read the opening price and trade at it."""
+    n = len(close)
+    eq, pos = np.ones(n), np.zeros(n)
+    done = np.zeros((n, 2, 4))
+    cash = 1.0
+    for t in range(1, n):
+        a, last = atr[t - 1], day_end[t]
+        go_l, go_s = lev_l > 0 and want_l[t], lev_s > 0 and want_s[t]
+        if cash > 0.02 and a > 0 and (go_l or go_s):
+            for i in range(day_start[t], last):
+                hit_l = go_l and (trig_l[t] == 0 or h[i] >= trig_l[t])
+                hit_s = go_s and (trig_s[t] == 0 or l[i] <= trig_s[t])
+                if hit_l and hit_s:
+                    now_l, now_s = o[i] >= trig_l[t], trig_s[t] == 0 or o[i] <= trig_s[t]
+                    if now_l != now_s:
+                        hit_l, hit_s = now_l, now_s
+                if not (hit_l or hit_s):
+                    continue
+                x, side, liq = np.inf, 0, False
+                if hit_l:
+                    x, liq = _five_trade(1, trig_l[t], i, last, o, h, l, c, w, close[t], k_stop * a, lev_l, cost, slip, ml, ms)
+                    side = 1
+                if hit_s:
+                    y, q = _five_trade(-1, trig_s[t], i, last, o, h, l, c, w, close[t], k_stop * a, lev_s, cost, slip, ml, ms)
+                    if y < x:  # both sides inside one bar: take the worse
+                        x, side, liq = y, -1, q
+                before = cash
+                cash *= x
+                pos[t] = side
+                done[t, 0] = (before, cash, float(t), 1.0 if liq else 0.0)
+                break
+        eq[t] = cash
+    return eq, pos, done, np.zeros((n, 2))
+
+
+def sessions_in(five, dates):
+    """First and last bar of each session. A session that does not start at 9:30 is left out."""
+    a, z = np.searchsorted(five["date"], dates), np.searchsorted(five["date"], dates, "right")
+    opened = (z > a) & (five["minute"][np.minimum(a, len(five["minute"]) - 1)] == 570)
+    return a, np.where(opened, z, a)
+
+
+def replay(strategy: Strategy, book: str, bars: Bars, terms: Terms, first: int, dates, five: dict):
+    """Day trades again, on 5-minute bars."""
+    lev_l, lev_s = leverage(strategy, book, terms)
+    atr = np.where(np.arange(len(bars)) >= first - 1, bars.atr(), np.nan)
+    with np.errstate(all="ignore"):
+        wl, ws, tl, ts = strategy.rule(bars)
+    a, z = sessions_in(five, dates)
+    return replay_day(a, z, *(five[k] for k in "ohlcw"), bars.c, atr, wl, ws, np.nan_to_num(tl, nan=np.inf), np.nan_to_num(ts, nan=1e-12),
+                      strategy.stop_atr, lev_l, lev_s, terms.cost, terms.slip, terms.maint_long, terms.maint_short)
+
+
 def simulate(strategy: Strategy, book: str, bars: Bars, terms: Terms, first: int = 1, rates=(MARGIN_RATE, BORROW_RATE)):
     """Equity (starting at 1), side held, finished trades and the trade open at each close.
     Earlier bars than `first` only warm up the indicators."""
     lev_l, lev_s = leverage(strategy, book, terms)
     atr = bars.get(("atr from", first), lambda: np.where(np.arange(len(bars)) >= first - 1, bars.atr(), np.nan))
-    with np.errstate(invalid="ignore"):
+    with np.errstate(all="ignore"):
         sig = bars.get(("signals", strategy.id), lambda: strategy.rule(bars))
     if strategy.style == "day":
         wl, ws, tl, ts = sig
@@ -220,7 +300,7 @@ def window_stats(eq, done, still, a, b):
     mean = total / n
     sd = np.sqrt(max(sq / n - mean * mean, 0.0))
     out[:] = np.array([ret, mean / sd * np.sqrt(252.0) if sd > 1e-12 else 0.0, mdd, sd * np.sqrt(252.0), worst, trades,
-                       wins / trades if trades else 0.0, gain / loss if loss > 0 else (99.0 if gain > 0 else 0.0), liq, (1 + ret) / best - 1 if best > 0 else ret])
+                       wins / trades if trades else 0.0, gain / loss if loss > 0 else (99.0 if gain > 0 else 0.0), liq, (1 + ret) / best - 1 if best > 0 else 0.0 if best == 0 else ret])
     return out
 
 

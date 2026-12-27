@@ -2,14 +2,14 @@
 trades from the IEX exchange only."""
 import asyncio
 from datetime import datetime, timedelta, timezone
-from zoneinfo import ZoneInfo
 
 import httpx
 import numpy as np
 
 from . import config
+from .config import NY
+from .market import HALF_DAYS
 
-NY = ZoneInfo("America/New_York")
 FIELDS = ("date", "o", "h", "l", "c", "v")
 def _day(ts: float) -> int:
     d = datetime.fromtimestamp(ts, NY)
@@ -26,6 +26,15 @@ def clean(rows) -> dict | None:
     a[:, 2] = a[:, 1:5].max(axis=1)
     a[:, 3] = a[:, 1:5].min(axis=1)
     return {k: a[:, i] for i, k in enumerate(FIELDS)}
+
+
+def one_company(b: dict) -> dict:
+    """Keep only the newest unbroken stretch of daily history. A ticker can change hands or relist after
+    bankruptcy, which shows up as a long gap or an overnight jump no real holder earned."""
+    days = np.array([datetime.strptime(str(int(d)), "%Y%m%d").toordinal() for d in b["date"]])
+    jump = b["o"][1:] / b["c"][:-1]
+    cut = np.flatnonzero((np.diff(days) > 12) | (jump > 4) | (jump < 0.2))
+    return {k: x[cut[-1] + 1:] for k, x in b.items()} if len(cut) else b
 
 
 _ALPACA = "https://data.alpaca.markets/v2/stocks"
@@ -63,7 +72,7 @@ async def _alpaca_daily(client, tickers, start, progress):
         for t, rows in (await _alpaca_bars(client, chunk, "1Day", start)).items():
             bars = clean([(_day(r[0]), *r[1:]) for r in rows])
             if bars:
-                out[t] = bars
+                out[t] = one_company(bars)
         progress(len(chunk))
     return out
 
@@ -74,17 +83,34 @@ async def fetch_daily(tickers, start: datetime, progress=lambda n: None) -> dict
 
 
 async def fetch_minutes(client, ticker, days=7) -> dict | None:
-    """One-minute regular-session bars, newest last. All but the last 16 minutes are full-market."""
+    """One-minute bars, newest last. All but the last 16 minutes are full-market."""
     start = datetime.now(timezone.utc) - timedelta(days=days)
     old = (await _alpaca_bars(client, [ticker], "1Min", start)).get(ticker, [])
     new = (await _alpaca_bars(client, [ticker], "1Min", datetime.now(timezone.utc) - timedelta(minutes=20), "iex")).get(ticker, [])
     last = old[-1][0] if old else 0
-    return clean([r for r in old + [r for r in new if r[0] > last] if in_session(r[0])])
+    return clean(old + [r for r in new if r[0] > last])
 
 
-def in_session(ts) -> bool:
-    d = datetime.fromtimestamp(ts, NY)
-    return d.weekday() < 5 and 570 <= d.hour * 60 + d.minute < 960
+async def fetch_five_minutes(client, ticker, start: datetime) -> dict:
+    """Years of 5-minute regular-hours bars. `w` is the volume-weighted price inside each bar."""
+    rows, token = [], None
+    params = {"timeframe": "5Min", "start": start.strftime("%Y-%m-%dT%H:%M:%SZ"), "limit": 10000, "adjustment": "all", "feed": "sip",
+              "end": (datetime.now(timezone.utc) - timedelta(minutes=16)).strftime("%Y-%m-%dT%H:%M:%SZ")}
+    while True:
+        r = await client.get(f"{_ALPACA}/{ticker.replace('-', '.')}/bars", params=params | ({"page_token": token} if token else {}), headers=_alpaca_headers())
+        if r.status_code == 429 or r.status_code >= 500:
+            await asyncio.sleep(5)
+            continue
+        r.raise_for_status()
+        for x in r.json().get("bars") or []:
+            d = datetime.fromisoformat(x["t"].replace("Z", "+00:00")).astimezone(NY)
+            minute = d.hour * 60 + d.minute
+            if 570 <= minute < (780 if d.date() in HALF_DAYS else 960):
+                rows.append((d.year * 10000 + d.month * 100 + d.day, minute, x["o"], x["h"], x["l"], x["c"], x["vw"]))
+        token = r.json().get("next_page_token")
+        if not token:
+            a = np.array(rows, dtype=np.float64).reshape(-1, 7)
+            return dict(zip(("date", "minute", "o", "h", "l", "c", "w"), a.T))
 
 
 async def fetch_quotes(client, tickers) -> dict:

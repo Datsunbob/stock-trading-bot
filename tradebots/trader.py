@@ -64,7 +64,7 @@ class Bot:
     """cash is equity before open profit. The fields in `s` are what must survive a restart."""
 
     FRESH = {"cash": 0.0, "side": 0, "qty": 0.0, "entry": 0.0, "stop": 0.0, "target": 0.0, "base": 0.0, "opened": "", "held": 0,
-             "blocked": 0, "planned": 0, "orders": {}, "last": 0.0, "last_time": 0.0, "sessions": 0, "ref": []}
+             "blocked": 0, "planned": 0, "orders": {}, "last": 0.0, "last_time": 0.0, "seen": 0.0, "sessions": 0, "ref": []}
 
     def __init__(self, row):
         self.id, self.ticker, self.book = row["id"], row["ticker"], row["book"]
@@ -116,9 +116,10 @@ class Bot:
         session's opening price, fills use the price seen now."""
         s, today, late, price = self.s, as_int(now.date()), now > hours(now.date())[0] + LATE, quote["price"]
         opened = quote.get("open") or price
-        self._readjust(hist)
+        if not self._readjust(hist):
+            return
         missed = int((hist["date"] > s["planned"]).sum()) if s["planned"] else 0  # sessions the service slept through
-        s.update(planned=today, orders={}, sessions=s["sessions"] + 1)
+        s.update(planned=today, seen=now.timestamp(), orders={}, sessions=s["sessions"] + 1)
         bars = Bars(*(np.append(hist[k], opened if k != "v" else 0.0) for k in "ohlcv"))
         atr = float(bars.atr()[-2])
         with np.errstate(invalid="ignore"):
@@ -155,26 +156,38 @@ class Bot:
 
     def _readjust(self, hist):
         """History is re-adjusted for splits and dividends, so a held position follows the same factor,
-        read off one remembered bar."""
+        read off one remembered bar. Returns False when that bar is gone and the factor is unknown."""
         s = self.s
         if s["side"] and s["ref"]:
             at = np.flatnonzero(hist["date"] == s["ref"][0])
-            k = float(hist["c"][at[0]]) / s["ref"][1] if len(at) else 1.0
+            if not len(at):
+                return False
+            k = float(hist["c"][at[0]]) / s["ref"][1]
             if abs(k - 1) > 1e-6:
                 s.update(qty=s["qty"] / k, entry=s["entry"] * k, stop=s["stop"] * k, target=s["target"] * k, last=s["last"] * k)
         s["ref"] = [float(hist["date"][-1]), float(hist["c"][-1])]
+        return True
 
-    def tick(self, price, now):
+    def tick(self, quote, now):
         """One live price during the session."""
-        s = self.s
+        s, price = self.s, quote["price"]
         if s["side"]:
             self.protect(price, now)
         elif s["orders"]:
+            hi, lo = max(quote.get("high") or price, price), min(quote.get("low") or price, price)
             for k, (level, atr) in s["orders"].items():
-                if level == 0 or int(k) * (price - level) >= 0:
-                    self.enter(int(k), price, atr, now)
-                    break
-        s["last"] = price
+                side = int(k)
+                if level == 0:
+                    self.enter(side, price, atr, now)
+                elif hi >= level if side > 0 else lo <= level:
+                    if now.timestamp() - s["seen"] <= 120:  # crossed since the last look: a resting order would have filled
+                        self.enter(side, max(price, level) if side > 0 else min(price, level), atr, now)
+                    else:
+                        s["orders"] = {}  # crossed while nobody was watching
+                else:
+                    continue
+                break
+        s.update(last=price, seen=now.timestamp())
 
     def end_session(self, price, now, reason="close"):
         if self.rule.style == "day":
@@ -193,10 +206,19 @@ class Desk:
     def reload(self):
         self.bots = [Bot(r) for r in self.store.rows("select * from bots where retired is null order by id")]
 
+    def clear(self):
+        """Remove bots that have never traded."""
+        with self.store.write() as db:
+            db.execute("delete from bots where id not in (select bot from trades)")
+            db.execute("delete from equity")
+        self.reload()
+
     def hire(self, picks, terms: dict):
         with self.store.write() as db:
             for r in picks.itertuples():
                 info = {k: round(float(getattr(r, k)), 4) for k in ("full_ret", "recent_ret", "full_sharpe", "full_mdd", "risk", "prospects", "score", "hold_full", "full_trades", "full_win")}
+                if r.strategy.startswith("D"):
+                    info["five_ret"] = round(float(r.five_ret), 4)
                 db.execute("insert into bots(ticker,book,strategy,state,terms,info,created) values(?,?,?,?,?,?,?)",
                            (r.ticker, r.book, r.strategy, json.dumps(Bot.FRESH | {"cash": config.BOT_CASH}), json.dumps(terms[r.ticker].__dict__), json.dumps(info), datetime.now().astimezone().isoformat(timespec="seconds")))
         self.reload()
@@ -213,16 +235,18 @@ class Desk:
             if not trading or not q:
                 continue
             age = now.timestamp() - q["time"]
-            if not (-5 <= age <= STALE and q["time"] >= max(start.timestamp(), s["last_time"])):
+            if not (0 <= age <= STALE and q["time"] >= max(start.timestamp(), s["last_time"])):
                 if closing and b.rule.style == "day":
                     b.end_session(s["last"], now, "close, older price")
                 continue
             if s["planned"] != today:
-                if hist is None or (closing and b.rule.style == "day"):
+                if hist is None or (b.rule.style == "day" and (closing or not q.get("open"))):
+                    if s["side"] and b.protect(q["price"], now):
+                        s["last_time"] = q["time"]
                     continue
                 b.start_session(hist, q, now)
             s["last_time"] = q["time"]
-            b.tick(q["price"], now)
+            b.tick(q, now)
             if closing:
                 b.end_session(q["price"], now)
         self.save(now)

@@ -27,7 +27,7 @@ def sessions(n):
 
 
 def picks(book, ids):
-    zero = dict.fromkeys(("full_ret", "recent_ret", "full_sharpe", "full_mdd", "risk", "prospects", "score", "hold_full", "full_trades", "full_win"), 0)
+    zero = dict.fromkeys(("full_ret", "recent_ret", "full_sharpe", "full_mdd", "risk", "prospects", "score", "hold_full", "full_trades", "full_win", "five_ret"), 0)
     return pd.DataFrame([{"ticker": "X", "book": book, "strategy": i} | zero for i in ids])
 
 
@@ -47,7 +47,7 @@ def test_live_matches_backtest(tmp_path, book):
         hist = {k: x[:t] for k, x in data.items()}
         start, end = hours(d)
         for b in desk.bots:
-            q = lambda p, at: ({"X": {"price": p, "time": at.timestamp()}}, {"X": hist}, at)
+            q = lambda p, at: ({"X": {"price": p, "time": at.timestamp(), "open": o[t]}}, {"X": hist}, at)
             desk.bots, everyone = [b], desk.bots
             desk.step(*q(o[t], start + timedelta(minutes=1)))
             path = (l[t], h[t]) if b.s["side"] > 0 else (h[t], l[t])
@@ -85,7 +85,7 @@ def test_late_start_skips_the_open(tmp_path):
     desk = Desk(Store(tmp_path / "x.db"))
     desk.hire(picks(LEVERAGED_BOOK, [s.id for s in STRATEGIES]), {"X": FREE})
     noon = datetime(2026, 12, 28, 12, 0, tzinfo=NY)
-    desk.step({"X": {"price": float(c[-1]), "time": noon.timestamp()}}, hist, noon)
+    desk.step({"X": {"price": float(c[-1]), "time": noon.timestamp(), "open": float(c[-1])}}, hist, noon)
     assert all(b.s["side"] == 0 for b in desk.bots) and any(b.s["orders"] for b in desk.bots)
 
 
@@ -146,6 +146,24 @@ def test_signals_use_the_open_not_the_first_price_seen(tmp_path):
     r, p = hist["h"][-1] - hist["l"][-1], hist["c"][-1]
     b.start_session(hist, quote(p + 0.2 * r, at, open=float(p))["X"], at)
     assert b.s["orders"]["1"][0] == pytest.approx(p + 0.3 * r)
+
+
+def test_breakout_crossed_during_an_outage_is_not_revived(tmp_path):
+    for gap, side in ((15, 1), (3600, 0)):
+        desk, b, _ = one(tmp_path / str(gap), "D01")
+        at = datetime(2026, 12, 28, 12, 0, tzinfo=NY)
+        b.s.update(planned=20261228, seen=at.timestamp() - gap, orders={"1": [101.0, 2.0]})
+        desk.step(quote(100, at, high=103.0, low=99.0), {}, at)
+        assert b.s["side"] == side and not b.s["orders"]
+        assert not side or b.s["entry"] == 101
+
+
+def test_carried_position_is_protected_when_history_is_missing(tmp_path):
+    desk, b, _ = one(tmp_path, "S01")
+    held(b, 20261224)
+    at = datetime(2026, 12, 28, 10, 0, tzinfo=NY)
+    desk.step(quote(90, at), {}, at)
+    assert b.s["side"] == 0
 
 
 def test_missed_sessions_are_financed(tmp_path):

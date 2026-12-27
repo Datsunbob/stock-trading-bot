@@ -1,7 +1,7 @@
 import numpy as np
 import pytest
 
-from tradebots.engine import (LEVERAGED_BOOK, LONG_BOOK, Terms, liquidation_price, run_day, run_swing, simulate, window_stats)
+from tradebots.engine import (LEVERAGED_BOOK, LONG_BOOK, Terms, liquidation_price, replay, replay_day, run_day, run_swing, simulate, window_stats)
 from tradebots.research import shuffled
 from tradebots.strategies import STRATEGIES, Bars
 
@@ -187,3 +187,48 @@ def test_nothing_makes_money_in_a_fair_market_without_costs():
 
 def _mean_daily(eq):
     return float(np.mean(eq[210:] / np.maximum(eq[209:-1], 1e-9) - 1))
+
+
+def test_five_minute_replay_agrees_with_daily_bars():
+    """Same market seen both ways. Fills differ a little by design, so compare results across all day rules."""
+    g = np.random.default_rng(9)
+    days, k = 900, 78
+    step = np.cumsum(g.normal(0, .015 / k ** .5, (days, k)), axis=1)
+    gap = g.normal(0, .006, days)
+    p = 100 * np.exp(np.column_stack([np.zeros(days), step]) + (np.cumsum(gap) + np.concatenate([[0], np.cumsum(step[:, -1])[:-1]]))[:, None])
+    fo, fc = p[:, :-1], p[:, 1:]
+    dates = np.arange(days)
+    five = {"date": np.repeat(dates, k), "minute": np.tile(570 + 5 * np.arange(k), days), "o": fo.ravel(), "c": fc.ravel(), "h": np.maximum(fo, fc).ravel(), "l": np.minimum(fo, fc).ravel(), "w": fo.ravel()}
+    bars = Bars(p[:, 0], p.max(1), p.min(1), p[:, -1], np.ones(days))
+    for book in (LONG_BOOK, LEVERAGED_BOOK):
+        for s in (s for s in STRATEGIES if s.style == "day"):
+            a = simulate(s, book, bars, Terms(), 210)
+            b = replay(s, book, bars, Terms(), 210, dates, five)
+            if s.family == "Intraday breakout":
+                assert np.mean(np.log(np.maximum(b[0][-1], 1e-6))) >= np.log(max(a[0][-1], 1e-6)) - 0.4, s.name  # daily bars assume the worse order
+            else:
+                assert b[0][-1] == pytest.approx(a[0][-1], rel=0.03), s.name
+
+
+def test_relisted_ticker_keeps_only_the_new_company():
+    from tradebots.data import one_company
+    b = {"date": np.array([20240102, 20240103, 20240124, 20240125.0])} | {k: np.array([.1, .1, 3.5, 3.6]) for k in "ohlc"}
+    assert one_company(b)["c"].tolist() == [3.5, 3.6]
+    b["date"] = np.array([20240102, 20240103, 20240104, 20240105.0])
+    assert one_company(b)["c"].tolist() == [3.5, 3.6]
+
+
+def five(bars, close, tl=0.0, ts=0.0, ll=1.0, ls=0.0, stop=100.0):
+    o, h, l, c = (np.array(x, float) for x in zip(*bars))
+    z = len(bars)
+    r = replay_day(np.array([0, 0]), np.array([0, z]), o, h, l, c, o, np.array([10.0, close]), np.ones(2), np.array([0, 1], bool), np.array([0, ls > 0], bool),
+                   np.array([0.0, tl]), np.array([0.0, ts]), stop, ll, ls, 0.0, 0.0, .25, .30)
+    return r[0][-1], r[2][1, 0, 3]
+
+
+def test_five_minute_fills():
+    assert five([(102, 104, 98, 103)], 103, tl=101, ts=99, ls=1)[0] == pytest.approx(103 / 102)             # already through at the open
+    assert five([(100, 101.1, 98.9, 100.5)], 96, tl=101, ts=99, ll=3, ls=2)[0] == pytest.approx(1 + 3 * (96 / 101 - 1))  # worse side
+    assert five([(100, 100, 100, 100), (102, 103, 98, 103)], 103, tl=101, stop=2)[0] == pytest.approx(100 / 102)  # stop after an entry at the bar's open
+    x, liq = five([(100, 100, 100, 100), (85, 85, 85, 85)], 85, ll=3, stop=5)
+    assert x == pytest.approx(0.55) and liq == 1

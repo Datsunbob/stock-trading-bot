@@ -1,6 +1,9 @@
 """Settings, all overridable by environment variables."""
 import os
 from pathlib import Path
+from zoneinfo import ZoneInfo
+
+NY = ZoneInfo("America/New_York")
 
 DATA_DIR = Path(os.environ.get("DATA_DIR", "data"))
 UNIVERSE_SIZE = int(os.environ.get("UNIVERSE_SIZE", 500))

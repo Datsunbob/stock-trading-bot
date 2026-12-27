@@ -4,14 +4,15 @@ from datetime import date, datetime, time, timedelta
 import numpy as np
 
 from . import indicators as ta
-from .data import NY
+from .config import NY
 
 # nyse.com/markets/hours-calendars. Add a year here before it starts; is_session refuses to guess.
 HOLIDAYS = {date(*map(int, d.split("-"))) for d in """
     2026-01-01 2026-01-19 2026-02-16 2026-04-03 2026-05-25 2026-06-19 2026-07-03 2026-09-07 2026-11-26 2026-12-25
     2027-01-01 2027-01-18 2027-02-15 2027-03-26 2027-05-31 2027-06-18 2027-07-05 2027-09-06 2027-11-25 2027-12-24
     2028-01-17 2028-02-21 2028-04-14 2028-05-29 2028-06-19 2028-07-04 2028-09-04 2028-11-23 2028-12-25""".split()}
-HALF_DAYS = {date(2026, 11, 27), date(2026, 12, 24), date(2027, 11, 26), date(2028, 7, 3), date(2028, 11, 24)}
+HALF_DAYS = {date(2021, 11, 26), date(2022, 11, 25), date(2023, 7, 3), date(2023, 11, 24), date(2024, 7, 3), date(2024, 11, 29), date(2024, 12, 24),
+             date(2025, 7, 3), date(2025, 11, 28), date(2025, 12, 24), date(2026, 11, 27), date(2026, 12, 24), date(2027, 11, 26), date(2028, 7, 3), date(2028, 11, 24)}
 TIERS = {"1m": 1, "5m": 5, "15m": 15, "30m": 30, "1h": 60, "4h": 240, "1D": 0, "1W": 0}
 
 
@@ -23,6 +24,11 @@ def is_session(d: date) -> bool:
 
 def hours(d: date) -> tuple[datetime, datetime]:
     return datetime.combine(d, time(9, 30), NY), datetime.combine(d, time(13 if d in HALF_DAYS else 16), NY)
+
+
+def in_session(ts: float) -> bool:
+    d = datetime.fromtimestamp(ts, NY)
+    return is_session(d.date()) and hours(d.date())[0] <= d < hours(d.date())[1]
 
 
 def next_open(now: datetime) -> datetime:

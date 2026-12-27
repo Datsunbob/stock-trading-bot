@@ -15,12 +15,13 @@ import numpy as np
 import pandas as pd
 
 from . import config
-from .engine import LEVERAGED_BOOK, LONG_BOOK, STATS, simulate, terms_for, window_stats
+from .engine import LEVERAGED_BOOK, LONG_BOOK, STATS, replay, sessions_in, simulate, terms_for, window_stats
 from .strategies import BY_ID, STRATEGIES, Bars
 
 log = logging.getLogger("research")
 WINDOWS = ("full", "prior", "recent")
 SEED = 20261227
+VERSION = 3  # raise when rules, costs or checks change, so the service runs everything again
 
 
 def _date(yyyymmdd):
@@ -186,13 +187,35 @@ def _trend_score(c):
     return float(np.mean([c[-1] > c[-200:].mean(), c[-1] > c[-50:].mean(), c[-1] > c[-126]]))
 
 
+def confirm_on_five_minutes(df: pd.DataFrame, data: dict, groups: dict, five: dict) -> pd.DataFrame:
+    """Replay day-trade winners on 5-minute bars. One keeps its place only if it still makes money both before
+    and during this year. Swing trades enter once and are held, so they are left as they are."""
+    df = df.copy()
+    df["five_ret"], df["five_recent"], df["confirmed"] = np.nan, np.nan, ~df.strategy.str.startswith("D")
+    for t, part in df[df.winner & df.strategy.str.startswith("D")].groupby("ticker"):
+        if t not in five or not len(five[t]["date"]):
+            continue
+        b = data[t]
+        bars, n = Bars(*(b[k] for k in "ohlcv")), len(b["c"])
+        first, cut = periods(b["date"], config.YEARS)
+        a, z = sessions_in(five[t], b["date"])
+        if np.mean((z > a)[first:cut]) < 0.97 or np.mean((z > a)[cut:]) < 0.97:
+            continue  # too many missing sessions to confirm anything
+        for r in part.itertuples():
+            eq, _, done, still = replay(BY_ID[r.strategy], r.book, bars, terms_at(groups[t], b, first), first, b["date"], five[t])
+            prior, recent = window_stats(eq, done, still, first, cut), window_stats(eq, done, still, cut, n)
+            df.loc[r.Index, ["five_ret", "five_recent"]] = eq[n - 1] / eq[first - 1] - 1, recent[0]
+            df.loc[r.Index, "confirmed"] = bool(min(prior[1], recent[1]) >= 0.5 and min(prior[0], recent[0]) > 0)
+    return df
+
+
 def pick_bots(df: pd.DataFrame, universe: pd.DataFrame, per_book: int) -> pd.DataFrame:
     """Best winners, spread out so one stock, rule or sector cannot dominate a book. Day trades take the first half
     of the places; swing trades fill any that day trades leave empty."""
     group = universe.set_index("ticker").group
     chosen = []
     for book in (LONG_BOOK, LEVERAGED_BOOK):
-        pool = df[(df.book == book) & df.winner].sort_values("score", ascending=False)
+        pool = df[(df.book == book) & df.winner & df.confirmed].sort_values("score", ascending=False)
         used, rules, groups, picks = set(), {}, {}, []
         want = {"day": per_book - per_book // 2, "swing": per_book}
         for style in ("day", "swing", "day"):
@@ -231,4 +254,4 @@ def research(data: dict, meta: list[dict], progress=lambda msg: None) -> dict:
                          "blind_hold_median": float(blind.hold_recent.median()), "all_profitable": float((r.recent_ret > 0).mean()), "all_median": float(r.recent_ret.median()),
                          "winners": int(r.winner.sum()), "beat_holding": int((r.full_ret > r.hold_full).sum()), "pairs": len(r),
                          "median_pnl": float(r.full_ret.median() * config.BOT_CASH)}
-    return {"universe": universe, "results": full, "bots": pick_bots(full, universe, config.BOTS_PER_BOOK), "summary": summary}
+    return {"universe": universe, "results": full, "summary": summary}

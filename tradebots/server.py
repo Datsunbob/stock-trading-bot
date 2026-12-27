@@ -17,7 +17,7 @@ from fastapi.responses import FileResponse, JSONResponse, Response
 from . import config, data, market
 from .data import NY
 from .engine import LEVERAGED_BOOK, LONG_BOOK
-from .research import research, terms_at
+from .research import VERSION, confirm_on_five_minutes, load_outlook, pick_bots, research, terms_at
 from .strategies import BY_ID, STRATEGIES
 from .trader import Desk, Store
 from .universe import candidates
@@ -46,11 +46,36 @@ class Service:
         if path.exists():
             self.results, self.universe = pd.read_pickle(path)
 
+    @staticmethod
+    def _version():
+        """Changes when the rules or the market research change, which calls for a fresh run."""
+        outlook = load_outlook()
+        return [VERSION, 0 if outlook is None else int(pd.util.hash_pandas_object(outlook).sum() % 2**53)]
+
+    async def five_minutes(self, tickers):
+        """5-minute history for these tickers, kept on disk for a week."""
+        out, folder, gate, left = {}, config.DATA_DIR / "five", asyncio.Semaphore(4), [len(tickers)]
+        folder.mkdir(exist_ok=True)
+
+        async def one(t):
+            path = folder / f"{t}.npz"
+            if not path.exists() or time.time() - path.stat().st_mtime > 7 * 86400:
+                async with gate:
+                    b = await data.fetch_five_minutes(self.client, t, datetime.now(NY) - timedelta(days=int(365.25 * config.YEARS) + 5))
+                    await asyncio.to_thread(np.savez_compressed, path, **b)
+            with np.load(path) as z:
+                out[t] = {k: z[k] for k in z.files}
+            left[0] -= 1
+            self.status["job"] = f"Rechecking day trades on 5-minute candles: {left[0]} stocks to go"
+
+        await asyncio.gather(*(one(t) for t in tickers))
+        return out
+
     def _stale(self, now):
         """True when the newest finished session is missing from the stored history."""
         d = now.date()
         done = d if market.is_session(d) and now > market.hours(d)[1] + timedelta(minutes=90) else market.previous_session(d)
-        return self.results is None or not self.daily or max(b["date"][-1] for b in self.daily.values()) < market.as_int(done)
+        return self.store.get("version") != self._version() or self.results is None or not self.daily or max(b["date"][-1] for b in self.daily.values()) < market.as_int(done)
 
     async def refresh(self):
         """Download history, test everything, and open the bots the first time winners exist."""
@@ -72,20 +97,29 @@ class Service:
                 raise RuntimeError(f"Only {len(daily)} instruments came back with prices")
             data.save_daily(daily)
             self.daily = daily
-            t0 = time.time()
             out = await asyncio.to_thread(research, daily, meta, lambda m: self.status.update(job=m))
-            self.results, self.universe = out["results"], out["universe"]
+            df, self.universe, summary = out["results"], out["universe"], out["summary"]
+            waiting = not self.desk.bots or all(b.s["sessions"] == 0 for b in self.desk.bots)
+            day = df[df.winner & df.strategy.str.startswith("D")]
+            five = await self.five_minutes(sorted(day.ticker.unique()))
+            df = await asyncio.to_thread(confirm_on_five_minutes, df, daily, dict(zip(self.universe.ticker, self.universe.group)), five)
+            for book in (LONG_BOOK, LEVERAGED_BOOK):
+                k = df[(df.book == book) & df.winner & df.strategy.str.startswith("D")]
+                summary[book] |= {"day_winners": len(k), "day_confirmed": int(k.confirmed.sum())}
+            self.results = df
             tmp = config.DATA_DIR / "results.tmp"
             pd.to_pickle((self.results, self.universe), tmp)
             tmp.replace(config.DATA_DIR / "results.pkl")
-            self.store.set("summary", out["summary"])
-            self.store.event("Scanner", f"Tested {out['summary']['pairs']:,} pairs in {time.time() - t0:.0f}s: {out['summary'][LONG_BOOK]['winners'] + out['summary'][LEVERAGED_BOOK]['winners']:,} winners")
-            if not self.desk.bots and len(out["bots"]):
-                terms = {t: self.terms(t) for t in out["bots"].ticker.unique()}
-                self.desk.hire(out["bots"], terms)
+            self.store.set("summary", summary)
+            self.store.set("version", self._version())
+            self.store.event("Scanner", f"Tested {summary['pairs']:,} pairs: {summary[LONG_BOOK]['winners'] + summary[LEVERAGED_BOOK]['winners']:,} winners")
+            if waiting:  # bots that have never traded give way to the newest picks
+                bots = pick_bots(df, self.universe, config.BOTS_PER_BOOK)
+                self.desk.clear()
+                self.desk.hire(bots, {t: self.terms(t) for t in bots.ticker.unique()})
                 self.desk.save(datetime.now(NY))
                 self.store.set("benchmark", {"start": float(daily["SPY"]["c"][-1])})
-                self.store.event("Executor", f"Opened {len(out['bots'])} paper bots with ${config.BOT_CASH:,.0f} each")
+                self.store.event("Executor", f"{len(bots)} paper bots ready with ${config.BOT_CASH:,.0f} each")
             self.status.update(job="", error="")
 
     def terms(self, ticker):
@@ -147,6 +181,9 @@ class Service:
             at, b = self.minutes.get(ticker, (0, None))
             if time.time() - at > (20 if self._in_session(datetime.now(NY)) else 600):
                 b = await data.fetch_minutes(self.client, ticker)
+                if b is not None:
+                    keep = np.array([market.in_session(t) for t in b["date"]])
+                    b = {k: x[keep] for k, x in b.items()} if keep.any() else None
                 self.minutes[ticker] = (time.time(), b)
                 if len(self.minutes) > 80:
                     self.minutes.pop(min(self.minutes, key=lambda t: self.minutes[t][0]))
@@ -258,7 +295,7 @@ SORTS = {"full_ret", "recent_ret", "full_sharpe", "full_mdd", "risk", "prospects
 @app.get("/api/rank")
 def rank(book: str = LONG_BOOK, sort: str = "full_ret", winners: bool = False, q: str = "", style: str = "", offset: int = 0, limit: int = 50):
     df = service.results
-    if df is None:
+    if df is None or "confirmed" not in df:
         return {"total": 0, "rows": []}
     if sort not in SORTS:
         raise HTTPException(400)
@@ -272,7 +309,7 @@ def rank(book: str = LONG_BOOK, sort: str = "full_ret", winners: bool = False, q
         df = df[(df.ticker == q.upper()) | df.strategy.isin(names)]
     total = len(df)
     df = df.sort_values(sort, ascending=sort in ("risk", "full_mdd")).iloc[offset:offset + min(limit, 200)]
-    cols = ["ticker", "strategy", "pnl_rank", "full_ret", "recent_ret", "full_sharpe", "full_mdd", "full_trades", "full_win", "risk", "prospects", "score", "winner", "hold_full"]
+    cols = ["ticker", "strategy", "pnl_rank", "full_ret", "recent_ret", "full_sharpe", "full_mdd", "full_trades", "full_win", "risk", "prospects", "score", "winner", "hold_full", "five_ret", "confirmed"]
     rows = df[cols].replace({np.nan: None}).to_dict("records")
     for r in rows:
         r["name"], r["style"] = BY_ID[r["strategy"]].name, BY_ID[r["strategy"]].style
