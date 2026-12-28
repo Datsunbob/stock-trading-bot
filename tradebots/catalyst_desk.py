@@ -49,16 +49,10 @@ def bars_by_slot(rows, n, scale=1.0) -> dict | None:
 
 
 class Pace:
-    """Spreads requests out so the free plan's 200 a minute is never passed, with room for the other bots."""
-
-    def __init__(self, per_minute=150):
-        self.gap, self.next = 60 / per_minute, 0.0
+    """Patient requests: waits out rate limits and network trouble. The shared queue in data.py spaces them."""
 
     async def get(self, client, url, params):
         while True:
-            now = time.monotonic()
-            at = self.next = max(self.next + self.gap, now)
-            await asyncio.sleep(at - now)
             try:
                 r = await client.get(url, params=params, headers=data._alpaca_headers(), timeout=60)
             except httpx.TransportError:
@@ -179,7 +173,7 @@ class CatalystDesk:
         self.bars, self.bar_done, self.looked, self.names = {}, -1, -1, None
         self.seen = store.get("cat_seen", 0.0)  # every trade up to this moment has reached the bots
         self.status, self.job = "Starting", ""
-        self.pace, self.slow = Pace(180), Pace(185)
+        self.pace = self.slow = Pace()
         self.weak = None
 
     # ---- information
@@ -439,7 +433,7 @@ class CatalystDesk:
         self.save()
 
     async def news_loop(self):
-        async with httpx.AsyncClient(timeout=20) as client:
+        async with data.new_client() as client:
             while True:
                 now, near = datetime.now(NY), False
                 try:
@@ -452,7 +446,7 @@ class CatalystDesk:
                 await asyncio.sleep(45 if near else 900)
 
     async def loop(self):
-        async with httpx.AsyncClient(timeout=20) as client:
+        async with data.new_client() as client:
             while True:
                 now = datetime.now(NY)
                 pause = 20
@@ -478,7 +472,7 @@ class CatalystDesk:
         if self.store.get("cat_tested") == [VERSION, MONTHS, last.isoformat()]:
             return
         again = (self.store.get("cat_tested") or [0, 0])[:2] == [VERSION, MONTHS]  # only the newest month changes
-        async with httpx.AsyncClient() as client:
+        async with data.new_client(60) as client:
             names = await self._asset_names(client)
             today = last
             months, y, m = [], today.year, today.month

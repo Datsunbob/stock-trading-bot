@@ -7,7 +7,6 @@ import logging
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 
-import httpx
 import numpy as np
 
 from . import config, data, market
@@ -334,7 +333,7 @@ class IndexDesk:
             self.store.set("index_bots", self.s)
 
     async def loop(self):
-        async with httpx.AsyncClient(timeout=30) as client:
+        async with data.new_client(30) as client:
             while True:
                 pause = 60
                 try:

@@ -45,7 +45,7 @@ class Service:
         self.daily, self.results, self.universe = {}, None, None
         self.quotes, self.minutes, self.news = {}, {}, []
         self.status = {"data": "Starting", "job": "", "error": "", "quotes_at": 0, "news_at": 0}
-        self.client = httpx.AsyncClient(timeout=20)
+        self.client = data.new_client()
         self.busy = asyncio.Lock()
         self.audit = None
 
@@ -85,6 +85,8 @@ class Service:
                 known[t][str(day)] = round(got[t] / float(daily[t]["o"][i]), 6) if t in got else 1.0
             left[0] -= 1
             self.status["job"] = f"Checking opening prices: {left[0]:,} days to go"
+            if left[0] % 50 == 0:  # a restart loses little
+                path.write_text(json.dumps(known))
 
         await asyncio.gather(*(one(d, t) for d, t in want.items()))
         await asyncio.to_thread(path.write_text, json.dumps(known))
@@ -173,6 +175,7 @@ class Service:
     # ------------------------------------------------------------ loops
 
     async def research_loop(self):
+        data.PRIORITY.set(data.RESEARCH)
         while True:
             now = datetime.now(NY)
             try:
@@ -269,6 +272,7 @@ service: Service | None = None
 
 async def history(s):
     """The catalyst bots' test on past news. It takes hours, so it resumes after any failure or restart."""
+    data.PRIORITY.set(data.HISTORY)
     while True:
         try:
             await s.catalyst.build_history()

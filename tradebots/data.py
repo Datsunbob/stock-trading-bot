@@ -1,6 +1,10 @@
 """Prices from Alpaca. A free account gets full-market history once it is 15 minutes old, and live
 trades from the IEX exchange only."""
 import asyncio
+import heapq
+import itertools
+import time
+from contextvars import ContextVar
 from datetime import datetime, timedelta, timezone
 
 import httpx
@@ -9,6 +13,52 @@ import numpy as np
 from . import config
 from .config import NY
 from .market import HALF_DAYS
+
+LIVE, RESEARCH, HISTORY = 0, 1, 2
+PRIORITY = ContextVar("priority", default=LIVE)  # set once at the top of a background task; everything it starts inherits it
+
+
+class Gate:
+    """One queue for every request to Alpaca. The free plan allows 200 a minute for the whole account, so live prices go
+    first, then the nightly backtests, then the long news download."""
+
+    def __init__(self, per_minute=185, burst=8):
+        self.rate, self.burst, self.tokens, self.at = per_minute / 60, burst, float(burst), time.monotonic()
+        self.heap, self.order, self.task = [], itertools.count(), None
+
+    async def wait(self):
+        turn = asyncio.get_running_loop().create_future()
+        heapq.heappush(self.heap, (PRIORITY.get(), next(self.order), turn))
+        if self.task is None or self.task.done():
+            self.task = asyncio.create_task(self._serve())
+        await turn
+
+    async def _serve(self):
+        while self.heap:
+            now = time.monotonic()
+            self.tokens, self.at = min(self.burst, self.tokens + (now - self.at) * self.rate), now
+            if self.tokens < 1:
+                await asyncio.sleep((1 - self.tokens) / self.rate)
+                continue
+            turn = heapq.heappop(self.heap)[2]
+            if not turn.done():
+                self.tokens -= 1
+                turn.set_result(None)
+
+
+GATE = Gate()
+
+
+class _Gated(httpx.AsyncHTTPTransport):
+    async def handle_async_request(self, request):
+        await GATE.wait()
+        return await super().handle_async_request(request)
+
+
+def new_client(timeout=20) -> httpx.AsyncClient:
+    """A client whose Alpaca requests wait their turn. Waiting does not count towards the timeout."""
+    return httpx.AsyncClient(timeout=timeout, mounts={"all://data.alpaca.markets": _Gated()})
+
 
 FIELDS = ("date", "o", "h", "l", "c", "v")
 def _day(ts: float) -> int:
@@ -78,7 +128,7 @@ async def _alpaca_daily(client, tickers, start, progress):
 
 
 async def fetch_daily(tickers, start: datetime, progress=lambda n: None) -> dict:
-    async with httpx.AsyncClient(timeout=60) as client:
+    async with new_client(60) as client:
         return await _alpaca_daily(client, tickers, start, progress)
 
 
