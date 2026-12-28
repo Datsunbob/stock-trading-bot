@@ -17,8 +17,9 @@ import pandas as pd
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, Response
 
-from . import config, data, fast, market
+from . import catalyst, config, data, fast, market
 from .audit import audit
+from .catalyst_desk import CatalystDesk
 from .data import NY
 from .engine import LEVERAGED_BOOK, LONG_BOOK
 from .repair import from_real_start, repair
@@ -37,6 +38,7 @@ class Service:
     def __init__(self):
         self.store = Store(config.DATA_DIR / "bots.db")
         self.desk = Desk(self.store)
+        self.catalyst = CatalystDesk(self.store, config.DATA_DIR / "catalyst")
         self.fast = fast.FastDesk(self.store, config.DATA_DIR / "fast")
         self.daily, self.results, self.universe = {}, None, None
         self.quotes, self.minutes, self.news = {}, {}, []
@@ -263,6 +265,18 @@ SECOND_TIERS = [fast.label(s) for s in fast.SECONDS]
 service: Service | None = None
 
 
+async def history(s):
+    """The catalyst bots' test on past news. It takes hours, so it resumes after any failure or restart."""
+    while True:
+        try:
+            await s.catalyst.build_history()
+            await asyncio.sleep(3600)
+        except Exception as e:
+            log.exception("catalyst history failed")
+            s.catalyst.job = f"Test on past news will retry: {type(e).__name__}: {str(e)[:120]}"
+            await asyncio.sleep(120)
+
+
 @asynccontextmanager
 async def lifespan(_):
     global service
@@ -270,7 +284,7 @@ async def lifespan(_):
     await asyncio.to_thread(service.load)
     tasks = [asyncio.create_task(service.research_loop()), asyncio.create_task(service.live_loop()), asyncio.create_task(service.fast.clock())]
     if config.ALPACA_KEY:
-        tasks.append(asyncio.create_task(service.fast.stream()))
+        tasks += [asyncio.create_task(service.fast.stream()), asyncio.create_task(service.catalyst.loop()), asyncio.create_task(service.catalyst.news_loop()), asyncio.create_task(history(service))]
     yield
     for t in tasks:
         t.cancel()
@@ -437,6 +451,57 @@ def fast_bots(sort: str = "live_pnl", q: str = "", candle: str = "", offset: int
 @app.get("/api/fast.csv")
 def fast_csv():
     return Response(pd.DataFrame(service.fast.rows()).to_csv(index=False), media_type="text/csv", headers={"Content-Disposition": 'attachment; filename="fast-candle-bots.csv"'})
+
+
+def _catalyst_rows():
+    d = service.catalyst
+    path = d.folder / "results.pkl"
+    tested = pd.read_pickle(path).set_index("plan").to_dict("index") if path.exists() else {}
+    out = []
+    for k, b in d.bots.items():
+        s, t = b.s, tested.get(k, {})
+        out.append({"id": k, "name": b.plan.name, "live_pnl": round(b.equity(d.prices) - catalyst.CASH, 2), "live_trades": s["trades"], "live_won": s["won"], "open": [{"ticker": t, "qty": p["qty"], "entry": p["entry"], "stop": p["stop"], "target": None if p["half"] else p["target"], "why": p["why"]} for t, p in s["open"].items()],
+                    "stopped": "until you restart it" if s["halted"] else "for today" if s["halted_day"] else "", **{f"{w}_{f}": t.get(f"{w}_{f}") for w in ("prior", "recent", "full") for f in ("pnl", "trades", "win", "r", "mdd", "halted")}})
+    return out
+
+
+@app.get("/api/catalyst")
+def catalyst_bots(sort: str = "live_pnl", offset: int = 0, limit: int = 25, q: str = ""):
+    d, rows = service.catalyst, _catalyst_rows()
+    if sort not in ("live_pnl", "live_trades", "prior_pnl", "recent_pnl", "full_pnl", "full_r"):
+        raise HTTPException(400)
+    choices = catalyst.by_choice([{k: r[k] for k in ("id", "live_pnl", "prior_pnl", "recent_pnl", "full_r", "full_trades")} for r in rows])
+    total = {"bots": len(rows), "pnl": sum(r["live_pnl"] for r in rows), "ahead": sum(r["live_pnl"] > 0 for r in rows), "behind": sum(r["live_pnl"] < 0 for r in rows), "open": sum(len(r["open"]) for r in rows), "stopped": sum(bool(r["stopped"]) for r in rows)}
+    rows = [r for r in rows if q.lower() in r["name"].lower() or any(q.upper() == p["ticker"] for p in r["open"])]
+    rows.sort(key=lambda r: (r[sort] if r[sort] is not None else -1e9, r["full_pnl"] or 0), reverse=True)
+    return {"total": total, "matching": len(rows), "rows": rows[offset:offset + min(limit, 200)], "choices": choices, "watchlist": d.watchlist()[:40], "morning": service.store.get("cat_watchlist"), "alerts": service.store.rows("select ts, text from events where kind='Catalyst' order by id desc limit 40"),
+            "days": service.store.rows("select * from cat_days order by day desc limit 30"), "status": d.status, "job": d.job, "weak": d.weak, "summary": service.store.get("cat_summary"), "tested": (service.store.get("cat_tested") or [0, 0])[1]}
+
+
+@app.get("/api/catalyst.csv")
+def catalyst_csv():
+    return Response(pd.DataFrame([r | {"open": ", ".join(p["ticker"] for p in r["open"])} for r in _catalyst_rows()]).to_csv(index=False), media_type="text/csv", headers={"Content-Disposition": 'attachment; filename="catalyst-bots.csv"'})
+
+
+@app.get("/api/catalyst/news/{month}")
+def catalyst_news(month: str, n: int = 200):
+    """A sample of past headlines and how they were read, for checking the reader."""
+    import gzip
+    path = service.catalyst.folder / f"news_{int(month)}_v1.json.gz"
+    if not path.exists():
+        raise HTTPException(404)
+    with gzip.open(path, "rt") as f:
+        x = json.load(f)
+    return {"read": x["read"], "kept": len(x["rows"]), "rows": x["rows"][::max(1, len(x["rows"]) // n)]}
+
+
+@app.post("/api/catalyst/resume/{plan}")
+def catalyst_resume(plan: str):
+    """The manual green light after a bot falls under its $800 floor."""
+    if plan not in service.catalyst.bots:
+        raise HTTPException(404)
+    service.catalyst.resume(plan)
+    return {"ok": True}
 
 
 @app.get("/api/audit")
