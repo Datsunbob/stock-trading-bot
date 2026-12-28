@@ -14,12 +14,13 @@ import httpx
 import numpy as np
 import pandas as pd
 
-from . import catalyst as cat
+from . import catalyst as cat, filings
 from . import config, data, market
 from .config import NY
 
 log = logging.getLogger("catalyst")
-VERSION = 1
+VERSION = 2
+NEWS_FROM = (2026, 5)  # the first full month our news feed covers; before it, earnings dates come from the SEC
 MONTHS = 84
 NEWS = "https://data.alpaca.markets/v1beta1/news"
 FUNDS = re.compile(r"\b(ETF|ETN|ETNs|ProShares|Direxion|2X|3X|1\.5X|Leveraged|iShares|SPDR|Fund|Warrants?|Preferred|Units?|Rights?|Notes|Bitcoin Trust|Ethereum Trust|Grayscale|Tradr|GraniteShares|Defiance|YieldMax|T-Rex)\b", re.I)
@@ -178,7 +179,7 @@ class CatalystDesk:
         self.seen = store.get("cat_seen", 0.0)  # every trade up to this moment has reached the bots
         self.status, self.job = "Starting", ""
         self.pace = self.slow = Pace()
-        self.weak = None
+        self.weak = self.filings = None
 
     # ---- information
 
@@ -489,6 +490,11 @@ class CatalystDesk:
                     await asyncio.sleep(300)
                 self.job = f"Reading past news: month {k + 1} of {MONTHS}"
                 path = self._days_file(y, m)
+                old = self.folder / f"days_{y}{m:02d}_v1.pkl.gz"
+                if (y, m) >= (2026, 7) and old.exists() and not path.exists():
+                    old.rename(path)  # these months only ever used the news
+                if (y, m) <= (2026, 6) and self.filings is None:
+                    self.filings = await filings.fetch({s: x for s, x in names.items() if not FUNDS.search(x)}, self.folder / "filings.json.gz", progress=lambda text: setattr(self, "job", text))
                 if k <= (last.day < 12) and path.exists() and self.store.get("cat_newest") != last.isoformat():
                     path.unlink()
                 if not path.exists():
@@ -541,8 +547,13 @@ class CatalystDesk:
     async def _month(self, client, names, y, m, path):
         before = (y, m - 1) if m > 1 else (y - 1, 12)
         older = (before[0], before[1] - 1) if before[1] > 1 else (before[0] - 1, 12)  # earnings reports up to 55 days back
-        rows = await self._news_file(client, *older) + await self._news_file(client, *before) + await self._news_file(client, y, m)
-        rows = [r for r in read_rows(rows, names) if not FUNDS.search(names[r[1]])]
+        rows = []
+        for a, b in (older, before, (y, m)):
+            if (a, b) >= NEWS_FROM:
+                rows += read_rows(await self._news_file(client, a, b), names)
+            else:
+                rows += filings.rows(self.filings, datetime(a, b, 1, tzinfo=NY), datetime(a + b // 12, b % 12 + 1, 1, tzinfo=NY))
+        rows = [r for r in rows if not FUNDS.search(names[r[1]])]
         news = {}
         for ts, s, reading, _ in rows:
             news.setdefault(s, []).append((ts, reading))

@@ -461,6 +461,15 @@ def fast_csv():
     return Response(pd.DataFrame(service.fast.rows()).to_csv(index=False), media_type="text/csv", headers={"Content-Disposition": 'attachment; filename="fast-candle-bots.csv"'})
 
 
+def _plain(x):
+    """Numbers that do not exist, such as an average of nothing, become null. JSON has no other way to say so."""
+    if isinstance(x, dict):
+        return {k: _plain(v) for k, v in x.items()}
+    if isinstance(x, (list, tuple)):
+        return [_plain(v) for v in x]
+    return None if isinstance(x, float) and not np.isfinite(x) else x
+
+
 def _catalyst_rows():
     d = service.catalyst
     path = d.folder / "results.pkl"
@@ -484,8 +493,8 @@ def catalyst_bots(sort: str = "live_pnl", group: str = "", offset: int = 0, limi
     rows = [r for r in rows if group not in ("beats_spy", "profitable") or r[group]]
     rows = [r for r in rows if q.lower() in r["name"].lower() or any(q.upper() == p["ticker"] for p in r["open"])]
     rows.sort(key=lambda r: (r[sort] if r[sort] is not None else -1e9, r["full_pnl"] or 0), reverse=True)
-    return {"total": total, "matching": len(rows), "rows": rows[offset:offset + min(limit, 200)], "choices": choices, "watchlist": d.watchlist()[:40], "morning": service.store.get("cat_watchlist"), "alerts": service.store.rows("select ts, text from events where kind='Catalyst' order by id desc limit 40"),
-            "days": service.store.rows("select * from cat_days order by day desc limit 30"), "status": d.status, "job": d.job, "weak": d.weak, "summary": service.store.get("cat_summary"), "tested": (service.store.get("cat_tested") or [0, 0])[1]}
+    return _plain({"total": total, "matching": len(rows), "rows": rows[offset:offset + min(limit, 200)], "choices": choices, "watchlist": d.watchlist()[:40], "morning": service.store.get("cat_watchlist"), "alerts": service.store.rows("select ts, text from events where kind='Catalyst' order by id desc limit 40"),
+            "days": service.store.rows("select * from cat_days order by day desc limit 30"), "status": d.status, "job": d.job, "weak": d.weak, "summary": service.store.get("cat_summary"), "tested": (service.store.get("cat_tested") or [0, 0])[1]})
 
 
 @app.get("/api/requests")
