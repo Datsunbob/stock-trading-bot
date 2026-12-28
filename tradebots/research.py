@@ -21,7 +21,7 @@ from .strategies import BY_ID, STRATEGIES, Bars
 log = logging.getLogger("research")
 WINDOWS = ("full", "prior", "recent")
 SEED = 20261227
-VERSION = 6  # raise when rules, costs or checks change, so the service runs everything again
+VERSION = 7  # raise when rules, costs or checks change, so the service runs everything again
 
 
 def _date(yyyymmdd):
@@ -241,14 +241,27 @@ def pick_bots(df: pd.DataFrame) -> pd.DataFrame:
     return bots.sort_values(["core", "score"], ascending=False)
 
 
+def selection_edge(df: pd.DataFrame) -> dict:
+    """What choosing on the years before this one adds this year, against the S&P 500: the share of chosen pairs that beat it,
+    less the share of all pairs that did. Run on shuffled prices too, it shows how much of that is only strong stocks."""
+    out = {}
+    for book, r in df.groupby("book"):
+        won, chosen = r.recent_ret > r.spy_recent, r[passes_prior(r)].nlargest(500, "prior_sharpe").index
+        out[book] = float(won.loc[chosen].mean() - won.mean()) if len(chosen) else 0.0
+    return out
+
+
 def research(data: dict, universe: pd.DataFrame, progress=lambda msg: None) -> dict:
     progress(f"Testing {len(universe) * 2 * len(STRATEGIES):,} pairs")
     real = backtest(universe, data)
-    noise = []
+    noise, edges = [], []
     for k in range(config.LUCK_RUNS):
         progress(f"Running the same tests on shuffled prices, {k + 1} of {config.LUCK_RUNS}")
-        noise.append(backtest(universe, data, seed=SEED + k).groupby("book")[["passed", "beats_spy"]].sum())
+        fake = backtest(universe, data, seed=SEED + k)
+        noise.append(fake.groupby("book")[["passed", "beats_spy"]].sum())
+        edges.append(selection_edge(fake))
     full = add_prospects(real, data)
+    edge = selection_edge(real)
     longest = real.loc[real.days.idxmax()]
     summary = {"years": config.YEARS, "spy": {w: [float(longest[f"spy_{w}"]), float(longest[f"spy_{w}_mdd"])] for w in WINDOWS}, "made": datetime.now().isoformat(timespec="seconds"), "instruments": len(universe), "pairs": len(full),
                "last_session": int(max(b["date"][-1] for b in data.values())), "short_history": int((universe.bars < 252 * config.YEARS).sum())}
@@ -259,7 +272,8 @@ def research(data: dict, universe: pd.DataFrame, progress=lambda msg: None) -> d
         # The same for the index: chosen on beating it before this year, how many beat it this year?
         ahead = r[(r.prior_days >= 252) & (r.prior_trades >= 5) & (r.prior_ret > r.spy_prior)]
         lucky = [int(k.beats_spy[book]) for k in noise]
-        summary[book] = {"beats_spy": int(r.beats_spy.sum()), "beats_spy_by_luck": float(np.mean(lucky)), "beats_spy_luck_range": [min(lucky), max(lucky)], "ahead_before": len(ahead), "ahead_again": float((ahead.recent_ret > ahead.spy_recent).mean()) if len(ahead) else None,
+        chance = [e[book] for e in edges]
+        summary[book] = {"edge": edge[book], "edge_by_luck": float(np.mean(chance)), "edge_luck_range": [min(chance), max(chance)], "beats_spy": int(r.beats_spy.sum()), "beats_spy_by_luck": float(np.mean(lucky)), "beats_spy_luck_range": [min(lucky), max(lucky)], "ahead_before": len(ahead), "ahead_again": float((ahead.recent_ret > ahead.spy_recent).mean()) if len(ahead) else None,
                          "any_ahead_this_year": float((r.recent_ret > r.spy_recent).mean()), "blind_beat_spy": float((blind.recent_ret > blind.spy_recent).mean()) if len(blind) else None,
                          "profitable": int((r.full_ret > 0).sum()), "passed": int(r.passed.sum()), "passed_by_luck": float(np.mean(luck)), "luck_range": [min(luck), max(luck)],
                          "blind_count": len(blind), "blind_profitable": float((blind.recent_ret > 0).mean()), "blind_median": float(blind.recent_ret.median()),
