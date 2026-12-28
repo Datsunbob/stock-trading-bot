@@ -232,3 +232,13 @@ def test_five_minute_fills():
     assert five([(100, 100, 100, 100), (102, 103, 98, 103)], 103, tl=101, stop=2)[0] == pytest.approx(100 / 102)  # stop after an entry at the bar's open
     x, liq = five([(100, 100, 100, 100), (85, 85, 85, 85)], 85, ll=3, stop=5)
     assert x == pytest.approx(0.55) and liq == 1
+
+
+def test_index_mark():
+    from tradebots.research import beats_index, index_return
+    spy = {"date": np.array([1, 2, 3, 4, 5.0]), "c": np.array([100, 110, 99, 120, 130.0])}
+    ret, drop = index_return(spy, 1, 4)
+    assert ret == pytest.approx(0.2) and drop == pytest.approx(0.1)
+    import pandas as pd
+    df = pd.DataFrame({"prior_days": [300] * 3, "prior_ret": [1, 1, .1], "recent_ret": [.3, .1, .3], "prior_trades": [9] * 3, "recent_trades": [9] * 3, "spy_prior": [.5] * 3, "spy_recent": [.2] * 3})
+    assert beats_index(df).tolist() == [True, False, False]

@@ -4,7 +4,7 @@ Paper money only. Nothing here can place a real order.
 
 - **500 instruments** chosen from about 850 stocks and ETFs by dollars traded and daily range (`universe.py`)
 - **100 strategies, two books**: long only at 1x, and long/short with up to 3x long, 2x short in day trades and 2x overnight (`strategies.py`)
-- **5-year backtest** of all 100,000 pairs on daily candles, ranked by PnL with a 1-10 risk factor (`engine.py`, `research.py`)
+- **7-year backtest** of all 100,000 pairs on daily candles, ranked by PnL with a 1-10 risk factor (`engine.py`, `research.py`)
 - **A paper bot with $1,000 for every pair that made money both before this year and this year**; the ones that also pass every stricter check are the core bots (`trader.py`)
 - **Fast candles**: 50 strategies on 30 streamed names, 5 seconds to 4 hours; up to 1 hour they close by the end of the day (`fast.py`)
 - **Dashboard** with candle reading from 5 seconds to 1 week (`server.py`, `web/`)

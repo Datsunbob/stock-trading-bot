@@ -147,9 +147,21 @@ def test_plans(files, workers=4) -> tuple:
         df = pd.DataFrame([r for part in pool.map(_test, [(files, ids[i::workers * 2], this_year, None) for i in range(workers * 2)]) for r in part])
         few = [p.id for p in cat.PLANS if p.entry == "both" and p.catalyst == "any" and p.size == 1.0]
         luck = [pd.DataFrame(r) for r in pool.map(_test, [(files, few, this_year, seed) for seed in range(20)])]
+    spy, index = data.load_daily()["SPY"], {}
+    days = [d["day"] for d in _load(files)]
+    for name, part in (("full", days), ("prior", [d for d in days if d < this_year]), ("recent", [d for d in days if d >= this_year])):
+        if part:
+            a, z = np.searchsorted(spy["date"], part[0]), np.searchsorted(spy["date"], part[-1], "right")
+            c = spy["c"][max(a - 1, 0):z]
+            index[name] = [float(c[-1] / c[0] - 1), float((1 - c / np.maximum.accumulate(c)).max())]
+            df[f"{name}_spy"] = index[name][0] * cat.CASH
+        else:
+            df[f"{name}_spy"] = np.nan
+    df["beats_spy"] = (df.prior_pnl > df.prior_spy) & (df.recent_pnl > df.recent_spy) & (df.prior_trades >= 5) & (df.recent_trades >= 5)
+    df["profitable"] = (df.prior_pnl > 0) & (df.recent_pnl > 0)
     real = df[df.plan.isin(few)]
     best = df[df.prior_trades >= 30].nlargest(20, "prior_pnl")
-    return df, {"signal_r": float(real.full_r.mean()), "random_r": [float(x.full_r.mean()) for x in luck], "signal_pnl": float(real.full_pnl.mean()), "random_pnl": [float(x.full_pnl.mean()) for x in luck],
+    return df, {"spy": index, "beats_spy": int(df.beats_spy.sum()), "profitable": int(df.profitable.sum()), "signal_r": float(real.full_r.mean()), "random_r": [float(x.full_r.mean()) for x in luck], "signal_pnl": float(real.full_pnl.mean()), "random_pnl": [float(x.full_pnl.mean()) for x in luck],
                 "best_before": float(best.prior_pnl.mean()), "best_after": float(best.recent_pnl.mean()), "best_after_up": float((best.recent_pnl > 0).mean()), "all_after": float(df.recent_pnl.mean()), "all_after_up": float((df.recent_pnl > 0).mean())}
 
 
@@ -167,7 +179,7 @@ class CatalystDesk:
         self.bars, self.bar_done, self.looked, self.names = {}, -1, -1, None
         self.seen = store.get("cat_seen", 0.0)  # every trade up to this moment has reached the bots
         self.status, self.job = "Starting", ""
-        self.pace, self.slow = Pace(180), Pace(150)
+        self.pace, self.slow = Pace(180), Pace(185)
         self.weak = None
 
     # ---- information
@@ -504,15 +516,27 @@ class CatalystDesk:
                 return json.load(f)["rows"]
         first = datetime(y, m, 1, tzinfo=NY)
         last = min(datetime(y + m // 12, m % 12 + 1, 1, tzinfo=NY), datetime.now(NY))
-        parts, a = [], first
-        while a < last:
-            b = min(a + timedelta(days=4), last)
-            parts.append(fetch_news(self.slow, client, a, b - timedelta(seconds=1)))
-            a = b
-        got = await asyncio.gather(*parts)
+        async def part(a, b):
+            """Two days of news, kept on disk so a restart does not read them again."""
+            f = self.folder / f"part_{a:%Y%m%d}_v{VERSION}.json.gz"
+            if f.exists() and f.stat().st_mtime > b.timestamp() + 3600:
+                with gzip.open(f, "rt") as z:
+                    return json.load(z)
+            out = await fetch_news(self.slow, client, a, min(b, datetime.now(NY)) - timedelta(seconds=1))
+            with gzip.open(f, "wt") as z:
+                json.dump(out, z)
+            return out
+
+        edges = []
+        while first < last:
+            edges.append((first, min(first + timedelta(days=2), datetime(y + m // 12, m % 12 + 1, 1, tzinfo=NY))))
+            first = edges[-1][1]
+        got = await asyncio.gather(*(part(a, b) for a, b in edges))
         rows = sorted((r for g, _ in got for r in g), key=lambda r: r[0])
         with gzip.open(path, "wt") as f:
             json.dump({"rows": rows, "read": sum(n for _, n in got)}, f)
+        for a, _ in edges:
+            (self.folder / f"part_{a:%Y%m%d}_v{VERSION}.json.gz").unlink(missing_ok=True)
         return rows
 
     async def _month(self, client, names, y, m, path):

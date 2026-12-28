@@ -34,7 +34,8 @@ HOLD = 7200  # candles this long or longer hold overnight
 TRADE_DAYS = 20
 WARMUP = 260  # candles before a rule may trade, in tests and live
 KEEP = 700  # candles a live rule looks back over
-VERSION = 1
+VERSION = 2
+MINUTE_FILE = f"minutes{config.YEARS}"
 
 
 def label(size: int) -> str:
@@ -207,6 +208,11 @@ def run_intraday(day, o, h, l, c, v, atr, el, xl, es, xs, k_stop, k_target, max_
 def test_symbol(job) -> list:
     """All rules, books and candle sizes from one source file."""
     symbol, path, sizes = job
+    with np.load(path.with_name(path.name.replace(symbol + ".", "SPY.", 1))) as z:
+        st, sc, so = (z[k].astype(np.float64) for k in "tco")
+    sday, _ = session_seconds(st)
+    ends = np.append(np.flatnonzero(np.diff(sday)), len(sday) - 1)
+    spy_days, spy_close = sday[ends], np.concatenate([[so[0]], sc[ends]])  # spy_close[k] is the close before spy_days[k]
     with np.load(path) as z:
         raw = {k: z[k].astype(np.float64) for k in z.files}
     rows = []
@@ -223,6 +229,10 @@ def test_symbol(job) -> list:
             cut = date(year, 1, 1).toordinal() - 719163
             if (days >= cut).sum() < 120:  # early in a year, last year is still the recent one
                 cut = date(year - 1, 1, 1).toordinal() - 719163
+        a, m, e = np.searchsorted(spy_days, days[0]), np.searchsorted(spy_days, cut), np.searchsorted(spy_days, days[-1], "right")
+        index = [spy_close[max(m, a)] / spy_close[a] - 1, spy_close[e] / spy_close[max(m, a)] - 1]
+        path_ = spy_close[a:e + 1]
+        index.append(float((1 - path_ / np.maximum.accumulate(path_)).max()))
         bars, tm = Bars(*(b[k] for k in "ohlcv")), terms(symbol)
         atr = bars.atr()
         for s in RULES:
@@ -231,19 +241,20 @@ def test_symbol(job) -> list:
             for book in (LONG_BOOK, LEVERAGED_BOOK):
                 lev = exposure(book, symbol, size)
                 r = run_intraday(day, bars.o, bars.h, bars.l, bars.c, bars.v, atr, *sig, s.stop_atr, s.target_atr, s.max_hold, lev[1], lev[-1], tm.cost, tm.slip, tm.maint_long, tm.maint_short, cut, size >= HOLD)
-                rows.append((symbol, size, book, s.id, len(days), int((days >= cut).sum()), *r[0], *r[1]))
+                rows.append((symbol, size, book, s.id, len(days), int((days >= cut).sum()), *r[0], *r[1], *index))
     return rows
 
 
-COLUMNS = ["ticker", "size", "book", "strategy", "days", "recent_days"] + [f"{w}_{k}" for w in ("prior", "recent") for k in ("ret", "sharpe", "mdd", "trades", "wins")]
+COLUMNS = ["ticker", "size", "book", "strategy", "days", "recent_days"] + [f"{w}_{k}" for w in ("prior", "recent") for k in ("ret", "sharpe", "mdd", "trades", "wins")] + ["spy_prior", "spy_recent", "spy_mdd"]
 
 
 def test_all(folder, workers=None) -> pd.DataFrame:
-    jobs = [(s, folder / f"{s}.{kind}.npz", sizes) for kind, sizes in (("trades", SECONDS), ("minutes", [60 * m for m in MINUTES])) for s in SYMBOLS if (folder / f"{s}.{kind}.npz").exists()]
+    jobs = [(s, folder / f"{s}.{kind}.npz", sizes) for kind, sizes in (("trades", SECONDS), (MINUTE_FILE, [60 * m for m in MINUTES])) for s in SYMBOLS if (folder / f"{s}.{kind}.npz").exists()]
     with ProcessPoolExecutor(workers or 4, get_context("spawn")) as pool:
         rows = [r for part in pool.map(test_symbol, jobs) for r in part]
     df = pd.DataFrame(rows, columns=COLUMNS)
     df["profitable"] = (df.prior_ret > 0) & (df.recent_ret > 0) & (df.prior_trades >= 10) & (df.recent_trades >= 5)
+    df["beats_spy"] = df.profitable & (df.prior_ret > df.spy_prior) & (df.recent_ret > df.spy_recent)
     return df
 
 
@@ -253,7 +264,7 @@ def summarize(df) -> list:
     out = []
     for (size, book), g in df.groupby(["size", "book"]):
         before = g[(g.prior_ret > 0) & (g.prior_trades >= 10)]
-        out.append({"candle": label(size), "size": int(size), "book": book, "days": int(g.days.median()), "recent_days": int(g.recent_days.median()), "tested": len(g), "profitable_before": len(before), "profitable_both": int(g.profitable.sum()),
+        out.append({"candle": label(size), "size": int(size), "book": book, "days": int(g.days.median()), "recent_days": int(g.recent_days.median()), "tested": len(g), "profitable_before": len(before), "profitable_both": int(g.profitable.sum()), "beats_spy": int(g.beats_spy.sum()), "beat_before": int(((g.prior_ret > g.spy_prior) & (g.prior_trades >= 10)).sum()), "beat_any": float((g.recent_ret > g.spy_recent).mean()),
                     "repeat_rate": float(before.profitable.mean()) if len(before) else None, "any_rate": float(((g.recent_ret > 0) & (g.recent_trades >= 5)).mean()), "median_after": float(before.recent_ret.median()) if len(before) else None,
                     "trades_per_day": float(((g.prior_trades + g.recent_trades) / g.days).median())})
     return out
@@ -299,7 +310,7 @@ async def download(client, folder, progress, last):
     end = market.hours(last)[1].isoformat()  # finished sessions only
 
     async def minutes(symbol):
-        path = folder / f"{symbol}.minutes.npz"
+        path = folder / f"{symbol}.{MINUTE_FILE}.npz"
         old, start = None, now - timedelta(days=int(365.25 * config.YEARS))
         if path.exists():
             with np.load(path) as z:
@@ -454,10 +465,10 @@ class FastDesk:
         with self.store.write() as db:
             db.execute("delete from fast_bots")
             db.execute("delete from fast_trades")
-            keep = ("prior_ret", "recent_ret", "prior_sharpe", "recent_sharpe", "recent_mdd", "prior_mdd", "prior_trades", "recent_trades", "days")
+            keep = ("prior_ret", "recent_ret", "prior_sharpe", "recent_sharpe", "recent_mdd", "prior_mdd", "prior_trades", "recent_trades", "days", "beats_spy", "spy_prior", "spy_recent", "spy_mdd")
             now = datetime.now(NY).isoformat(timespec="seconds")
             db.executemany("insert into fast_bots(ticker,size,book,strategy,state,info,created) values(?,?,?,?,?,?,?)",
-                           [(r.ticker, r.size, r.book, r.strategy, json.dumps(FastBot.FRESH | {"cash": config.BOT_CASH}), json.dumps({k: round(float(getattr(r, k)), 4) for k in keep}), now) for r in df.itertuples()])
+                           [(r.ticker, r.size, r.book, r.strategy, json.dumps(FastBot.FRESH | {"cash": config.BOT_CASH}), json.dumps({k: round(float(getattr(r, k, 0)), 4) for k in keep}), now) for r in df.itertuples()])
         self.reload()
 
     async def refresh(self, client, progress, day):
@@ -477,12 +488,12 @@ class FastDesk:
     def warm(self):
         """Load the last candles of every size, so rules can act from the first new one."""
         for s in SYMBOLS:
-            for kind, sizes in (("trades", SECONDS), ("minutes", [60 * m for m in MINUTES])):
+            for kind, sizes in (("trades", SECONDS), (MINUTE_FILE, [60 * m for m in MINUTES])):
                 path = self.folder / f"{s}.{kind}.npz"
                 if path.exists():
                     with np.load(path) as z:
                         raw = {k: z[k].astype(np.float64) for k in z.files}
-                    if kind == "minutes":
+                    if kind == MINUTE_FILE:
                         raw = {k: x[-KEEP * 260:] for k, x in raw.items()}
                     for size in sizes:
                         self.bars[s, size] = {k: x[-KEEP:].copy() for k, x in candles(raw, size).items()}
@@ -615,5 +626,6 @@ class FastDesk:
             i = b.info
             out.append({"ticker": b.ticker, "candle": label(b.size), "size": b.size, "strategy": b.rule.name, "book": b.book, "live_pnl": round(b.equity(p) - config.BOT_CASH, 2), "live_trades": b.s["trades"], "live_won": b.s["won"],
                         "in_trade": {1: "long", -1: "short", 0: ""}[b.s["side"]], "earlier_pnl": round(i["prior_ret"] * config.BOT_CASH, 2), "recent_pnl": round(i["recent_ret"] * config.BOT_CASH, 2),
+                        "beats_spy": bool(i.get("beats_spy")), "over_spy_earlier": round((i["prior_ret"] - i.get("spy_prior", 0)) * config.BOT_CASH, 2), "over_spy_recent": round((i["recent_ret"] - i.get("spy_recent", 0)) * config.BOT_CASH, 2), "spy_max_drop_pct": round(100 * i.get("spy_mdd", 0), 1),
                         "recent_sharpe": i["recent_sharpe"], "max_drop_pct": round(100 * max(i["recent_mdd"], i["prior_mdd"]), 1), "backtest_trades": int(i["prior_trades"] + i["recent_trades"]), "days_tested": int(i["days"])})
         return out

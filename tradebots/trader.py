@@ -223,7 +223,7 @@ class Desk:
     def hire(self, picks, terms: dict):
         with self.store.write() as db:
             for r in picks.itertuples():
-                info = {k: round(float(getattr(r, k)), 4) for k in ("full_ret", "recent_ret", "full_sharpe", "full_mdd", "risk", "prospects", "score", "hold_full", "full_trades", "full_win")}
+                info = {k: round(float(getattr(r, k, 0)), 4) for k in ("spy_full", "spy_recent", "spy_full_mdd", "beats_spy", "full_ret", "recent_ret", "full_sharpe", "full_mdd", "risk", "prospects", "score", "hold_full", "full_trades", "full_win")}
                 if r.strategy.startswith("D") and np.isfinite(r.five_ret):
                     info["five_ret"] = round(float(r.five_ret), 4)
                 db.execute("insert into bots(ticker,book,strategy,state,terms,info,created,core) values(?,?,?,?,?,?,?,?)",

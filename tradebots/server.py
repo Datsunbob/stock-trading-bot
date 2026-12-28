@@ -90,7 +90,7 @@ class Service:
 
     async def five_minutes(self, tickers):
         """5-minute history for these tickers, kept on disk for a week."""
-        out, folder, gate, left = {}, config.DATA_DIR / "five", asyncio.Semaphore(4), [len(tickers)]
+        out, folder, gate, left = {}, config.DATA_DIR / f"five{config.YEARS}", asyncio.Semaphore(4), [len(tickers)]
         folder.mkdir(exist_ok=True)
 
         async def one(t):
@@ -410,42 +410,44 @@ def _live_rows():
     out = []
     for b in service.desk.bots:
         i, t = b.info, trades.get(b.id, {"n": 0, "won": 0})
-        out.append({"ticker": b.ticker, "strategy": b.rule.name, "style": b.rule.style, "book": b.book, "passed_all_checks": b.core, "live_pnl": round(b.equity(_price(b.ticker)) - config.BOT_CASH, 2),
-                    "live_trades": t["n"], "live_won": t["won"], "in_trade": {1: "long", -1: "short", 0: ""}[b.s["side"]], "five_year_pnl": round(i["full_ret"] * config.BOT_CASH), "this_year_pnl": round(i["recent_ret"] * config.BOT_CASH),
+        out.append({"ticker": b.ticker, "strategy": b.rule.name, "style": b.rule.style, "book": b.book, "passed_all_checks": b.core, "beats_spy": bool(i.get("beats_spy")), "over_spy_pnl": round((i["full_ret"] - i.get("spy_full", 0)) * config.BOT_CASH), "over_spy_this_year": round((i["recent_ret"] - i.get("spy_recent", 0)) * config.BOT_CASH), "spy_max_drop_pct": round(i.get("spy_full_mdd", 0) * 100), "live_pnl": round(b.equity(_price(b.ticker)) - config.BOT_CASH, 2),
+                    "live_trades": t["n"], "live_won": t["won"], "in_trade": {1: "long", -1: "short", 0: ""}[b.s["side"]], "test_pnl": round(i["full_ret"] * config.BOT_CASH), "this_year_pnl": round(i["recent_ret"] * config.BOT_CASH),
                     "holding_pnl": round(i["hold_full"] * config.BOT_CASH), "sharpe": i["full_sharpe"], "max_drop_pct": round(i["full_mdd"] * 100), "risk": i["risk"], "prospects": i["prospects"], "backtest_trades": int(i["full_trades"])})
     return out
 
 
 @app.get("/api/live")
-def live(sort: str = "live_pnl", q: str = "", offset: int = 0, limit: int = 50):
+def live(sort: str = "live_pnl", q: str = "", group: str = "", offset: int = 0, limit: int = 50):
     """Every bot that made money in both periods, with its live paper result."""
-    rows = [r for r in _live_rows() if not q or q.upper() == r["ticker"] or q.lower() in r["strategy"].lower()]
+    every = _live_rows()
+    counts = {"all": len(every), "beats_spy": sum(r["beats_spy"] for r in every), "passed_all_checks": sum(r["passed_all_checks"] for r in every)}
+    rows = [r for r in every if (group not in counts or group == "all" or r[group]) and (not q or q.upper() == r["ticker"] or q.lower() in r["strategy"].lower())]
     if rows and sort not in rows[0]:
         raise HTTPException(400)
-    rows.sort(key=lambda r: (r[sort], r["five_year_pnl"]), reverse=sort != "risk")
-    return {"total": len(rows), "rows": rows[offset:offset + min(limit, 200)]}
+    rows.sort(key=lambda r: (r[sort], r["test_pnl"]), reverse=sort != "risk")
+    return {"total": len(rows), "rows": rows[offset:offset + min(limit, 200)], "counts": counts}
 
 
 @app.get("/api/profitable.csv")
 def profitable():
-    return Response(pd.DataFrame(_live_rows()).sort_values(["passed_all_checks", "five_year_pnl"], ascending=False).to_csv(index=False), media_type="text/csv",
+    return Response(pd.DataFrame(_live_rows()).sort_values(["beats_spy", "passed_all_checks", "test_pnl"], ascending=False).to_csv(index=False), media_type="text/csv",
                     headers={"Content-Disposition": 'attachment; filename="profitable-bots.csv"'})
 
 
 @app.get("/api/fast")
-def fast_bots(sort: str = "live_pnl", q: str = "", candle: str = "", offset: int = 0, limit: int = 50):
+def fast_bots(sort: str = "live_pnl", q: str = "", candle: str = "", group: str = "", offset: int = 0, limit: int = 50):
     """Bots on 5-second to 4-hour candles that made money in both test periods, with live paper results."""
     rows = every = service.fast.rows()
     if rows and sort not in rows[0]:
         raise HTTPException(400)
-    rows = [r for r in rows if (not candle or r["candle"] == candle) and (not q or q.upper() == r["ticker"] or q.lower() in r["strategy"].lower())]
+    rows = [r for r in rows if (group != "beats_spy" or r["beats_spy"]) and (not candle or r["candle"] == candle) and (not q or q.upper() == r["ticker"] or q.lower() in r["strategy"].lower())]
     rows.sort(key=lambda r: (r[sort], r["recent_pnl"]), reverse=True)
     live = {}
     for r in every:
         x = live.setdefault((r["candle"], r["book"]), {"bots": 0, "ahead": 0, "behind": 0, "pnl": 0.0, "trades": 0})
         x["bots"] += 1; x["ahead"] += r["live_pnl"] > 0; x["behind"] += r["live_pnl"] < 0; x["pnl"] += r["live_pnl"]; x["trades"] += r["live_trades"]
     sizes = [s | {"live": live.get((s["candle"], s["book"]))} for s in service.store.get("fast_summary", [])]
-    return {"total": len(rows), "rows": rows[offset:offset + min(limit, 200)], "sizes": sizes, "stream": service.fast.state, "latency": service.fast.latency}
+    return {"total": len(rows), "counts": {"all": len(every), "beats_spy": sum(r["beats_spy"] for r in every)}, "rows": rows[offset:offset + min(limit, 200)], "sizes": sizes, "stream": service.fast.state, "latency": service.fast.latency}
 
 
 @app.get("/api/fast.csv")
@@ -461,17 +463,19 @@ def _catalyst_rows():
     for k, b in d.bots.items():
         s, t = b.s, tested.get(k, {})
         out.append({"id": k, "name": b.plan.name, "live_pnl": round(b.equity(d.prices) - catalyst.CASH, 2), "live_trades": s["trades"], "live_won": s["won"], "open": [{"ticker": t, "qty": p["qty"], "entry": p["entry"], "stop": p["stop"], "target": None if p["half"] else p["target"], "why": p["why"]} for t, p in s["open"].items()],
-                    "stopped": "until you restart it" if s["halted"] else "for today" if s["halted_day"] else "", **{f"{w}_{f}": t.get(f"{w}_{f}") for w in ("prior", "recent", "full") for f in ("pnl", "trades", "win", "r", "mdd", "halted")}})
+                    "stopped": "until you restart it" if s["halted"] else "for today" if s["halted_day"] else "", "beats_spy": bool(t.get("beats_spy")), "profitable": bool(t.get("profitable")), "over_spy": (t["full_pnl"] - t["full_spy"]) if t.get("full_spy") is not None else None, "over_spy_this_year": (t["recent_pnl"] - t["recent_spy"]) if t.get("recent_spy") is not None else None, **{f"{w}_{f}": t.get(f"{w}_{f}") for w in ("prior", "recent", "full") for f in ("pnl", "trades", "win", "r", "mdd", "halted")}})
     return out
 
 
 @app.get("/api/catalyst")
-def catalyst_bots(sort: str = "live_pnl", offset: int = 0, limit: int = 25, q: str = ""):
+def catalyst_bots(sort: str = "live_pnl", group: str = "", offset: int = 0, limit: int = 25, q: str = ""):
     d, rows = service.catalyst, _catalyst_rows()
     if sort not in ("live_pnl", "live_trades", "prior_pnl", "recent_pnl", "full_pnl", "full_r"):
         raise HTTPException(400)
     choices = catalyst.by_choice([{k: r[k] for k in ("id", "live_pnl", "prior_pnl", "recent_pnl", "full_r", "full_trades")} for r in rows])
     total = {"bots": len(rows), "pnl": sum(r["live_pnl"] for r in rows), "ahead": sum(r["live_pnl"] > 0 for r in rows), "behind": sum(r["live_pnl"] < 0 for r in rows), "open": sum(len(r["open"]) for r in rows), "stopped": sum(bool(r["stopped"]) for r in rows)}
+    total |= {"profitable": sum(r["profitable"] for r in rows), "beats_spy": sum(r["beats_spy"] for r in rows)}
+    rows = [r for r in rows if group not in ("beats_spy", "profitable") or r[group]]
     rows = [r for r in rows if q.lower() in r["name"].lower() or any(q.upper() == p["ticker"] for p in r["open"])]
     rows.sort(key=lambda r: (r[sort] if r[sort] is not None else -1e9, r["full_pnl"] or 0), reverse=True)
     return {"total": total, "matching": len(rows), "rows": rows[offset:offset + min(limit, 200)], "choices": choices, "watchlist": d.watchlist()[:40], "morning": service.store.get("cat_watchlist"), "alerts": service.store.rows("select ts, text from events where kind='Catalyst' order by id desc limit 40"),

@@ -7,7 +7,7 @@ NY = ZoneInfo("America/New_York")
 
 DATA_DIR = Path(os.environ.get("DATA_DIR", "data"))
 UNIVERSE_SIZE = int(os.environ.get("UNIVERSE_SIZE", 500))
-YEARS = int(os.environ.get("BACKTEST_YEARS", 5))
+YEARS = int(os.environ.get("BACKTEST_YEARS", 7))
 BOT_CASH = float(os.environ.get("BOT_CASH", 1000))       # paper dollars per bot
 BOTS_PER_BOOK = int(os.environ.get("BOTS_PER_BOOK", 25))  # one long-only book, one leveraged book
 ALPACA_KEY = os.environ.get("ALPACA_KEY_ID", "")

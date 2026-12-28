@@ -21,7 +21,7 @@ from .strategies import BY_ID, STRATEGIES, Bars
 log = logging.getLogger("research")
 WINDOWS = ("full", "prior", "recent")
 SEED = 20261227
-VERSION = 5  # raise when rules, costs or checks change, so the service runs everything again
+VERSION = 6  # raise when rules, costs or checks change, so the service runs everything again
 
 
 def _date(yyyymmdd):
@@ -68,6 +68,13 @@ def shuffled(b: dict, edges: tuple, rng) -> dict:
     return {"date": b["date"], "v": b["v"][day], "o": o} | {k: body[k] * o for k in "hlc"}
 
 
+def index_return(spy: dict, start: int, end: int) -> tuple:
+    """Return and worst drop of buying and holding the S&P 500 fund, dividends included, from the close of one date to another."""
+    a, z = np.searchsorted(spy["date"], start, "right") - 1, np.searchsorted(spy["date"], end, "right")
+    c = spy["c"][max(a, 0):z]
+    return (float(c[-1] / c[0] - 1), float((1 - c / np.maximum.accumulate(c)).max())) if len(c) else (np.nan, np.nan)
+
+
 def terms_at(group: str, b: dict, first: int):
     """Trading costs from what was known just before the test starts, so later years cannot leak in."""
     w = slice(max(0, first - 60), first)
@@ -75,7 +82,7 @@ def terms_at(group: str, b: dict, first: int):
 
 
 def _test_one(job):
-    ticker, group, b, years, seed = job
+    ticker, group, b, years, seed, spy = job
     first, cut = periods(b["date"], years)
     cut = max(cut, first)  # a stock listed this year has no prior window and cannot pass
     if seed is not None:
@@ -92,27 +99,32 @@ def _test_one(job):
             good = [eq[z - 1] > eq[a - 1] for a, z in edges if z - a >= 40]
             rows.append(np.concatenate([*st, [np.mean(good) if good else 0.0, cut - first, n - first]]))
     hold = [b["c"][z - 1] / b["c"][a - 1] - 1 if z > a else np.nan for a, z in ((first, n), (first, cut), (cut, n))]
-    return ticker, np.array(rows), hold
+    days = b["date"]
+    index = [index_return(spy, days[a - 1], days[z - 1]) if z > a else (np.nan, np.nan) for a, z in ((first, n), (first, cut), (cut, n))]
+    return ticker, np.array(rows), hold, index
 
 
 COLUMNS = [f"{w}_{s}" for w in WINDOWS for s in STATS] + ["years_up", "prior_days", "days"]
 
 
 def backtest(universe: pd.DataFrame, data: dict, seed=None, workers=None) -> pd.DataFrame:
-    jobs = [(r.ticker, r.group, data[r.ticker], config.YEARS, seed) for r in universe.itertuples()]
+    jobs = [(r.ticker, r.group, data[r.ticker], config.YEARS, seed, {k: data["SPY"][k] for k in ("date", "c")}) for r in universe.itertuples()]
     ids = [(b, s.id) for b in (LONG_BOOK, LEVERAGED_BOOK) for s in STRATEGIES]
     frames = []
     with ProcessPoolExecutor(workers or min(os.cpu_count() or 1, 8), get_context("spawn")) as pool:
-        for ticker, rows, hold in pool.map(_test_one, jobs, chunksize=4):
+        for ticker, rows, hold, index in pool.map(_test_one, jobs, chunksize=4):
             df = pd.DataFrame(rows, columns=COLUMNS)
             df.insert(0, "strategy", [i[1] for i in ids])
             df.insert(0, "book", [i[0] for i in ids])
             df.insert(0, "ticker", ticker)
             df["hold_full"], df["hold_prior"], df["hold_recent"] = hold
+            for w, (ret, drop) in zip(WINDOWS, index):
+                df[f"spy_{w}"], df[f"spy_{w}_mdd"] = ret, drop
             frames.append(df)
     df = pd.concat(frames, ignore_index=True)
     df["risk"] = risk_factor(df)
     df["passed"] = passes(df)
+    df["beats_spy"] = beats_index(df)
     return df
 
 
@@ -121,6 +133,16 @@ def risk_factor(df) -> pd.Series:
     x = (0.45 * (df.full_mdd / 0.7).clip(0, 1) + 0.25 * (df.full_vol / 0.9).clip(0, 1)
          + 0.20 * (-df.full_worst / 0.25).clip(0, 1) + 0.10 * (df.full_liq / 3).clip(0, 1))
     return (1 + 9 * x).round(1)
+
+
+def profitable(df) -> pd.Series:
+    """Made money before this year and this year. Five trades in each period keeps one-off flukes out."""
+    return (df.prior_days >= 252) & (df.prior_ret > 0) & (df.recent_ret > 0) & (df.prior_trades >= 5) & (df.recent_trades >= 5)
+
+
+def beats_index(df) -> pd.Series:
+    """BOBBY's mark: ahead of holding the S&P 500 over the same dates, both before this year and this year."""
+    return profitable(df) & (df.prior_ret > df.spy_prior) & (df.recent_ret > df.spy_recent)
 
 
 def passes_prior(df) -> pd.Series:
@@ -213,9 +235,8 @@ def confirm_on_five_minutes(df: pd.DataFrame, data: dict, groups: dict, five: di
 
 def pick_bots(df: pd.DataFrame) -> pd.DataFrame:
     """Every pair that made money both before this year and this year goes live on paper. `core` marks the ones
-    that also passed every check. Five trades in each period keeps one-off flukes out."""
-    ok = (df.prior_days >= 252) & (df.prior_ret > 0) & (df.recent_ret > 0) & (df.prior_trades >= 5) & (df.recent_trades >= 5)
-    bots = df[ok | (df.winner & df.confirmed)].copy()
+    that also passed every check, and `beats_spy` the ones that beat the index both times."""
+    bots = df[profitable(df) | (df.winner & df.confirmed)].copy()
     bots["core"] = bots.winner & bots.confirmed
     return bots.sort_values(["core", "score"], ascending=False)
 
@@ -226,15 +247,21 @@ def research(data: dict, universe: pd.DataFrame, progress=lambda msg: None) -> d
     noise = []
     for k in range(config.LUCK_RUNS):
         progress(f"Running the same tests on shuffled prices, {k + 1} of {config.LUCK_RUNS}")
-        noise.append(backtest(universe, data, seed=SEED + k).groupby("book").passed.sum())
+        noise.append(backtest(universe, data, seed=SEED + k).groupby("book")[["passed", "beats_spy"]].sum())
     full = add_prospects(real, data)
-    summary = {"made": datetime.now().isoformat(timespec="seconds"), "instruments": len(universe), "pairs": len(full),
+    longest = real.loc[real.days.idxmax()]
+    summary = {"years": config.YEARS, "spy": {w: [float(longest[f"spy_{w}"]), float(longest[f"spy_{w}_mdd"])] for w in WINDOWS}, "made": datetime.now().isoformat(timespec="seconds"), "instruments": len(universe), "pairs": len(full),
                "last_session": int(max(b["date"][-1] for b in data.values())), "short_history": int((universe.bars < 252 * config.YEARS).sum())}
     for book in (LONG_BOOK, LEVERAGED_BOOK):
-        r, luck = full[full.book == book], [int(k[book]) for k in noise]
+        r, luck = full[full.book == book], [int(k.passed[book]) for k in noise]
         # Chosen on the years before this one only, so this year is an honest test of the method.
         blind = r[passes_prior(r)].nlargest(500, "prior_sharpe")
-        summary[book] = {"profitable": int((r.full_ret > 0).sum()), "passed": int(r.passed.sum()), "passed_by_luck": float(np.mean(luck)), "luck_range": [min(luck), max(luck)],
+        # The same for the index: chosen on beating it before this year, how many beat it this year?
+        ahead = r[(r.prior_days >= 252) & (r.prior_trades >= 5) & (r.prior_ret > r.spy_prior)]
+        lucky = [int(k.beats_spy[book]) for k in noise]
+        summary[book] = {"beats_spy": int(r.beats_spy.sum()), "beats_spy_by_luck": float(np.mean(lucky)), "beats_spy_luck_range": [min(lucky), max(lucky)], "ahead_before": len(ahead), "ahead_again": float((ahead.recent_ret > ahead.spy_recent).mean()) if len(ahead) else None,
+                         "any_ahead_this_year": float((r.recent_ret > r.spy_recent).mean()), "blind_beat_spy": float((blind.recent_ret > blind.spy_recent).mean()) if len(blind) else None,
+                         "profitable": int((r.full_ret > 0).sum()), "passed": int(r.passed.sum()), "passed_by_luck": float(np.mean(luck)), "luck_range": [min(luck), max(luck)],
                          "blind_count": len(blind), "blind_profitable": float((blind.recent_ret > 0).mean()), "blind_median": float(blind.recent_ret.median()),
                          "blind_hold_median": float(blind.hold_recent.median()), "all_profitable": float((r.recent_ret > 0).mean()), "all_median": float(r.recent_ret.median()),
                          "winners": int(r.winner.sum()), "beat_holding": int((r.full_ret > r.hold_full).sum()), "pairs": len(r),
