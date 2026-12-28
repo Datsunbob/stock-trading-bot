@@ -367,9 +367,10 @@ class Account:
 
 # ---------------------------------------------------------------- backtest
 
-def run(plan: Plan, days: list, setups: dict) -> dict:
+def run(plan: Plan, days: list, setups: dict, refill=False) -> dict:
     """days: [{day, start, bars: {symbol: bars}, follow: {(first day, symbol): bars}}]; setups: {day: [Setup]} in time order.
-    A held stock is priced from `follow`, on the price scale of the day it was bought."""
+    A held stock is priced from `follow`, on the price scale of the day it was bought. `refill` starts every day with $1,000
+    again and clears the $800 stop, to measure the rules themselves in every year. It says nothing about account results."""
     a, curve, bought = Account(plan), [], {}
 
     def candles(d, t):
@@ -377,6 +378,8 @@ def run(plan: Plan, days: list, setups: dict) -> dict:
 
     for d in days:
         a.new_day(2 if d["day"] < 20240528 else 1)  # US trades settled in two days until then
+        if refill:
+            a.s.update(halted=False, unsettled=[], settled=CASH - sum(p["qty"] * p["mark"] for p in a.s["open"].values()), day_start=CASH)
         n, todo, k = d["n"], setups[d["day"]], 0
         for i in range(n):
             held = list(a.s["open"])

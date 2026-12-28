@@ -139,6 +139,43 @@ def _test(job):
     return out
 
 
+def _every_trade(job):
+    """[plan, year, day, R] of every trade with the account topped up daily, so later years count as much as early ones."""
+    files, plans, seed = job
+    days = _load(files)
+    setups = {d["day"]: d["setups"] for d in days}
+    if seed is not None:
+        setups = cat.random_entries(days, setups, seed)
+    out = []
+    for p in plans:
+        for x in cat.run(cat.BY_ID[p], days, setups, refill=True)["log"]:
+            day = x[4][0]
+            out.append([p, day // 10000, day, x[9]])
+    return out
+
+
+def trade_quality(real: pd.DataFrame, luck: list) -> list:
+    """Average result per trade in units of risk, by year and catalyst. The error treats each day as one observation,
+    because the bots trade the same stocks. luck: the same table for random entries, one a seed."""
+    out = []
+
+    def row(kind, label, r, l):
+        by = r.groupby("day").r.agg(["sum", "count"])
+        mean = by["sum"].sum() / by["count"].sum()
+        error = float(np.sqrt(((by["sum"] - mean * by["count"]) ** 2).sum()) / by["count"].sum())
+        chance = [float(x.r.mean()) for x in l if len(x)]
+        out.append({"kind": kind, "label": label, "r": float(mean), "error": error, "days": len(by), "trades": len(r) / r.plan.nunique(), "random": float(np.mean(chance)) if chance else None, "random_range": [min(chance), max(chance)] if chance else None})
+    kind = real.plan.map(lambda p: cat.BY_ID[p].catalyst)
+    main = real[(kind == "any") & real.plan.isin(luck[0].plan.unique())]
+    row("all", "All years", main, luck)
+    for y in sorted(main.year.unique()):
+        row("year", str(y), main[main.year == y], [x[x.year == y] for x in luck])
+    for k in cat.KINDS | {"aplus": "A+ only"}:
+        if (kind == k).any():
+            row("catalyst", (cat.KINDS | {"aplus": "A+ only"})[k], real[kind == k], [])
+    return out
+
+
 def test_plans(files, workers=4) -> tuple:
     this_year = int(sorted(f.name for f in files)[-1][5:9]) * 10000
     ids = [p.id for p in cat.PLANS]
@@ -146,6 +183,9 @@ def test_plans(files, workers=4) -> tuple:
         df = pd.DataFrame([r for part in pool.map(_test, [(files, ids[i::workers * 2], this_year, None) for i in range(workers * 2)]) for r in part])
         few = [p.id for p in cat.PLANS if p.entry == "both" and p.catalyst == "any" and p.size == 1.0]
         luck = [pd.DataFrame(r) for r in pool.map(_test, [(files, few, this_year, seed) for seed in range(20)])]
+        cols = ["plan", "year", "day", "r"]
+        whole = pd.DataFrame([r for part in pool.map(_every_trade, [(files, ids[i::workers * 2], None) for i in range(workers * 2)]) for r in part], columns=cols)
+        chance = [pd.DataFrame(r, columns=cols) for r in pool.map(_every_trade, [(files, few, seed) for seed in range(20)])]
     spy, index = data.load_daily()["SPY"], {}
     days = [d["day"] for d in _load(files)]
     for name, part in (("full", days), ("prior", [d for d in days if d < this_year]), ("recent", [d for d in days if d >= this_year])):
@@ -160,7 +200,7 @@ def test_plans(files, workers=4) -> tuple:
     df["profitable"] = (df.prior_pnl > 0) & (df.recent_pnl > 0)
     real = df[df.plan.isin(few)]
     best = df[df.prior_trades >= 30].nlargest(20, "prior_pnl")
-    return df, {"spy": index, "beats_spy": int(df.beats_spy.sum()), "profitable": int(df.profitable.sum()), "signal_r": float(real.full_r.mean()), "random_r": [float(x.full_r.mean()) for x in luck], "signal_pnl": float(real.full_pnl.mean()), "random_pnl": [float(x.full_pnl.mean()) for x in luck],
+    return df, {"per_trade": trade_quality(whole, chance), "spy": index, "beats_spy": int(df.beats_spy.sum()), "profitable": int(df.profitable.sum()), "signal_r": float(real.full_r.mean()), "random_r": [float(x.full_r.mean()) for x in luck], "signal_pnl": float(real.full_pnl.mean()), "random_pnl": [float(x.full_pnl.mean()) for x in luck],
                 "best_before": float(best.prior_pnl.mean()), "best_after": float(best.recent_pnl.mean()), "best_after_up": float((best.recent_pnl > 0).mean()), "all_after": float(df.recent_pnl.mean()), "all_after_up": float((df.recent_pnl > 0).mean())}
 
 
@@ -217,7 +257,7 @@ class CatalystDesk:
         if not symbols:
             self.stats |= done
             return
-        begin, end = datetime.combine(today - timedelta(days=45), datetime.min.time(), NY), datetime.combine(today, datetime.min.time(), NY) - timedelta(minutes=16)
+        begin, end = datetime.combine(today - timedelta(days=45), datetime.min.time(), NY), min(datetime.combine(today, datetime.min.time(), NY), datetime.now(NY)) - timedelta(minutes=16)
         full = await fetch_bars(self.pace, client, symbols, "1Day", begin, end, "split")
         good = [s for s, r in full.items() if len(r) >= 20 and r[-1]["c"] >= cat.MIN_PRICE and np.mean([x["v"] for x in r[-20:]]) >= cat.MIN_VOLUME]
         if not good:

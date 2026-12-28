@@ -176,3 +176,27 @@ def test_estimate_changes_are_not_reports():
     ("CVS Health Raises 2026 Guidance and Expands Medicare Offerings", "CVS", "CVS Health Corporation Common Stock", {"earnings": False})])
 def test_headline_must_be_about_the_company(text, symbol, name, kinds):
     assert cat.catalysts([[0, cat.read_headline(text, symbol, name)]], 1) == kinds
+
+
+def test_refill_counts_trades_after_the_floor():
+    b = day(); x = find(b)
+    crash = {**b, "l": b["l"].copy(), "c": b["c"].copy(), "o": b["o"].copy()}
+    for k in "loc":
+        crash[k][x[0].bar + 2:] = 50.0  # gaps far through the stop
+    days = [{"day": 20260105 + i, "n": 78, "bars": {"AAA": crash}, "follow": {}} for i in range(4)]
+    plan = cat.Plan("breakout", "any", "range", 1.5, False, 1.0)
+    setups = {d["day"]: x[:1] for d in days}
+    once, every = cat.run(plan, days, setups), cat.run(plan, days, setups, refill=True)
+    assert once["halted"] and len(once["log"]) < 4 and len(every["log"]) == 4
+    assert len({round(t[9], 6) for t in every["log"]}) == 1  # the same money at risk every day
+
+
+def test_trade_quality():
+    import pandas as pd
+
+    from tradebots.catalyst_desk import trade_quality
+    few = [p.id for p in cat.PLANS if p.catalyst == "any"][:2]
+    real = pd.DataFrame([[p, y, y * 10000 + 105 + d, 0.5 if d % 2 else -0.1] for p in few for y in (2025, 2026) for d in range(10)], columns=["plan", "year", "day", "r"])
+    out = trade_quality(real, [real.assign(r=0.0), real.assign(r=0.1)])
+    assert [r["label"] for r in out] == ["All years", "2025", "2026"] and abs(out[0]["r"] - 0.2) < 1e-9 and out[0]["trades"] == 20
+    assert out[0]["days"] == 20 and out[0]["random_range"] == [0.0, 0.1] and 0.05 < out[0]["error"] < 0.09
