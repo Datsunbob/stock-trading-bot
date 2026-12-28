@@ -36,7 +36,7 @@ _RAISE = re.compile(r"\b(raises?|boosts?|lifts?|hikes?|increases?|ups)\b.*(guida
 _UPGRADE = re.compile(r"\bupgrade[sd]?\b.*\b(buy|outperform|overweight|positive|strong buy|accumulate|add)\b", re.I)
 _FDA = re.compile(r"\bfda\b.*(approv|clears?\b|clearance|grants?|breakthrough)|(approval|clearance|cleared|approved|designation)\b.*\bfda\b|(phase (2|3|ii|iii)|pivotal|late.stage)\b.*(positive|met |meets|success|primary endpoint|significant)|(positive|successful)\b.*(phase (2|3|ii|iii)|pivotal|topline)", re.I)
 _FDA_TOP = re.compile(r"\bfda\b.*(approves|approval|clears)|(approval|approved)\b.*\bfda\b", re.I)
-_DEAL = re.compile(r"\b(awarded|wins?|won|secures?|receives?|lands?|signs?|bags?)\b.*\b(contract|order|award|agreement|deal|supply)\b|\bcontract (worth|valued)|\b(strategic|multi-?year)\b.*\b(partnership|agreement|collaboration|contract)\b|\bpartners? with\b", re.I)
+_DEAL = re.compile(r"\b(awarded|wins?|won|secures?|receives?|lands?|signs?|bags?)\b.*\b(contract|order|agreement|deal|supply)\b|\bcontract (worth|valued)|\b(strategic|multi-?year)\b.*\b(partnership|agreement|collaboration|contract)\b|\bpartners? with\b", re.I)
 _BIG = re.compile(r"\$\s?(\d+(?:\.\d+)?)\s?(m|b|million|billion)\b", re.I)
 _REPORT = re.compile(r"\bq[1-4]\b.*(eps|earnings|sales|revenue|results)|(reports?|posts?) .*(quarter|q[1-4])|\beps\b.*(beat|miss|estimate|vs)|(first|second|third|fourth).quarter .*results", re.I)
 

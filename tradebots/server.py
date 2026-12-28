@@ -509,12 +509,14 @@ def catalyst_csv():
 def catalyst_news(month: str, n: int = 200):
     """A sample of past headlines and how they were read, for checking the reader."""
     import gzip
-    path = service.catalyst.folder / f"news_{int(month)}_v1.json.gz"
-    if not path.exists():
-        raise HTTPException(404)
-    with gzip.open(path, "rt") as f:
-        x = json.load(f)
-    return {"read": x["read"], "kept": len(x["rows"]), "rows": x["rows"][::max(1, len(x["rows"]) // n)]}
+    from .catalyst_desk import read_rows
+    whole, raw = service.catalyst.folder / f"raw_{int(month)}.json.gz", []
+    for path in [whole] if whole.exists() else sorted(service.catalyst.folder.glob(f"rawpart_{int(month)}*.json.gz")):
+        with gzip.open(path, "rt") as f:
+            x = json.load(f)
+        raw += x["rows"] if path == whole else x[0]
+    rows = read_rows(raw)
+    return {"stories": len(raw), "kept": len(rows), "rows": rows[::max(1, len(rows) // n)]}
 
 
 @app.post("/api/catalyst/resume/{plan}")

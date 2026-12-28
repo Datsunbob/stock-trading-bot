@@ -74,8 +74,13 @@ class Pace:
                 return
 
 
+def read_rows(raw) -> list:
+    """[time, symbol, reading, headline] for the stored headlines that say something."""
+    return [[ts, s, reading, title] for ts, s, title in raw if (reading := cat.read_headline(title))]
+
+
 async def fetch_news(pace, client, start, end) -> tuple:
-    """All headlines in a time range that say something: [time, symbol, reading, headline], and how many were read."""
+    """Every headline about a single stock in a time range, [time, symbol, headline], and how many stories there were."""
     out, seen = [], 0
     async for body in pace.pages(client, NEWS, {"start": start.isoformat(), "end": end.isoformat(), "limit": 50, "sort": "asc"}):
         for n in body.get("news") or []:
@@ -83,10 +88,9 @@ async def fetch_news(pace, client, start, end) -> tuple:
             names = [s for s in n.get("symbols") or [] if s != "GOOG"]
             if len(names) != 1:  # with two or more it is unclear whose good news it is
                 continue
-            reading = cat.read_headline(n["headline"])
-            if reading:
+            if n.get("headline"):
                 ts = datetime.fromisoformat(max(n["created_at"], n.get("updated_at") or "").replace("Z", "+00:00")).timestamp()  # a revised story counts from its revision
-                out.append([ts, names[0], reading, n["headline"][:160]])
+                out.append([ts, names[0], n["headline"][:200]])
     return out, seen
 
 
@@ -187,7 +191,7 @@ class CatalystDesk:
             self.swept, self.news, self.stats = since, {}, {}
         end = datetime.now(NY)
         rows, _ = await fetch_news(self.pace, client, self.swept - timedelta(minutes=2), end)
-        for ts, s, reading, title in rows:
+        for ts, s, reading, title in read_rows(rows):
             if ts >= since.timestamp() and [ts, title] not in [x[:1] + x[2:] for x in self.news.get(s, [])]:
                 self.news.setdefault(s, []).append([ts, reading, title])
         self.swept = end
@@ -504,7 +508,7 @@ class CatalystDesk:
         return self.folder / f"days_{y}{m:02d}_v{VERSION}.pkl.gz"
 
     async def _news_file(self, client, y, m):
-        path, today = self.folder / f"news_{y}{m:02d}_v{VERSION}.json.gz", datetime.now(NY)
+        path, today = self.folder / f"raw_{y}{m:02d}.json.gz", datetime.now(NY)
         if path.exists() and (y, m) != (today.year, today.month) and path.stat().st_mtime > datetime(y + m // 12, m % 12 + 1, 1, tzinfo=NY).timestamp():
             with gzip.open(path, "rt") as f:
                 return json.load(f)["rows"]
@@ -512,12 +516,12 @@ class CatalystDesk:
         last = min(datetime(y + m // 12, m % 12 + 1, 1, tzinfo=NY), datetime.now(NY))
         async def part(a, b):
             """Two days of news, kept on disk so a restart does not read them again."""
-            f = self.folder / f"part_{a:%Y%m%d}_v{VERSION}.json.gz"
+            f = self.folder / f"rawpart_{a:%Y%m%d}.json.gz"
             if f.exists() and f.stat().st_mtime > b.timestamp() + 3600:
                 with gzip.open(f, "rt") as z:
                     return json.load(z)
             out = await fetch_news(self.slow, client, a, min(b, datetime.now(NY)) - timedelta(seconds=1))
-            log.info("news from %s: %s stories read, %s useful", a.date(), f"{out[1]:,}", f"{len(out[0]):,}")
+            log.info("news from %s: %s stories read, %s about one stock", a.date(), f"{out[1]:,}", f"{len(out[0]):,}")
             with gzip.open(f, "wt") as z:
                 json.dump(out, z)
             return out
@@ -531,14 +535,14 @@ class CatalystDesk:
         with gzip.open(path, "wt") as f:
             json.dump({"rows": rows, "read": sum(n for _, n in got)}, f)
         for a, _ in edges:
-            (self.folder / f"part_{a:%Y%m%d}_v{VERSION}.json.gz").unlink(missing_ok=True)
+            (self.folder / f"rawpart_{a:%Y%m%d}.json.gz").unlink(missing_ok=True)
         return rows
 
     async def _month(self, client, names, y, m, path):
         before = (y, m - 1) if m > 1 else (y - 1, 12)
         older = (before[0], before[1] - 1) if before[1] > 1 else (before[0] - 1, 12)  # earnings reports up to 55 days back
         rows = await self._news_file(client, *older) + await self._news_file(client, *before) + await self._news_file(client, y, m)
-        rows = [r for r in rows if r[1] in names and not FUNDS.search(names[r[1]])]
+        rows = [r for r in read_rows(rows) if r[1] in names and not FUNDS.search(names[r[1]])]
         news = {}
         for ts, s, reading, _ in rows:
             news.setdefault(s, []).append((ts, reading))
