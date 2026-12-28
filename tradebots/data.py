@@ -4,6 +4,7 @@ import asyncio
 import heapq
 import itertools
 import time
+from collections import deque
 from contextvars import ContextVar
 from datetime import datetime, timedelta, timezone
 
@@ -25,6 +26,7 @@ class Gate:
     def __init__(self, per_minute=185, burst=8):
         self.rate, self.burst, self.tokens, self.at = per_minute / 60, burst, float(burst), time.monotonic()
         self.heap, self.order, self.task = [], itertools.count(), None
+        self.log = deque()
 
     async def wait(self):
         turn = asyncio.get_running_loop().create_future()
@@ -32,6 +34,22 @@ class Gate:
         if self.task is None or self.task.done():
             self.task = asyncio.create_task(self._serve())
         await turn
+
+    def note(self, outcome, began):
+        """Keep the last ten minutes of requests: when, how it went, seconds taken, and for which kind of work."""
+        now = time.monotonic()
+        self.log.append((now, outcome, now - began, PRIORITY.get()))
+        while self.log and self.log[0][0] < now - 600:
+            self.log.popleft()
+
+    def report(self) -> dict:
+        out, now = {}, time.monotonic()
+        for at, outcome, took, priority in self.log:
+            k = out.setdefault(f"{('live', 'research', 'history')[priority]} {outcome}", [0, 0.0])
+            k[0] += 1
+            k[1] += took
+        span = min(600, now - self.log[0][0]) / 60 if self.log else 1
+        return {"waiting": len(self.heap), "minutes": round(span, 1), "requests": {k: {"count": n, "seconds": round(s / n, 2)} for k, (n, s) in out.items()}}
 
     async def _serve(self):
         while self.heap:
@@ -52,7 +70,14 @@ GATE = Gate()
 class _Gated(httpx.AsyncHTTPTransport):
     async def handle_async_request(self, request):
         await GATE.wait()
-        return await super().handle_async_request(request)
+        began = time.monotonic()
+        try:
+            r = await super().handle_async_request(request)
+        except httpx.TransportError as e:
+            GATE.note(type(e).__name__, began)
+            raise
+        GATE.note(str(r.status_code), began)
+        return r
 
 
 def new_client(timeout=20) -> httpx.AsyncClient:

@@ -488,6 +488,12 @@ def catalyst_bots(sort: str = "live_pnl", group: str = "", offset: int = 0, limi
             "days": service.store.rows("select * from cat_days order by day desc limit 30"), "status": d.status, "job": d.job, "weak": d.weak, "summary": service.store.get("cat_summary"), "tested": (service.store.get("cat_tested") or [0, 0])[1]}
 
 
+@app.get("/api/requests")
+def requests():
+    """How the shared Alpaca queue is doing."""
+    return data.GATE.report()
+
+
 @app.get("/api/index")
 def index_bots():
     """The fixed set of fund strategies meant to beat the S&P 500."""
