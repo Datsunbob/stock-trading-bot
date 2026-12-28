@@ -523,6 +523,7 @@ class CatalystDesk:
                 with gzip.open(f, "rt") as z:
                     return json.load(z)
             out = await fetch_news(self.slow, client, a, min(b, datetime.now(NY)) - timedelta(seconds=1))
+            log.info("news from %s: %s stories read, %s useful", a.date(), f"{out[1]:,}", f"{len(out[0]):,}")
             with gzip.open(f, "wt") as z:
                 json.dump(out, z)
             return out

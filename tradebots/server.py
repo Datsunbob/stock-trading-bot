@@ -20,6 +20,7 @@ from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Redirect
 from . import catalyst, config, data, fast, market
 from .audit import audit
 from .catalyst_desk import CatalystDesk
+from .index_bots import IndexDesk
 from .data import NY
 from .engine import LEVERAGED_BOOK, LONG_BOOK
 from .repair import from_real_start, repair
@@ -38,6 +39,7 @@ class Service:
     def __init__(self):
         self.store = Store(config.DATA_DIR / "bots.db")
         self.desk = Desk(self.store)
+        self.index = IndexDesk(self.store)
         self.catalyst = CatalystDesk(self.store, config.DATA_DIR / "catalyst")
         self.fast = fast.FastDesk(self.store, config.DATA_DIR / "fast")
         self.daily, self.results, self.universe = {}, None, None
@@ -284,7 +286,7 @@ async def lifespan(_):
     await asyncio.to_thread(service.load)
     tasks = [asyncio.create_task(service.research_loop()), asyncio.create_task(service.live_loop()), asyncio.create_task(service.fast.clock())]
     if config.ALPACA_KEY:
-        tasks += [asyncio.create_task(service.fast.stream()), asyncio.create_task(service.catalyst.loop()), asyncio.create_task(service.catalyst.news_loop()), asyncio.create_task(history(service))]
+        tasks += [asyncio.create_task(service.fast.stream()), asyncio.create_task(service.catalyst.loop()), asyncio.create_task(service.index.loop()), asyncio.create_task(service.catalyst.news_loop()), asyncio.create_task(history(service))]
     yield
     for t in tasks:
         t.cancel()
@@ -480,6 +482,12 @@ def catalyst_bots(sort: str = "live_pnl", group: str = "", offset: int = 0, limi
     rows.sort(key=lambda r: (r[sort] if r[sort] is not None else -1e9, r["full_pnl"] or 0), reverse=True)
     return {"total": total, "matching": len(rows), "rows": rows[offset:offset + min(limit, 200)], "choices": choices, "watchlist": d.watchlist()[:40], "morning": service.store.get("cat_watchlist"), "alerts": service.store.rows("select ts, text from events where kind='Catalyst' order by id desc limit 40"),
             "days": service.store.rows("select * from cat_days order by day desc limit 30"), "status": d.status, "job": d.job, "weak": d.weak, "summary": service.store.get("cat_summary"), "tested": (service.store.get("cat_tested") or [0, 0])[1]}
+
+
+@app.get("/api/index")
+def index_bots():
+    """The fixed set of fund strategies meant to beat the S&P 500."""
+    return service.index.page()
 
 
 @app.get("/api/catalyst.csv")
