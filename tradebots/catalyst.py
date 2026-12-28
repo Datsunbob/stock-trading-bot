@@ -5,7 +5,9 @@ between them. Bars are 5 minutes, regular hours, numbered from 9:30 New York."""
 import json
 import math
 import re
+import unicodedata
 from dataclasses import dataclass
+from functools import lru_cache
 from itertools import product
 
 import numpy as np
@@ -28,37 +30,84 @@ CURVE = np.array([.032, .048, .061, .073, .083, .094, .106, .116, .129, .141, .1
 
 # ---------------------------------------------------------------- news
 
-KINDS = {"earnings": "Earnings beat or raised guidance", "upgrade": "Analyst upgrade", "fda": "FDA or trial success", "deal": "Major contract or partnership"}
+KINDS = {"earnings": "Earnings report or raised guidance", "upgrade": "Analyst upgrade", "fda": "FDA or trial success", "deal": "Major contract or partnership"}
 _SKIP = re.compile(r"\?|movers|stocks (moving|to watch)|top stories|why .*(shares|stock)|trading (higher|lower)|gainers|losers|preview|ahead of|expected to|to report|options|benzinga|market (update|wrap|clubhouse)|here'?s|\bcould\b|\bmay\b|\bmight\b|\bpending\b|\bseeks?\b|\bsubmi(ts?|ssion)\b|awaiting|application|\bplans? to\b|class action|investigat|lawsuit|law firm|shareholder alert|insider|voting rights|price target|dividend", re.I)
-_BAD = re.compile(r"downgrad|\bmiss(es|ed)?\b|(lower|cut|slash|withdraw|reduce)s? .*(guidance|outlook|forecast)|complete response|clinical hold|reject|not approv|fail|delay|terminat|cancel|recall|protest|worse.than|offering|\bnot\b|\bno\b.*(benefit|difference)|below (estimate|expect|consensus)", re.I)
+_BAD = re.compile(r"downgrad|\bmiss(es|ed)?\b|(lower|cut|slash|withdraw|reduce)s? .*(guidance|outlook|forecast)|complete response|clinical hold|reject|not approv|fail|delay|terminat|cancel|recall|protest|worse.than|(public|direct|stock|share|shares|notes|equity|private|market|rights|warrants|atm|priced|upsized|closing of|\$\S+ ?(million|billion)?) offering|\bnot\b|\bno\b.*(benefit|difference)|below (estimate|expect|consensus)", re.I)
 _BEAT = re.compile(r"\b(beats?|tops?|exceeds?|surpass(es)?)\b.*(estimate|expectation|consensus|view|forecast|eps|revenue|sales|earnings)|(eps|earnings|sales|revenue).*\b(beats?|tops?|exceeds?|above)\b|better.than.expected", re.I)
 _RAISE = re.compile(r"\b(raises?|boosts?|lifts?|hikes?|increases?|ups)\b.*(guidance|outlook|forecast)|(guidance|outlook|forecast)\b.*\b(raised|above)\b", re.I)
 _UPGRADE = re.compile(r"\bupgrade[sd]?\b.*\b(buy|outperform|overweight|positive|strong buy|accumulate|add)\b", re.I)
 _FDA = re.compile(r"\bfda\b.*(approv|clears?\b|clearance|grants?|breakthrough)|(approval|clearance|cleared|approved|designation)\b.*\bfda\b|(phase (2|3|ii|iii)|pivotal|late.stage)\b.*(positive|met |meets|success|primary endpoint|significant)|(positive|successful)\b.*(phase (2|3|ii|iii)|pivotal|topline)", re.I)
 _FDA_TOP = re.compile(r"\bfda\b.*(approves|approval|clears)|(approval|approved)\b.*\bfda\b", re.I)
-_DEAL = re.compile(r"\b(awarded|wins?|won|secures?|receives?|lands?|signs?|bags?)\b.*\b(contract|order|agreement|deal|supply)\b|\bcontract (worth|valued)|\b(strategic|multi-?year)\b.*\b(partnership|agreement|collaboration|contract)\b|\bpartners? with\b", re.I)
+_DEAL = re.compile(r"\b(awarded|wins?|won|secures?|receives?|lands?|signs?|inks?|bags?)\b.*\b(contracts?|orders?|agreement|deal)\b|\bcontract (worth|valued)|\b(strategic|multi-?year|long.term)\s+(\w+\s+)?(partnership|agreement|collaboration|contract|alliance|deal)\b|\b(supply|purchase) agreement\b", re.I)
+_NOT_DEAL = re.compile(r"executive order|court order|acqui|merge|option agreement|credit|loan|financ|facility|\blease|settle|dealer agreement|letter of intent|\bLOI\b|\bMOU\b|memorandum|licen[sc]e to|share purchase|stock purchase|securities purchase|equity purchase|power purchase", re.I)
 _BIG = re.compile(r"\$\s?(\d+(?:\.\d+)?)\s?(m|b|million|billion)\b", re.I)
-_REPORT = re.compile(r"\bq[1-4]\b.*(eps|earnings|sales|revenue|results)|(reports?|posts?) .*(quarter|q[1-4])|\beps\b.*(beat|miss|estimate|vs)|(first|second|third|fourth).quarter .*results", re.I)
+_REPORT = re.compile(r"\bq[1-4]\b.*(\beps\b|earnings|sales|revenue|results)|\b(reports?|posts?|announces?|releases?|delivers?)\b.*(quarter|\bq[1-4]\b|full.year|fiscal (year )?\d{4}).*(results|earnings|revenue|performance)|\b(reports?|posts?)\b.*(quarter|\bq[1-4]\b)|\beps\b.*(beat|miss|estimate|vs)|(first|second|third|fourth).quarter .*results", re.I)
+_NOT_REPORT = re.compile(r"preview|ahead of|\bto (report|announce|host|release|hold|publish|discuss|webcast|present)\b|expected to|will (report|announce|release|host)|\bdates?\b|timing|schedul|conference call|\bwebcast|estimates? (revis|rais|cut|lower|updat|for)|eps estimates|\bprojects\b|\bforecasts? for\b|analysts?|production|deliver(y|ies)|13f|stake|holdings? in\b|transcript", re.I)
+_ANALYST = re.compile(r"\b(brent|crude|gold|oil|copper|gdp|s&p 500) .*forecast|(estimates?|forecasts?|eps) for\b|\bprojects\b|^\S+( \S+)? forecasts\b|price target|expects to raise", re.I)
+_RATING = re.compile(r"\bupgrade[sd]?\b(?=.*\bto\b)|\bdowngrade[sd]?\b", re.I)
+_DEBT = re.compile(r"moody|fitch|s&p global ratings|credit rating|senior (un)?secured", re.I)
+
+_SUFFIX = set("inc incorporated corp corporation co company companies ltd limited plc llc lp sa nv ag se ab asa oyj spa the class common stock ordinary shares share american depositary adr ads each representing holdings holding group new a b c of and".split())
+_COMMON = set("first american united general national advanced international bank applied global direct standard new energy digital public great western southern northern central financial capital universal allied community".split())
+_ALIAS = {"GOOGL": "google", "GOOG": "google", "MMM": "3m", "META": "facebook", "XYZ": "block", "BAC": "bofa", "IBM": "ibm", "HPE": "hpe", "AMZN": "amazon", "BRK.B": "berkshire", "LLY": "lilly", "PG": "procter", "FDX": "fedex", "UPS": "ups", "SPCE": "virgin galactic", "RTX": "raytheon", "LMT": "lockheed", "EL": "estee lauder"}
 
 
-def read_headline(text: str) -> dict:
-    """{kind: is it a strong one} for good news, plus `report` when the headline is an earnings report of any kind."""
+def _plain(text):
+    text = unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode().lower()
+    return re.sub(r"\s+", " ", re.sub(r"[^a-z0-9& ]", " ", re.sub(r"['.]", "", text))).strip()
+
+
+@lru_cache(maxsize=40000)
+def _short(symbol, name):
+    words = [w for w in _plain(re.split(r" (?:Common|Class|Ordinary|American Depos)", name)[0]).split()]
+    while words and words[0] == "the":
+        words.pop(0)
+    keep = words[:1]
+    for w in words[1:]:
+        if keep[-1] not in _COMMON and len(keep[-1]) > 2 or w in _SUFFIX:
+            break
+        keep.append(w)
+    found = [" ".join(keep)] if keep and len(" ".join(keep)) > 2 else []
+    return tuple(found + ([_ALIAS[symbol]] if symbol in _ALIAS else []))
+
+
+def places(text: str, symbol: str, name: str) -> list:
+    """Where a headline names the company. News feeds reuse US tickers for foreign stocks and tag the broker on an upgrade,
+    so a tag alone is not enough."""
+    flat = _plain(text)
+    at = [m.start() for w in _short(symbol, name) for m in re.finditer(rf"\b{re.escape(w)}(s\b|\b)", flat)]
+    if len(symbol) > 2 and re.search(rf"\b{re.escape(symbol)}\b", text):
+        at += [m.start() for m in re.finditer(rf"\b{re.escape(symbol.lower())}\b", flat)]
+    return at
+
+
+def read_headline(text: str, symbol: str = "", name: str = "") -> dict:
+    """{kind: is it a strong one} for good news, plus `report` when the headline is an earnings report of any kind. With a
+    company name, a headline that is not about that company says nothing."""
     out = {}
-    if _REPORT.search(text) and not re.search(r"preview|ahead of|to report|expected to|will report|\bdate\b|conference call|estimates? (revis|rais|cut|lower|updat)|analysts?", text, re.I):
+    if name:
+        at, rating = places(text, symbol, name), _RATING.search(_plain(text))
+        if not at:
+            return out
+        if rating and not (max(at) > rating.start() or re.search(r"\b(up|down)graded\b|\b(up|down)grade (at|by|from)\b", text, re.I)):
+            return out  # the company is the broker here
+    if _DEBT.search(text):
+        return out
+    if _REPORT.search(text) and not _NOT_REPORT.search(text):
         out["report"] = False
     if _BAD.search(text):
         return out | {"_bad": True}
     if _UPGRADE.search(text):  # these often mention a price target too, so they come before the skip list
         return out | {"upgrade": False}
-    if _SKIP.search(text):
+    if _SKIP.search(text) or _ANALYST.search(text):
         return out
     beat, up = bool(_BEAT.search(text)), bool(_RAISE.search(text))
-    if beat or up:
+    if beat or up or "report" in out:  # much of the feed says only that results are out; price and volume must then confirm
         out["earnings"] = beat and up
         out["_beat"], out["_raise"] = beat, up
     if _FDA.search(text):
         out["fda"] = bool(_FDA_TOP.search(text))
-    if _DEAL.search(text):
+    if _DEAL.search(text) and not _NOT_DEAL.search(text):
         big = [float(n) * (1000 if u.lower().startswith("b") else 1) for n, u in _BIG.findall(text)]
         out["deal"] = bool(big) and max(big) >= 100
     return out

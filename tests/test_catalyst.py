@@ -158,3 +158,21 @@ def test_later_prices_cannot_free_a_slot_for_an_earlier_entry():
 
 def test_estimate_changes_are_not_reports():
     assert "report" not in cat.read_headline("XYZ Q2 EPS Estimates Revised") and "report" in cat.read_headline("XYZ Q2 EPS $1.00 Misses $1.10 Estimate")
+
+
+@pytest.mark.parametrize("text,symbol,name,kinds", [
+    ("Raymond James Upgrades Humana to Outperform", "RJF", "Raymond James Financial, Inc. Common Stock", {}),
+    ("Raymond James Upgrades Humana to Outperform", "HUM", "Humana Inc. Common Stock", {"upgrade": False}),
+    ("Morgan Stanley Upgraded to Buy at Citi", "MS", "Morgan Stanley Common Stock", {"upgrade": False}),
+    ("Airbus Secures Order for 110 Aircraft from Avolon", "AIR", "AAR Corp. Common Stock", {}),
+    ("Boeing Awarded $930.77 Million US Navy Contract for Super Hornet Upgrades", "BA", "The Boeing Company Common Stock", {"deal": True}),
+    ("AMD Raises FY26 Guidance", "AMD", "Advanced Micro Devices, Inc. Common Stock", {"earnings": False}),
+    ("Delta Air Lines Reports Q3 2026 Financial Results", "DAL", "Delta Air Lines, Inc. Common Stock", {"earnings": False}),
+    ("Rocket Companies to Announce Third Quarter 2026 Results on October 29, 2026", "RKT", "Rocket Companies, Inc. Class A Common Stock", {}),
+    ("Goldman Sachs Raises Brent Crude Forecast for December", "GS", "Goldman Sachs Group, Inc. (The) Common Stock", {}),
+    ("President Trump Signs Executive Order Targeting Mortgage and Housing Costs", "FNMA", "Federal National Mortgage Association", {}),
+    ("McDonald's Reports Third Quarter 2026 Results", "MCD", "McDonald's Corporation Common Stock", {"earnings": False}),
+    ("Eli Lilly Announces Pricing of Public Offering", "LLY", "Eli Lilly and Company Common Stock", {}),
+    ("CVS Health Raises 2026 Guidance and Expands Medicare Offerings", "CVS", "CVS Health Corporation Common Stock", {"earnings": False})])
+def test_headline_must_be_about_the_company(text, symbol, name, kinds):
+    assert cat.catalysts([[0, cat.read_headline(text, symbol, name)]], 1) == kinds

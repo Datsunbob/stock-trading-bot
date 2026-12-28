@@ -74,9 +74,9 @@ class Pace:
                 return
 
 
-def read_rows(raw) -> list:
-    """[time, symbol, reading, headline] for the stored headlines that say something."""
-    return [[ts, s, reading, title] for ts, s, title in raw if (reading := cat.read_headline(title))]
+def read_rows(raw, names) -> list:
+    """[time, symbol, reading, headline] for the headlines that say something about a listed company."""
+    return [[ts, s, reading, title] for ts, s, title in raw if names.get(s) and (reading := cat.read_headline(title, s, names[s]))]
 
 
 async def fetch_news(pace, client, start, end) -> tuple:
@@ -191,7 +191,7 @@ class CatalystDesk:
             self.swept, self.news, self.stats = since, {}, {}
         end = datetime.now(NY)
         rows, _ = await fetch_news(self.pace, client, self.swept - timedelta(minutes=2), end)
-        for ts, s, reading, title in read_rows(rows):
+        for ts, s, reading, title in read_rows(rows, await self._asset_names(client)):
             if ts >= since.timestamp() and [ts, title] not in [x[:1] + x[2:] for x in self.news.get(s, [])]:
                 self.news.setdefault(s, []).append([ts, reading, title])
         self.swept = end
@@ -235,7 +235,7 @@ class CatalystDesk:
                 continue
             old = 999
             async for body in self.pace.pages(client, NEWS, {"symbols": s, "start": (begin - timedelta(days=15)).isoformat(), "end": end.isoformat(), "limit": 50, "sort": "desc"}):
-                hit = [n for n in body.get("news") or [] if len(set(n["symbols"]) - {"GOOG"}) == 1 and "report" in cat.read_headline(n["headline"])]
+                hit = [n for n in body.get("news") or [] if len(set(n["symbols"]) - {"GOOG"}) == 1 and "report" in cat.read_headline(n["headline"], s, (self.names or {}).get(s, ""))]
                 if hit:
                     old = (today - datetime.fromisoformat(hit[0]["created_at"].replace("Z", "+00:00")).astimezone(NY).date()).days
                     break
@@ -542,7 +542,7 @@ class CatalystDesk:
         before = (y, m - 1) if m > 1 else (y - 1, 12)
         older = (before[0], before[1] - 1) if before[1] > 1 else (before[0] - 1, 12)  # earnings reports up to 55 days back
         rows = await self._news_file(client, *older) + await self._news_file(client, *before) + await self._news_file(client, y, m)
-        rows = [r for r in read_rows(rows) if r[1] in names and not FUNDS.search(names[r[1]])]
+        rows = [r for r in read_rows(rows, names) if not FUNDS.search(names[r[1]])]
         news = {}
         for ts, s, reading, _ in rows:
             news.setdefault(s, []).append((ts, reading))

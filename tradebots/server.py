@@ -515,7 +515,11 @@ def catalyst_news(month: str, n: int = 200):
         with gzip.open(path, "rt") as f:
             x = json.load(f)
         raw += x["rows"] if path == whole else x[0]
-    rows = read_rows(raw)
+    names = service.catalyst.names or {}
+    if n < 0:  # a sample of everything, read or not, for grading the reader
+        some = [r for r in raw if names.get(r[1])]
+        return {"rows": [[ts, s, catalyst.read_headline(t, s, names[s]), t, names[s]] for ts, s, t in some[::max(1, len(some) // -n)]]}
+    rows = read_rows(raw, names)
     return {"stories": len(raw), "kept": len(rows), "rows": rows[::max(1, len(rows) // n)]}
 
 
