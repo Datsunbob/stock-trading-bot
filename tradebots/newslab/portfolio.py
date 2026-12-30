@@ -6,6 +6,7 @@ from .study import BORROW, COST, HOLDS, SPLITS, benjamini_yekutieli, clustered, 
 SLOTS, SHARE = 5, 0.2          # up to five positions of a fifth of the account
 SPY_COST = 0.0001              # moving between SPY and a stock
 AGREE_HOURS, MATRIX_HOLD = 72, 1
+LEAD = 2                       # the agreeing side must weigh at least twice as much as whoever disagrees
 SHRINK = 200
 
 
@@ -52,16 +53,23 @@ def account(trades, clock, spy5, closes, first, last, cash=1000.0):
                 del held[s]
         curve.append(spy_units * m + sum(p["mark"] for p in held.values()))
         index.append(cash * m / start)
+        if curve[-1] <= 0:  # shorts lost everything: the account is closed for good
+            curve += [0.0] * (last - 1 - k)
+            index = [cash * float(at_close[j]) / start for j in sessions]
+            curve[k - first] = 0.0
+            break
     return np.array(curve), np.array(index), done
 
 
 def excess_low(curve, index, cash=1000.0, seed=3, block=40, n=2000) -> tuple[float, float, float]:
     """Yearly log return above SPY: the average, its lower 10% bound, and the chance of seeing it if the true edge were zero."""
+    if curve[-1] <= 0:
+        return -np.inf, -np.inf, 1.0
     g = np.diff(np.log(np.insert(curve, 0, cash))) - np.diff(np.log(np.insert(index, 0, cash)))
     rng, m = np.random.default_rng(seed), len(g)
     at = (rng.integers(0, m, (n, m // block + 1))[:, :, None] + np.arange(block)) % m
     means = g[at.reshape(n, -1)[:, :m]].mean(axis=1)
-    p = float((means - g.mean() >= g.mean()).mean())
+    p = float((means - g.mean() >= g.mean()).mean()) if g.any() else 1.0  # no trades, no evidence
     return 252 * float(g.mean()), 252 * float(np.quantile(means, 0.10)), max(p, 1 / n)
 
 
@@ -88,24 +96,22 @@ def signal_trades(x, i, rule, name=""):
     return [(int(x["entry"][i[o]]), int(x["k"][i[o]]), int(x["sym"][i[o]]), int(d[o]), rule["hold"], float(pe[o])) for o in order]
 
 
-def agree(near: list, bar: float) -> float:
-    """The decision matrix for one stock. Every fresh signal still running votes with its weight. No trade if any two
-    disagree, or fewer than two independent families speak, or their weights together stay under the bar."""
-    ok = [e for e in near if e["side"] and not e["stale"]]
-    if len({e["side"] for e in ok}) != 1:
-        return 0.0
+def agree(near: list) -> float:
+    """The decision matrix for one stock. Every fresh signal still running votes; a family has one voice, its heaviest, and
+    one piece of information counts once. Two families must point the same way and outweigh any that disagree by LEAD."""
     best = {}
-    for e in sorted((e for e in ok if e["w"] > 0), key=lambda e: -e["w"]):
+    for e in sorted((e for e in near if e["side"] and not e["stale"]), key=lambda e: -e["w"]):
         if e["family"] not in best and e["origin"] not in {b["origin"] for b in best.values()}:
             best[e["family"]] = e
-    score = sum(e["w"] * e["side"] for e in best.values())
-    return score if len(best) >= 2 and abs(score) >= bar else 0.0
+    up, down = ([e["w"] for e in best.values() if e["side"] == s] for s in (1, -1))
+    side, ours, theirs = (1, up, down) if sum(up) >= sum(down) else (-1, down, up)
+    return side * (sum(ours) - sum(theirs)) if len(ours) >= 2 and sum(ours) >= LEAD * sum(theirs) else 0.0
 
 
-def bar_for(weights) -> float:
-    """Two average voices' worth: 0.20 when ten signals share the weight, and the same bar however many there are."""
-    used = [w for w in weights if w > 0]
-    return 2 * sum(used) / len(used) - 1e-9 if used else np.inf
+def votes(weights) -> list:
+    """What each signal's vote counts: half shared equally, half by its earned weight."""
+    n = len(weights)
+    return [0.5 / n + 0.5 * w if sum(weights) else 1 / n for w in weights]
 
 
 def matrix_trades(x, chosen: dict, family, origin):
@@ -114,7 +120,7 @@ def matrix_trades(x, chosen: dict, family, origin):
     mine = np.flatnonzero((x["fake"] == 0) & np.isin(x["sig"], list(chosen)))
     mine = mine[np.lexsort((x["t"][mine], x["sym"][mine]))]
     out, near = [], []
-    bar = bar_for([r["weight"] for r in chosen.values()])
+    vote = dict(zip(chosen, votes([r["weight"] for r in chosen.values()])))
     for i in mine:
         r = chosen[int(x["sig"][i])]
         side = r["sign"] * (np.sign(x["react"][i]) if r["mode"] == "follow" else 1)
@@ -122,8 +128,8 @@ def matrix_trades(x, chosen: dict, family, origin):
             continue
         now = float(x["t"][i])
         near = [e for e in near if e["sym"] == x["sym"][i] and now - e["t"] <= AGREE_HOURS * 3600 and x["k"][i] <= e["until"]]
-        near.append({"sym": x["sym"][i], "t": now, "until": x["k"][i] + r["hold"], "side": side, "w": r["weight"], "family": family(int(x["sig"][i])), "origin": origin(i), "stale": bool(x["stale"][i])})
-        score = 0 if near[-1]["stale"] else agree(near, bar)
+        near.append({"sym": x["sym"][i], "t": now, "until": x["k"][i] + r["hold"], "side": side, "w": vote[int(x["sig"][i])], "family": family(int(x["sig"][i])), "origin": origin(i), "stale": bool(x["stale"][i])})
+        score = 0 if near[-1]["stale"] else agree(near)
         if score:
             out.append((int(x["entry"][i]), int(x["k"][i]), int(x["sym"][i]), int(np.sign(score)), MATRIX_HOLD, float(x["price"][i])))
     return sorted(out)
@@ -155,7 +161,7 @@ def evaluate(x, spy5, closes, family, origin, least=10) -> dict:
             curve, index, done = account(signal_trades(x, j, rule), clock, spy5, closes, *bounds(clock, split))
             mean, low, p = excess_low(curve, index)
             row[split] = {"n": len(y), "days": len({t[1] for t in done}), "net": m, "error": e, "random": float(f.mean()) if len(f) else None, "right": float((y > 0).mean()) if len(y) else None,
-                          "money": float(curve[-1]), "spy": float(index[-1]), "edge": mean, "edge_low": low, "p": p, "trades": len(done), "curve": [round(float(v), 2) for v in curve[::5]]}
+                          "no_top5": float(np.sort(y)[:-5].mean()) if len(y) > 20 else None, "worst": float(y.min()) if len(y) else None, "stocks": len(set(x["sym"][j])), "money": float(curve[-1]), "spy": float(index[-1]), "edge": mean, "edge_low": low, "p": p, "trades": len(done), "curve": [round(float(v), 2) for v in curve[::5]]}
             if split == "select":
                 row |= weight(x, j, rule) if len(j) else {"raw_weight": 0.0}
         table.append(row)

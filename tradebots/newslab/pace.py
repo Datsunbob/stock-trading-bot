@@ -47,6 +47,8 @@ async def main(root):
 
         for r in rules:
             a, z = (datetime.combine(d, datetime.min.time(), timezone.utc).timestamp() for d in (SPLITS["train"][0], SPLITS["exam"][1]))
+            if len(out) >= 40:
+                break
             fit = [e for e in by[r["signal"]] if a < e[0] < min(z, datetime.now().timestamp() - 5 * 86400) and any(datetime.fromtimestamp(e[0], timezone.utc).toordinal() + n in ok.get(e[1], ()) for n in (0, 1))]
             pick = [fit[i] for i in g.permutation(len(fit))[:SAMPLE]]
             got = [x for x in await asyncio.gather(*(one(e) for e in pick)) if x]

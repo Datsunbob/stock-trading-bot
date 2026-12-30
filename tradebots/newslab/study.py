@@ -118,7 +118,7 @@ def measure(times, b, spy5, clock, stock, spy) -> dict | None:
         i = np.searchsorted(b["t"], clock.close[x]) - 1
         px = np.where((i >= 0) & full, b["c"][np.maximum(i, 0)].astype(float), np.nan)
         mx = last_price(spy5, clock.close[x])
-        out[f"h{h}"] = ab(px, pe, mx, me)
+        out[f"h{h}"] = (px / pe - 1) - beta * (mx / me - 1)  # plain returns: a log return turned round flatters every short
         out[f"x{h}"] = clock.close[x]
         out[f"r{h}"] = px / pe - 1
     vol = stock["vol"][d]
@@ -232,7 +232,7 @@ def clustered(y, day, block=40) -> tuple[float, float]:
 
 
 def net(x, i, mode, sign, h):
-    """Log return above the market after costs, trading in the learned direction."""
+    """Return above the market after costs, trading in the learned direction."""
     d = sign * (np.sign(x["react"][i]) if mode == "follow" else 1.0)
     held = (x[f"x{h}"][i] - x["entry"][i]) / 288 / 365
     return d * x[f"h{h}"][i] - 2 * COST - np.where(d < 0, BORROW * held, 0), d

@@ -18,7 +18,7 @@ from . import config, data, market
 from .catalyst_desk import FUNDS
 from .config import NY
 from .newslab import halts, press, sec
-from .newslab.portfolio import AGREE_HOURS, MATRIX_HOLD, SHARE, SLOTS, SPY_COST, agree, bar_for
+from .newslab.portfolio import AGREE_HOURS, MATRIX_HOLD, SHARE, SLOTS, SPY_COST, agree, votes
 from .newslab.prices import liquid
 from .newslab.run import family
 from .newslab.study import BORROW, COST, GRID, prepare
@@ -69,7 +69,7 @@ class NewsDesk:
         self.seen_sec, self.lists_to, self.lists, self.sql = store.get("news_sec_seen", []), store.get("news_lists_to", 0), set(), []
         if self.rules:
             self.by = {r["signal"]: r for r in self.rules["signals"]}
-            self.bar = bar_for([r["weight"] for r in self.by.values()])
+            self.vote = dict(zip(self.by, votes([r["weight"] for r in self.by.values()])))
             for k in [*self.by, "matrix", "random"]:
                 self.s.setdefault(k, {"spy": None, "held": {}, "trades": 0, "start": None, "spy_start": None})
 
@@ -425,10 +425,10 @@ class NewsDesk:
         for v in self.store.rows("select * from news_events where sym=? and side is not null and t between ? and ?", sym, t - AGREE_HOURS * 3600, t):
             q = self.by.get(v["signal"])
             if q and self.after(datetime.fromisoformat(v["session"]).date(), q["hold"]) >= at.date():
-                near.append({"side": v["side"], "w": q["weight"], "family": family(v["signal"]), "origin": v["origin"], "stale": bool(v["stale"]), "signal": v["signal"]})
-        score = 0 if stale else agree(near, self.bar)
+                near.append({"side": v["side"], "w": self.vote[v["signal"]], "family": family(v["signal"]), "origin": v["origin"], "stale": bool(v["stale"]), "signal": v["signal"]})
+        score = 0 if stale else agree(near)
         if score:
-            voices = ", ".join(sorted({v["signal"] for v in near if v["side"] == np.sign(score)}))
+            voices = ", ".join(sorted({v["signal"] for v in near if v["side"] == np.sign(score) and not v["stale"]}))
             if self.buy("matrix", sym, int(np.sign(score)), MATRIX_HOLD, price, m, at, voices):
                 self.sql.append(("insert into events(ts,kind,text) values(?,?,?)", (at.isoformat(timespec="seconds"), "News", f"{sym}: sources agree on {'up' if score > 0 else 'down'} ({voices})")))
         if took:
@@ -474,4 +474,4 @@ class NewsDesk:
             out.append({"id": k, "pnl": round(pnl, 2), "over_spy": round(pnl - config.BOT_CASH * (spy / b["spy_start"] - 1), 2) if spy and b["spy_start"] else None, "closed": w["n"], "won": w["won"], "holds": [{"ticker": s, "side": p["side"], "until": p["until"]} for s, p in b["held"].items()],
                         "rule": {x: r.get(x) for x in ("name", "sign", "mode", "hold", "weight", "family", "qualifies", "proven", "speed", "select", "exam", "rank", "fresh", "right")} if r else self.rules.get(k, {})})
         events = self.store.rows("select t, sym, signal, title, side, react, stale, used from news_events order by id desc limit 60")
-        return {"status": self.status, "feeds": self.feeds, "bots": out, "events": events, "race": self.rules.get("race"), "bar": self.bar, "tested": self.rules.get("tested")}
+        return {"status": self.status, "feeds": self.feeds, "bots": out, "events": events, "race": self.rules.get("race"), "tested": self.rules.get("tested")}

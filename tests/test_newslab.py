@@ -132,3 +132,24 @@ def test_halts_are_read_at_the_resumption():
     x = "<rss><item><ndaq:IssueSymbol>ABC</ndaq:IssueSymbol><ndaq:ReasonCode>T3</ndaq:ReasonCode><ndaq:ResumptionDate>12/02/2026</ndaq:ResumptionDate><ndaq:ResumptionTradeTime>08:20:00 .000</ndaq:ResumptionTradeTime></item></rss>"
     (t, s, name, _), = halts.read(x)
     assert s == "ABC" and name == "exchange: news_halt" and datetime.fromtimestamp(t, NY).hour == 8
+
+
+def test_votes_and_disagreement():
+    e = lambda fam, side, w=0.1, org=None, stale=False: {"side": side, "stale": stale, "w": w, "family": fam, "origin": org or fam}
+    assert portfolio.agree([e("company", 1), e("insiders", 1)]) > 0
+    assert portfolio.agree([e("company", -1), e("insiders", -1)]) < 0
+    assert not portfolio.agree([e("company", 1), e("company", 1, org="other")])             # one family is one voice
+    assert not portfolio.agree([e("company", 1), e("press", 1, org="company")])             # one story told twice
+    assert not portfolio.agree([e("company", 1), e("insiders", 1, stale=True)])
+    assert portfolio.agree([e("company", 1), e("insiders", 1), e("press", -1)]) > 0         # twice the weight wins
+    assert not portfolio.agree([e("company", 1), e("insiders", 1), e("press", -1, w=0.15)])
+    assert abs(sum(portfolio.votes([0.8, 0.2, 0, 0])) - 1) < 1e-9
+
+
+def test_a_ruined_short_account_stays_at_zero():
+    clock, slots, m, _, _ = market(days=60, stocks=0)
+    spy5, _ = bars(slots, m * 0, clock)
+    trades = [(int(clock.open[10]) + 1, 10, s, -1, 5, 10.0) for s in range(5)]
+    curve, index, done = portfolio.account(trades, clock, spy5, lambda s, k: 10.0 if k < 12 else 100.0, 5, 40)
+    assert len(curve) == len(index) == 35 and curve[-1] == 0 and curve[6] > 990
+    assert portfolio.excess_low(curve, index)[2] == 1.0
