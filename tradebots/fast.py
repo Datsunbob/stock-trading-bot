@@ -205,9 +205,23 @@ def run_intraday(day, o, h, l, c, v, atr, el, xl, es, xs, k_stop, k_target, max_
     return out
 
 
+def scramble(b: dict, day, slot, block, rng) -> dict:
+    """Each candle's gap and body, drawn from another day at the same time of day and in the same test period. Drift, costs
+    and the daily rhythm survive. Anything a rule could learn from earlier candles does not."""
+    pc = np.concatenate([[b["o"][0]], b["c"][:-1]])
+    at = np.arange(len(pc))
+    for key in np.unique(slot * 2 + block):
+        i = np.flatnonzero(slot * 2 + block == key)
+        at[i] = rng.permutation(i)
+    gap, body = (b["o"] / pc)[at], {k: (b[k] / b["o"])[at] for k in "hlc"}
+    close = b["o"][0] * np.cumprod(gap * body["c"])
+    o = np.concatenate([[b["o"][0]], close[:-1]]) * gap
+    return {"t": b["t"], "o": o, "v": b["v"][at]} | {k: body[k] * o for k in "hlc"}
+
+
 def test_symbol(job) -> list:
-    """All rules, books and candle sizes from one source file."""
-    symbol, path, sizes = job
+    """All rules, books and candle sizes from one source file. A fourth item in the job is a seed for scrambled prices."""
+    symbol, path, sizes, seed = (*job, None)[:4]
     with np.load(path.with_name(path.name.replace(symbol + ".", "SPY.", 1))) as z:
         st, sc, so = (z[k].astype(np.float64) for k in "tco")
     sday, _ = session_seconds(st)
@@ -220,7 +234,7 @@ def test_symbol(job) -> list:
         b = candles(raw, size)
         if len(b["c"]) < 300:
             continue
-        day, _ = session_seconds(b["t"])
+        day, second = session_seconds(b["t"])
         days = np.unique(day)
         if size < 60:
             cut = days[int(len(days) * 0.75)]
@@ -233,6 +247,8 @@ def test_symbol(job) -> list:
         index = [spy_close[max(m, a)] / spy_close[a] - 1, spy_close[e] / spy_close[max(m, a)] - 1]
         path_ = spy_close[a:e + 1]
         index.append(float((1 - path_ / np.maximum.accumulate(path_)).max()))
+        if seed is not None:
+            b = scramble(b, day, second.astype(int) // size, (day >= cut).astype(int), np.random.default_rng([seed, size, SYMBOLS.index(symbol)]))
         bars, tm = Bars(*(b[k] for k in "ohlcv")), terms(symbol)
         atr = bars.atr()
         for s in RULES:
@@ -252,10 +268,44 @@ def test_all(folder, workers=None) -> pd.DataFrame:
     jobs = [(s, folder / f"{s}.{kind}.npz", sizes) for kind, sizes in (("trades", SECONDS), (MINUTE_FILE, [60 * m for m in MINUTES])) for s in SYMBOLS if (folder / f"{s}.{kind}.npz").exists()]
     with ProcessPoolExecutor(workers or 4, get_context("spawn")) as pool:
         rows = [r for part in pool.map(test_symbol, jobs) for r in part]
+    return judge(rows)
+
+
+def judge(rows) -> pd.DataFrame:
     df = pd.DataFrame(rows, columns=COLUMNS)
     df["profitable"] = (df.prior_ret > 0) & (df.recent_ret > 0) & (df.prior_trades >= 10) & (df.recent_trades >= 5)
     df["beats_spy"] = df.profitable & (df.prior_ret > df.spy_prior) & (df.recent_ret > df.spy_recent)
     return df
+
+
+def luck(folder, seeds=20, workers=4) -> list:
+    """The slower candles on real prices and on scrambled ones, per size and book. A real edge shows as more winners, and a
+    higher repeat rate, than nearly every scrambled run."""
+    sizes = [60 * m for m in MINUTES if m >= 45]
+    jobs = [(s, folder / f"{s}.{MINUTE_FILE}.npz", sizes, seed) for seed in (None, *range(seeds)) for s in SYMBOLS if (folder / f"{s}.{MINUTE_FILE}.npz").exists()]
+    with ProcessPoolExecutor(workers, get_context("spawn")) as pool:
+        runs = {}
+        for job, rows in zip(jobs, pool.map(test_symbol, jobs)):
+            runs.setdefault(job[3], []).extend(rows)
+
+    def score(df):
+        df = pd.concat([df, df.assign(size=0)])  # size 0 is every size together
+        out = {}
+        for key, g in df.groupby(["size", "book"]):
+            before, best = g[(g.prior_ret > 0) & (g.prior_trades >= 10)], g[g.prior_trades >= 10].nlargest(max(20, len(g) // 20), "prior_ret")
+            out[key] = {"profitable": int(g.profitable.sum()), "beats_spy": int(g.beats_spy.sum()), "repeat_rate": float(before.profitable.mean()) if len(before) else np.nan,
+                        "best_later": float(best.recent_ret.mean() - g.recent_ret.mean())}
+        return out
+    scores = {k: score(judge(r)) for k, r in runs.items()}
+    real, chance, out = scores.pop(None), list(scores.values()), []
+    for key, x in real.items():
+        row = {"candle": label(key[0]) if key[0] else "All", "book": key[1]}
+        for m, v in x.items():
+            c = np.array([s[key][m] for s in chance if key in s], float)
+            c = c[np.isfinite(c)]
+            row[m] = {"real": v, "scrambled": float(c.mean()), "low": float(c.min()), "high": float(c.max()), "runs_as_good": int((c >= v).sum()), "runs": len(c)} if len(c) else {"real": v}
+        out.append(row)
+    return out
 
 
 def summarize(df) -> list:

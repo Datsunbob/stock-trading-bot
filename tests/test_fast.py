@@ -107,3 +107,14 @@ def test_live_stream_matches_backtest(tmp_path, monkeypatch):
         assert -0.0015 - 0.0006 * n < bot.equity(new[-1]) / 1000 - (1 + r[1, 0]) < 0.0015, (bot.rule.name, bot.book, n, bot.equity(new[-1]), r[1, 0])
         traded += n
     assert traded > 300
+
+
+def test_scramble_keeps_drift_and_daily_rhythm():
+    g = np.random.default_rng(1)
+    days, slots = np.repeat(np.arange(200), 8), np.tile(np.arange(8), 200)
+    c = 100 * np.exp(np.cumsum(g.normal(0, .01 * (1 + slots))))
+    o = np.r_[100, c[:-1]] * 1.0001
+    b = {"t": np.arange(1600.0), "o": o, "h": np.maximum(o, c) * 1.001, "l": np.minimum(o, c) * .999, "c": c, "v": slots + 1.0}
+    x = fast.scramble(b, days, slots, (days >= 150).astype(int), np.random.default_rng(2))
+    assert x["c"][-1] == pytest.approx(c[-1]) and x["c"][1199] == pytest.approx(c[1199]) and not np.allclose(x["c"], c)
+    assert (x["v"] == b["v"]).all() and (x["h"] >= np.maximum(x["o"], x["c"])).all() and (x["l"] <= np.minimum(x["o"], x["c"])).all()

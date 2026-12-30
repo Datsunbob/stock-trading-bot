@@ -52,6 +52,7 @@ def universe(d, t, size=500) -> np.ndarray:
     x = d["dollars"][t - 59:t + 1]
     ok = np.isfinite(x).all(0) & (d["raw"][t] >= 5)
     ok[:5] = False  # the funds
+    ok[d.get("skip", [])] = False
     j = np.flatnonzero(ok)
     med = np.median(x[:, j], 0)
     return np.sort(j[np.argsort(-med, kind="stable")[:size]])
