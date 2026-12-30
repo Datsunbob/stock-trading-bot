@@ -58,12 +58,18 @@ def world():
 
 def test_finds_planted_signal_not_noise(world):
     x, spy5, closes = world
-    out = portfolio.evaluate(x, spy5, closes, lambda c: c, lambda i: i, top=2)
+    out = portfolio.evaluate(x, spy5, closes, lambda c: c, lambda i: i, least=2)
     a, b = out["signals"]
     assert a["sign"] == 1 and a["mode"] == "fixed" and a["select"]["net"] > 0.01 and a["select"]["money"] > a["select"]["spy"] and a["qualifies"]
     # the planted rises lift random days too, so the noise signal is judged against random times
     assert not b["beats_random"] and not b["qualifies"]
     assert a["weight"] > 0.8 and 60 < a["speed"]["half_minutes"] < 330 and a["speed"]["early_share"] < 0.2
+
+
+def test_every_worthy_signal_is_chosen_and_near_misses_only_fill_up(world):
+    x, spy5, closes = world
+    pick = lambda least: portfolio.evaluate(x, spy5, closes, lambda c: c, lambda i: i, least=least)["chosen"]
+    assert pick(0) == ["planted"] and pick(2) == ["planted", "noise"]
 
 
 def test_entry_is_never_before_the_news_or_in_the_first_five_minutes(world):

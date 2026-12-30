@@ -120,7 +120,7 @@ def bounds(clock, split):
     return max(int(np.searchsorted(clock.day, a)), 2), int(np.searchsorted(clock.day, z))
 
 
-def evaluate(x, spy5, closes, family, origin, top=10) -> dict:
+def evaluate(x, spy5, closes, family, origin, least=10) -> dict:
     """The whole study: learn on train, choose and weigh on select, then open the exam once."""
     clock, first = x["clock"], once_a_day(x)
     real = {c: first[(x["fake"][first] == 0) & (x["sig"][first] == c)] for c in range(len(x["names"]))}
@@ -157,15 +157,15 @@ def evaluate(x, spy5, closes, family, origin, top=10) -> dict:
         if not r["beats_random"]:
             r["raw_weight"] = 0.0
     keys = {r["code"]: set(zip(x["sym"][j], x["day_no"][j])) for r in fit for j in [within(x, real[r["code"]], "select", r["hold"])]}
-    chosen = []
-    for r in sorted(fit, key=lambda r: (not r["qualifies"], -r["select"]["edge_low"])):  # ten were asked for, so near misses fill the list, marked as such
+    chosen = []  # BOBBY: no cap. Every signal that qualifies is in; near misses only fill the list up to ten, marked as such
+    for r in sorted(fit, key=lambda r: (not r["qualifies"], -r["select"]["edge_low"])):
+        if not r["qualifies"] and len(chosen) >= least:
+            break
         a = keys[r["code"]]
         if all(len(a & keys[o["code"]]) <= 0.5 * min(len(a), len(keys[o["code"]])) for o in chosen):
             chosen.append(r)
         else:
             r["why_not"] = "mostly the same events as a better signal"
-        if len(chosen) == top:
-            break
     total = sum(r["raw_weight"] for r in chosen)
     for n, r in enumerate(chosen, 1):
         r["rank"], r["weight"] = n, r["raw_weight"] / total if total else 0.0
