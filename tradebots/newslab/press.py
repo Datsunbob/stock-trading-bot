@@ -220,6 +220,7 @@ def events(root):
         names = pickle.load(f)["names"]
     index = company_index(names)
     out, seen, count, told = [], {}, defaultdict(int), {}
+    tried, sample = 7, []
     for path in sorted((root / "press2").glob("*.json.gz")):
         with gzip.open(path, "rt") as f:
             rows = json.load(f)["rows"]
@@ -242,6 +243,11 @@ def events(root):
             if k != "other":
                 out.append([at, s, f"{'wire' if source in WIRES else 'press'}: {k}", f"{s}|{day}|{topic(k)}"])
             count[source] += 1
+            tried = tried * 1103515245 + 12345 & 0x7FFFFFFF
+            if tried % 6000 == 0:
+                sample.append([s, k, source, title])
+    for x in sample[:150]:
+        print("SAMPLE " + json.dumps([*x, names[x[0]][:40]]), flush=True)
     race = defaultdict(list)
     for x in told.values():
         if len(x) > 1:
