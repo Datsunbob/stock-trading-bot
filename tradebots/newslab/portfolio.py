@@ -88,15 +88,33 @@ def signal_trades(x, i, rule, name=""):
     return [(int(x["entry"][i[o]]), int(x["k"][i[o]]), int(x["sym"][i[o]]), int(d[o]), rule["hold"], float(pe[o])) for o in order]
 
 
+def agree(near: list, bar: float) -> float:
+    """The decision matrix for one stock. Every fresh signal still running votes with its weight. No trade if any two
+    disagree, or fewer than two independent families speak, or their weights together stay under the bar."""
+    ok = [e for e in near if e["side"] and not e["stale"]]
+    if len({e["side"] for e in ok}) != 1:
+        return 0.0
+    best = {}
+    for e in sorted((e for e in ok if e["w"] > 0), key=lambda e: -e["w"]):
+        if e["family"] not in best and e["origin"] not in {b["origin"] for b in best.values()}:
+            best[e["family"]] = e
+    score = sum(e["w"] * e["side"] for e in best.values())
+    return score if len(best) >= 2 and abs(score) >= bar else 0.0
+
+
+def bar_for(weights) -> float:
+    """Two average voices' worth: 0.20 when ten signals share the weight, and the same bar however many there are."""
+    used = [w for w in weights if w > 0]
+    return 2 * sum(used) / len(used) - 1e-9 if used else np.inf
+
+
 def matrix_trades(x, chosen: dict, family, origin):
     """Trades only when independent families agree. chosen: {signal number: rule with weight}; family(signal) names who
     is speaking; origin(event) names the piece of information, so a filing and the articles about it count once."""
     mine = np.flatnonzero((x["fake"] == 0) & np.isin(x["sig"], list(chosen)))
     mine = mine[np.lexsort((x["t"][mine], x["sym"][mine]))]
     out, near = [], []
-    # two average voices' worth: 0.20 when ten signals share the weight, and the same bar however many there are
-    used = [r["weight"] for r in chosen.values() if r["weight"] > 0]
-    bar = 2 * sum(used) / len(used) - 1e-9 if used else np.inf
+    bar = bar_for([r["weight"] for r in chosen.values()])
     for i in mine:
         r = chosen[int(x["sig"][i])]
         side = r["sign"] * (np.sign(x["react"][i]) if r["mode"] == "follow" else 1)
@@ -105,15 +123,8 @@ def matrix_trades(x, chosen: dict, family, origin):
         now = float(x["t"][i])
         near = [e for e in near if e["sym"] == x["sym"][i] and now - e["t"] <= AGREE_HOURS * 3600 and x["k"][i] <= e["until"]]
         near.append({"sym": x["sym"][i], "t": now, "until": x["k"][i] + r["hold"], "side": side, "w": r["weight"], "family": family(int(x["sig"][i])), "origin": origin(i), "stale": bool(x["stale"][i])})
-        ok = [e for e in near if e["side"] and not e["stale"]]
-        if near[-1]["stale"] or len({e["side"] for e in ok}) != 1:
-            continue
-        best = {}
-        for e in sorted((e for e in ok if e["w"] > 0), key=lambda e: -e["w"]):
-            if e["family"] not in best and e["origin"] not in {b["origin"] for b in best.values()}:
-                best[e["family"]] = e
-        score = sum(e["w"] * e["side"] for e in best.values())
-        if len(best) >= 2 and abs(score) >= bar:
+        score = 0 if near[-1]["stale"] else agree(near, bar)
+        if score:
             out.append((int(x["entry"][i]), int(x["k"][i]), int(x["sym"][i]), int(np.sign(score)), MATRIX_HOLD, float(x["price"][i])))
     return sorted(out)
 

@@ -244,7 +244,8 @@ def events(root):
     index = company_index(names)
     files = sorted((root / "press2").glob("*.json.gz"))
     drop = everyday(files[::12], index)
-    print(f"Press: {len(drop & set(index)):,} company names are also everyday words and are left out: {sorted(drop & set(index))[:80]}", flush=True)
+    print(f"Press: {len(drop & set(index)):,} company names are also everyday words and are left out", flush=True)
+    print("EVERYDAY " + json.dumps(sorted(drop & set(index))), flush=True)
     index = {k: v for k, v in index.items() if k not in drop}
     out, seen, count, told = [], {}, defaultdict(int), {}
     tried, sample = 7, []
