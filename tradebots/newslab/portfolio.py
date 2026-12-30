@@ -5,7 +5,7 @@ from .study import BORROW, COST, HOLDS, SPLITS, benjamini_yekutieli, clustered, 
 
 SLOTS, SHARE = 5, 0.2          # up to five positions of a fifth of the account
 SPY_COST = 0.0001              # moving between SPY and a stock
-AGREE_HOURS, THRESHOLD, MATRIX_HOLD = 72, 0.20, 1
+AGREE_HOURS, MATRIX_HOLD = 72, 1
 SHRINK = 200
 
 
@@ -94,6 +94,9 @@ def matrix_trades(x, chosen: dict, family, origin):
     mine = np.flatnonzero((x["fake"] == 0) & np.isin(x["sig"], list(chosen)))
     mine = mine[np.lexsort((x["t"][mine], x["sym"][mine]))]
     out, near = [], []
+    # two average voices' worth: 0.20 when ten signals share the weight, and the same bar however many there are
+    used = [r["weight"] for r in chosen.values() if r["weight"] > 0]
+    bar = 2 * sum(used) / len(used) - 1e-9 if used else np.inf
     for i in mine:
         r = chosen[int(x["sig"][i])]
         side = r["sign"] * (np.sign(x["react"][i]) if r["mode"] == "follow" else 1)
@@ -110,7 +113,7 @@ def matrix_trades(x, chosen: dict, family, origin):
             if e["family"] not in best and e["origin"] not in {b["origin"] for b in best.values()}:
                 best[e["family"]] = e
         score = sum(e["w"] * e["side"] for e in best.values())
-        if len(best) >= 2 and abs(score) >= THRESHOLD:
+        if len(best) >= 2 and abs(score) >= bar:
             out.append((int(x["entry"][i]), int(x["k"][i]), int(x["sym"][i]), int(np.sign(score)), MATRIX_HOLD, float(x["price"][i])))
     return sorted(out)
 
