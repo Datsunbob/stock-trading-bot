@@ -17,9 +17,29 @@ def _slot(i):
     return "9:45 to 10:30" if i < 12 else "10:30 to 12:00" if i < 30 else "12:00 to 2:30"
 
 
-def dissect(days: list) -> dict:
+def dissect(days: list, seeds=5) -> dict:
+    """The real trades, beside the same exits, stops and stocks with random entry times."""
+    setups = {d["day"]: d["setups"] for d in days}
+    out, chance = _split(days, setups), defaultdict(list)
+    for seed in range(seeds):
+        for r in _split(days, cat.random_entries(days, setups, seed), after=False)["trades"]:
+            chance[r["by"], r["value"], r["side"]].append((r["n"], r["mean"]))
+    size = {s: sum(r["n"] for r in out["trades"] if r["by"] == "all" and r["side"] == s) for s in ("net", "gross")}
+    luck = {s: sum(n for n, _ in chance["all", "all", s]) for s in size}
+    for r in out["trades"]:
+        x = chance.get((r["by"], r["value"], r["side"]), [])
+        total = sum(n for n, _ in x)
+        # an exit only says something together with how often it happens, hence each one's share of the average trade
+        r |= {"adds": round(r["n"] * r["mean"] / size[r["side"]], 4), "random_adds": round(sum(n * m for n, m in x) / luck[r["side"]], 4) if luck[r["side"]] else None}
+        if r["by"] == "time":  # random entries come later in the day than the signal, so this split would not be fair
+            continue
+        r |= {"random_n": round(total / seeds), "random_mean": round(sum(n * m for n, m in x) / total, 4) if total else None, "random_low": min((m for _, m in x), default=None), "random_high": max((m for _, m in x), default=None)}
+    return out
+
+
+def _split(days: list, setups: dict, after=True) -> dict:
     """R is the result in units of the amount risked. `gross` leaves out costs. Accounts are topped up daily, so all years count."""
-    setups, group = {d["day"]: d["setups"] for d in days}, defaultdict(list)
+    group, moves = defaultdict(list), after
     busy, total = 0.0, 0.0
     lengths = {d["day"]: d["n"] for d in days}
     for p in PLANS:
@@ -33,7 +53,7 @@ def dissect(days: list) -> dict:
             busy += (closed[1] - opened[1] if opened[0] == closed[0] else lengths[opened[0]] - opened[1]) * qty * entry / cat.CASH
         total += sum(lengths.values())
     after = defaultdict(list)
-    for d in days:
+    for d in days if moves else []:
         seen = set()
         for x in d["setups"]:
             b, i = d["bars"][x.symbol], x.bar + 1

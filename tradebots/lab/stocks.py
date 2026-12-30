@@ -72,13 +72,13 @@ def spikes(c) -> np.ndarray:
         return ((x > 1.8 * np.maximum(a, b)) | (x < np.minimum(a, b) / 1.8))
 
 
-async def download(folder, start="2016-01-01") -> dict:
+async def download(folder, start="2016-01-01", end=None, path=None) -> dict:
     """Matrices with one row a session and one column a security: o, c (dividends reinvested), dollars traded, raw close."""
-    path = folder / f"stocks_v{VERSION}.npz"
+    path = path or folder / f"stocks_v{VERSION}.npz"
     if path.exists():
         with np.load(path, allow_pickle=False) as z:
             return {k: z[k] for k in z.files}
-    end = datetime.now(NY).strftime("%Y-%m-%dT00:00:00Z")
+    end = end or datetime.now(NY).strftime("%Y-%m-%dT00:00:00Z")
     async with data.new_client(90) as client:
         names, active = {}, set()
         for status in ("active", "inactive"):

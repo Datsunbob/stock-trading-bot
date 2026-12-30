@@ -21,6 +21,7 @@ from . import catalyst, config, data, fast, market, stops
 from .audit import audit
 from .catalyst_desk import CatalystDesk
 from .index_bots import IndexDesk
+from .stock_desk import StockDesk
 from .data import NY
 from .engine import LEVERAGED_BOOK, LONG_BOOK
 from .repair import from_real_start, repair
@@ -40,6 +41,7 @@ class Service:
         self.store = Store(config.DATA_DIR / "bots.db")
         self.desk = Desk(self.store)
         self.index = IndexDesk(self.store)
+        self.stocks = StockDesk(self.store, config.DATA_DIR / "stocks")
         self.catalyst = CatalystDesk(self.store, config.DATA_DIR / "catalyst")
         self.fast = fast.FastDesk(self.store, config.DATA_DIR / "fast")
         self.daily, self.results, self.universe = {}, None, None
@@ -293,7 +295,7 @@ async def lifespan(_):
     stops.mark(service)
     tasks = [asyncio.create_task(service.research_loop()), asyncio.create_task(service.live_loop()), asyncio.create_task(service.fast.clock())]
     if config.ALPACA_KEY:
-        tasks += [asyncio.create_task(service.fast.stream()), asyncio.create_task(service.catalyst.loop()), asyncio.create_task(service.index.loop()), asyncio.create_task(service.catalyst.news_loop()), asyncio.create_task(history(service))]
+        tasks += [asyncio.create_task(service.fast.stream()), asyncio.create_task(service.catalyst.loop()), asyncio.create_task(service.index.loop()), asyncio.create_task(service.stocks.loop()), asyncio.create_task(service.catalyst.news_loop()), asyncio.create_task(history(service))]
     yield
     for t in tasks:
         t.cancel()
@@ -500,25 +502,88 @@ def catalyst_bots(sort: str = "live_pnl", group: str = "", offset: int = 0, limi
             "days": service.store.rows("select * from cat_days order by day desc limit 30"), "status": d.status, "job": d.job, "weak": d.weak, "summary": service.store.get("cat_summary"), "tested": (service.store.get("cat_tested") or [0, 0])[1]})
 
 
+_working = {}
+
+
+def _overnight(key, tag, work):
+    """A long calculation, done once per data version in the background and kept. Never while the market is open."""
+    done = service.store.get(key)
+    if done and done["tag"] == tag:
+        return done
+    task = _working.get(key)
+    if task and not task.done():
+        return {"status": "Working"}
+    if task and task.exception():
+        _working.pop(key)
+        raise HTTPException(500, f"{type(task.exception()).__name__}: {str(task.exception())[:200]}")
+    if service._in_session(datetime.now(NY)):
+        raise HTTPException(409, "The market is open")
+
+    async def run():
+        service.store.set(key, {"tag": tag, "result": await asyncio.to_thread(work)})
+    _working[key] = asyncio.create_task(run())
+    return {"status": "Started"}
+
+
 @app.get("/api/catalyst/anatomy")
-def catalyst_anatomy():
-    """Where the catalyst trades make and lose money. Worked out once a night at most, and never while the market is open."""
+async def catalyst_anatomy():
+    """Where the catalyst trades make and lose money, beside random entry times."""
     from .anatomy import dissect
     from .catalyst_desk import _load
-    done, tested = service.store.get("cat_anatomy"), service.store.get("cat_tested")
-    if done and done["tested"] == tested:
+
+    def work():
+        now, files = datetime.now(NY), []
+        y, m = now.year, now.month
+        for _ in range(84):
+            path = service.catalyst._days_file(y, m)
+            files += [path] if path.exists() else []
+            y, m = (y, m - 1) if m > 1 else (y - 1, 12)
+        return dissect(_load(files))
+    return _plain(_overnight("cat_anatomy", service.store.get("cat_tested"), work))
+
+
+@app.get("/api/fast/luck")
+async def fast_luck():
+    """The 45-minute to 4-hour bots' test on real and on scrambled prices."""
+    return _plain(_overnight("fast_luck", "2026-12-30", lambda: fast.luck(service.fast.folder)))
+
+
+@app.get("/api/stocks")
+def stock_bots():
+    """The stock portfolios, the one on trial, and the random portfolios it is measured against."""
+    return _plain(service.stocks.page())
+
+
+@app.get("/api/stocks/preview")
+async def stock_preview():
+    """What every portfolio would hold if it decided at the last close. Changes nothing. It downloads for some minutes."""
+    async def run():
+        from .stock_desk import VARIANTS, cut, prepare, weights
+        now = datetime.now(NY)
+        last = service._last_done(now)
+        d = prepare(cut(await service.stocks.history(last), market.as_int(last)))
+        out = {i: await asyncio.to_thread(lambda v=v: weights(d, v)[0]) for i, v in VARIANTS.items()}
+        service.store.set("stocks_preview", {"tag": market.as_int(last), "result": out, "stocks": len(d["ids"])})
+    done, task = service.store.get("stocks_preview"), _working.get("preview")
+    if done and done["tag"] == market.as_int(service._last_done(datetime.now(NY))):
         return done
-    now = datetime.now(NY)
-    if service._in_session(now):
-        raise HTTPException(409, "The market is open")
-    y, m, files = now.year, now.month, []
-    for _ in range(84):
-        path = service.catalyst._days_file(y, m)
-        files += [path] if path.exists() else []
-        y, m = (y, m - 1) if m > 1 else (y - 1, 12)
-    out = dissect(_load(files)) | {"tested": tested}
-    service.store.set("cat_anatomy", out)
-    return out
+    if task and task.done() and task.exception():
+        _working.pop("preview")
+        raise HTTPException(500, str(task.exception())[:200])
+    if not task or task.done():
+        if service._in_session(datetime.now(NY)):
+            raise HTTPException(409, "The market is open")
+        _working["preview"] = asyncio.create_task(run())
+    return {"status": "Working"}
+
+
+@app.post("/api/index/start/{rule}")
+def index_start(rule: str):
+    try:
+        service.index.start(rule)
+    except KeyError:
+        raise HTTPException(404)
+    return {"ok": True}
 
 
 @app.get("/api/requests")

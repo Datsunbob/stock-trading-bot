@@ -2,7 +2,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from tradebots.lab import round1 as r1, run
+from tradebots.lab import audit, round1 as r1, round2 as r2, run
 from tradebots.lab.portfolio import prepare, rebalance, slots
 from tradebots.lab.stocks import NOT_COMMON, pieces, spikes
 
@@ -32,9 +32,9 @@ def test_every_variant_runs_and_the_future_changes_nothing(world):
     d, times = world
     a, first = run.load(d, times); cut = 1900
     later = {k: (np.where((np.arange(len(x)) > cut)[:, None], x * np.linspace(.5, 2, x.shape[1]), x) if k in ("c", "o", "dollars", "raw", "v") else x) for k, x in d.items()}
-    real = {v.id: run.curve(v, a, first)[0] for v in r1.VARIANTS}
+    real = {v.id: run.curve(v, a, first)[0] for v in (*r1.VARIANTS, *r2.VARIANTS)}
     b, _ = run.load(later, times)
-    for v in r1.VARIANTS:
+    for v in (*r1.VARIANTS, *r2.VARIANTS):
         e = run.curve(v, b, first)[0]
         assert np.isfinite(real[v.id]).all() and np.allclose(e[:cut + 1], real[v.id][:cut + 1]), v.id
 
@@ -95,3 +95,36 @@ def test_a_whole_round(world, tmp_path):
     out = run.run(*world, tmp_path, seeds=16, workers=2)
     assert len(out["rows"]) == 45 and sum("sealed" in r for r in out["rows"]) == 1
     run.show(out, "choose"); run.show(out, "sealed", {out["champion"]})
+    two = run.run(*world, tmp_path, seeds=8, workers=2, rnd=r2)
+    assert two["luck"]["tried"] == 45 + len(r2.VARIANTS) and sum("sealed" in r for r in two["rows"]) <= 1
+    run.look_inside("M126-10-always", r1); run.look_inside("V-M126-10-spy", r2)
+
+
+def test_round_two_keeps_its_promises(world):
+    d, first = run.load(*world)
+    assert len({v.id for v in r2.VARIANTS}) == len(r2.VARIANTS) == 28
+    for v in r2.VARIANTS:
+        when, idx, w = run.held(v, d, first)
+        assert np.allclose(w.sum(1), 1) and (w >= 0).all() and (np.diff(when) > 0).all(), v.id
+        if v.target and v.spare == r1.BIL:
+            for t, i, x in zip(when, idx, w):
+                r = r2.moves(d, t, i[i >= 0]) @ x[i >= 0]
+                assert np.std(r, ddof=1) * 252 ** .5 <= v.target + 1e-9
+        if v.calm:
+            assert all(len(g) <= 60 for _, g, _, _ in r2.ranked(v, d, first))
+
+
+def test_crash_state_matches_the_fund_bot(world):
+    from tradebots import index_bots as ib
+    d = prepare(world[0]); q = d["pc"][:, r1.QQQ] ** 3
+    d["pc"][:, r1.QQQ] = q
+    want, on = [], ib.in_trend(q, 200)
+    for t in range(len(q)):
+        want.append(on[t] is False and np.std(np.diff(q[t - 20:t + 1]) / q[t - 20:t], ddof=1) * 252 ** .5 > .25)
+    assert r2.crashing(d, 0).tolist() == want and 0 < sum(want) < len(want)
+
+
+def test_audit_finds_no_skill_in_the_index_itself(world):
+    d = prepare(world[0]); eq = d["pc"][:, 0] / d["pc"][0, 0]
+    x = audit.explain(d, np.array([299]), np.array([[0, 7]]), np.array([[.5, .5]]), eq, 400, 1500)
+    assert abs(x["alpha"]) < 1e-6 and x["beta"] == pytest.approx(1) and x["stocks"] == 1

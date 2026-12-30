@@ -13,7 +13,7 @@ from . import config, data, market
 from .config import NY
 
 log = logging.getLogger("index")
-VERSION = 1
+VERSION = 2
 CASH = "BIL"
 SECTORS = ("XLK", "XLF", "XLE", "XLV", "XLI", "XLP", "XLY", "XLU", "XLB")
 WORLD = ("SPY", "EFA", "EEM", "IEF", "TLT", "GLD", "DBC")
@@ -30,7 +30,7 @@ class Rule:
     name: str
     kind: str
     args: tuple
-    group: str = "main"  # main, leveraged or control
+    group: str = "main"  # main, leveraged, control, or later: added after its history had been seen
 
 
 def _rules():
@@ -50,6 +50,8 @@ def _rules():
             Rule("mix-growth", "60% QQQ, 20% Treasuries, 20% gold", "mix", (("QQQ", .6), ("IEF", .2), ("GLD", .2))), Rule("mix-inverse-vol", "SPY, Treasuries and gold weighted by calmness", "inverse", ("SPY", "IEF", "GLD"))]
     out += [Rule("lev-trend-SSO", "2x S&P fund while SPY is above its 200-day average", "trend", ("SPY", "SSO", 200, ((CASH, 1.0),)), "leveraged"), Rule("lev-trend-QLD", "2x Nasdaq fund while QQQ is above its 200-day average", "trend", ("QQQ", "QLD", 200, ((CASH, 1.0),)), "leveraged"),
             Rule("lev-vol-SPY", "SPY sized to 15% volatility, up to 1.5x", "vol", ("SPY", "SSO", 60, .15, 1.5), "leveraged"), Rule("lev-vol-QQQ", "QQQ sized to 15% volatility, up to 1.5x", "vol", ("QQQ", "QLD", 60, .15, 1.5), "leveraged")]
+    out += [Rule("later-crash-exit", "Nasdaq with crash exit: QQQ, or T-bills when the trend is down and prices swing wildly", "crash", ("QQQ", 200, 20, .25), "later"),
+            Rule("later-ladder", "First of QQQ, SPY, Treasuries that is in an uptrend, otherwise T-bills", "ladder", (("QQQ", "SPY", "IEF"), 200), "later")]
     out += [Rule("hold-SPY", "Hold the S&P 500", "mix", (("SPY", 1.0),), "control"), Rule("hold-QQQ", "Hold the Nasdaq 100", "mix", (("QQQ", 1.0),), "control"), Rule("hold-BIL", "Hold T-bills", "mix", ((CASH, 1.0),), "control")]
     return out
 
@@ -63,6 +65,18 @@ def period_ends(dates: np.ndarray, following: int) -> dict:
     d = [datetime.strptime(str(int(x)), "%Y%m%d") for x in (*dates, following)]
     keys = {"week": [x.isocalendar()[:2] for x in d], "month": [(x.year, x.month) for x in d], "quarter": [(x.year, (x.month - 1) // 3) for x in d]}
     return {k: np.array([a != b for a, b in zip(v, v[1:])]) for k, v in keys.items()}
+
+
+def in_trend(c, days) -> list:
+    """On above 101% of the average, off below 99%, otherwise as before. The first state is on if the close is above it.
+    None until there is enough history."""
+    total, out, on = np.concatenate([[0.0], np.cumsum(c)]), [], None
+    for t in range(len(c)):
+        if t >= days - 1:
+            avg = (total[t + 1] - total[t + 1 - days]) / days
+            on = bool(c[t] > avg) if on is None else True if c[t] > 1.01 * avg else False if c[t] < 0.99 * avg else on
+        out.append(on)
+    return out
 
 
 def targets(rule: Rule, px: dict, ends: dict, first: int) -> list:
@@ -79,6 +93,22 @@ def targets(rule: Rule, px: dict, ends: dict, first: int) -> list:
                 on = True if c[t] > 1.01 * avg else False if c[t] < 0.99 * avg else on
             out.append((({hold: 1.0} if on else dict(safe)) if on != was or t == first else None))
             was = on
+    elif k in ("crash", "ladder"):
+        if k == "crash":
+            x, days, short, limit = rule.args
+            c, state = px[x]["c"], in_trend(px[x]["c"], days)
+            r = np.concatenate([[0.0], c[1:] / c[:-1] - 1])
+        else:
+            states = {f: in_trend(px[f]["c"], rule.args[1]) for f in rule.args[0]}
+        was = None
+        for t in range(n):
+            pick = was
+            if k == "ladder":
+                pick = next((f for f in rule.args[0] if states[f][t]), CASH)
+            elif t > short and (ends["week"][t] or t == first):
+                pick = CASH if state[t] is False and np.std(r[t - short + 1:t + 1], ddof=1) * np.sqrt(252) > limit else x
+            out.append({pick: 1.0} if pick is not None and (pick != was or t == first) else None)
+            was = pick
     elif k == "momentum":
         funds, new, old = rule.args
         for t in range(n):
@@ -251,9 +281,11 @@ def study(raw: dict, following: int) -> dict:
 class IndexDesk:
     """Paper copies of every rule. A new one buys the rule's current holdings, then trades whenever the rule does."""
 
+    KEY = "index"
+
     def __init__(self, store):
-        self.store, self.prices, self.status = store, store.get("index_prices", {}), "Starting"
-        self.s = store.get("index_bots", {})
+        self.store, self.prices, self.status = store, store.get(f"{self.KEY}_prices", {}), "Starting"
+        self.s = store.get(f"{self.KEY}_bots", {})
         self.study = store.get("index_study")
 
     async def refresh(self, client):
@@ -272,6 +304,8 @@ class IndexDesk:
         self.study = found | {"asked": last.isoformat()}
         self.store.set("index_study", self.study)
         for r in self.study["rows"]:
+            if r["group"] == "later" and r["id"] not in self.store.get("index_started", []):
+                continue  # these wait until their past results have been checked
             b = self.s.setdefault(r["id"], {"cash": config.BOT_CASH, "shares": {}, "trades": 0, "start": None})
             if not b["shares"]:
                 b["want"] = (r["orders"][-1][1] if r["orders"] and r["orders"][-1][0] == found["last"] else r["weights"])
@@ -279,39 +313,74 @@ class IndexDesk:
                 new = [w for day, w in r["orders"] if day > b["seen"]]
                 b["want"] = new[-1] if new else b.get("want")
             b["seen"] = found["last"]
-        self.store.set("index_bots", self.s)
+        self.store.set(f"{self.KEY}_bots", self.s)
+
+    def start(self, rule):
+        """Let a rule from the later group trade. It buys at the next open."""
+        if BY_ID[rule].group != "later":
+            raise KeyError(rule)
+        self.store.set("index_started", sorted({*self.store.get("index_started", []), rule}))
+        if self.study:
+            self.study["asked"] = None  # the next pass gives it its holdings
+            self.store.set("index_study", self.study)
 
     async def _adjust(self, client, today):
         """Bring share counts up to date for splits and reinvested dividends, as the backtest's prices do. For the last day a
         bot was brought up to date, raw close over adjusted close is the effect of everything since."""
-        since = sorted({b["adjusted"] for b in self.s.values() if b["shares"] and b["adjusted"] != today.isoformat()})
-        for day in since:
-            bots = [b for b in self.s.values() if b["shares"] and b["adjusted"] == day]
-            held = sorted({f for b in bots for f in b["shares"]})
+        work, now = {}, today.isoformat()
+        for b in self.s.values():
+            for f in b["shares"]:
+                day = b.get("late", {}).get(f, b["adjusted"])
+                if day != now:
+                    work.setdefault(day, []).append((b, f))
+        for day, items in sorted(work.items()):
+            held = sorted({f for _, f in items})
             d, got = datetime.fromisoformat(day).replace(tzinfo=NY), {}
             for adj in ("raw", "all"):
-                r = await client.get(f"{data._ALPACA}/bars", params={"symbols": ",".join(held), "timeframe": "1Day", "start": d.isoformat(), "end": (d + timedelta(hours=20)).isoformat(), "adjustment": adj, "feed": "sip", "limit": 1000}, headers=data._alpaca_headers())
-                r.raise_for_status()
-                got[adj] = {f: b[0]["c"] for f, b in (r.json().get("bars") or {}).items() if b}
-            if set(held) - set(got["raw"]) or set(held) - set(got["all"]):
+                got[adj] = {}
+                for i in range(0, len(held), 200):
+                    r = await client.get(f"{data._ALPACA}/bars", params={"symbols": ",".join(held[i:i + 200]), "timeframe": "1Day", "start": d.isoformat(), "end": (d + timedelta(hours=20)).isoformat(), "adjustment": adj, "feed": "sip", "limit": 1000}, headers=data._alpaca_headers())
+                    r.raise_for_status()
+                    got[adj] |= {f: b[0]["c"] for f, b in (r.json().get("bars") or {}).items() if b}
+            known = set(got["raw"]) & set(got["all"])
+            if self.KEY == "index" and set(held) - known:
                 raise RuntimeError("closing prices are missing for the dividend check")
-            for b in bots:
-                for f in b["shares"]:
-                    k = got["raw"][f] / got["all"][f]
-                    if abs(k - 1) > 5e-5:  # smaller is rounding in the prices
-                        b["shares"][f] *= k
-                b["adjusted"] = today.isoformat()
-        if since:
-            self.store.set("index_bots", self.s)
+            for b, f in items:
+                late = b.setdefault("late", {})
+                if f not in known:
+                    late[f] = day  # tried again tomorrow, from the same day
+                    continue
+                late.pop(f, None)
+                k = got["raw"][f] / got["all"][f]
+                if abs(k - 1) > 5e-5:  # smaller is rounding in the prices
+                    b["shares"][f] *= k
+        if work:
+            for b in self.s.values():
+                if b["shares"]:
+                    b["adjusted"] = now
+            self.store.set(f"{self.KEY}_bots", self.s)
+
+    def traded(self, name, b, before, now):
+        """Called after every trade, with the shares held before it."""
+
+    def names(self) -> list:
+        return list(FUNDS)
+
+    def cost(self, f) -> float:
+        return COST[f]
+
+    def reachable(self, w, b, fresh, now):
+        """What to trade towards now, or None to wait. Funds always trade, so all of them must have a price from today."""
+        return w if set(w) | set(b["shares"]) <= fresh else None
 
     def value(self, b):
         return b["cash"] + sum(q * self.prices.get(f, b.get("paid", {}).get(f, 0)) for f, q in b["shares"].items())
 
     async def step(self, client, now):
-        q = await data.fetch_quotes(client, list(FUNDS))
+        q = await data.fetch_quotes(client, self.names())
         opened = market.hours(now.date())[0].timestamp()
         self.prices |= {f: x["price"] for f, x in q.items()}
-        self.store.set("index_prices", self.prices)
+        self.store.set(f"{self.KEY}_prices", self.prices)
         fresh = {f for f, x in q.items() if x["time"] >= opened + 60}
         if (now - market.hours(now.date())[0]).total_seconds() < 60:
             return
@@ -319,18 +388,24 @@ class IndexDesk:
         changed = False
         for i, b in self.s.items():
             w = b.get("want")
-            if not w or not set(w) | set(b["shares"]) <= fresh:  # wait until every fund involved has traded today
+            w = w and self.reachable(w, b, fresh, now)
+            if not w:
                 continue
             value = self.value(b)
             old = {f: n * self.prices[f] for f, n in b["shares"].items()}
             fee = 0.0
             for _ in range(20):
-                fee = sum(COST[f] * abs(w.get(f, 0) * (value - fee) - old.get(f, 0)) for f in set(w) | set(old))
+                fee = sum(self.cost(f) * abs(w.get(f, 0) * (value - fee) - old.get(f, 0)) for f in set(w) | set(old))
             traded = sum(abs(w.get(f, 0) * (value - fee) - old.get(f, 0)) for f in set(w) | set(old))
+            if not b["start"] and i in BY_ID and BY_ID[i].group == "later":  # measured against the index from its own first day
+                b["spy_from"] = self.value(self.s["hold-SPY"])
+            before = dict(b["shares"])
             b.update(shares={f: x * (value - fee) / self.prices[f] for f, x in w.items() if x > 0}, cash=0.0, want=None, trades=b["trades"] + (traded > 0.01), adjusted=now.date().isoformat(), start=b["start"] or now.isoformat(timespec="minutes"), paid={f: self.prices[f] for f in w})
+            b["late"] = {f: x for f, x in b.get("late", {}).items() if f in b["shares"] and f in before}
+            self.traded(i, b, before, now)
             changed = True
         if changed:
-            self.store.set("index_bots", self.s)
+            self.store.set(f"{self.KEY}_bots", self.s)
 
     async def loop(self):
         async with data.new_client(30) as client:
@@ -359,5 +434,6 @@ class IndexDesk:
             rows.append(r | {"live_pnl": round(self.value(b) - config.BOT_CASH, 2) if b and b["shares"] else 0.0, "live_trades": b["trades"] if b else 0, "holding": sorted(b["shares"]) if b else [], "next": b.get("want") if b else None})
         spy = next(r["live_pnl"] for r in rows if r["id"] == "hold-SPY")
         for r in rows:
-            r["live_over_spy"] = round(r["live_pnl"] - spy, 2)
+            since = (self.s.get(r["id"]) or {}).get("spy_from")
+            r["live_over_spy"] = round(r["live_pnl"] - (spy if since is None else config.BOT_CASH * ((config.BOT_CASH + spy) / since - 1)), 2) if r["group"] != "later" or r["holding"] else None
         return {k: self.study[k] for k in ("last", "from", "spy", "luck", "chosen", "missing")} | {"status": self.status, "rows": rows}

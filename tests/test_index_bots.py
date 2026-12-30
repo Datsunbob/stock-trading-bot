@@ -25,7 +25,7 @@ def world():
 
 def test_frozen_list():
     n = [r.group for r in ib.RULES]
-    assert (n.count("main"), n.count("leveraged"), n.count("control")) == (24, 4, 3) and len(ib.BY_ID) == 31
+    assert (n.count("main"), n.count("leveraged"), n.count("control")) == (24, 4, 3) and n.count("later") == 2 and len(ib.BY_ID) == 33
 
 
 def test_holding_matches_the_fund(world):
@@ -115,6 +115,38 @@ def test_live_desk_follows_the_rules(world, tmp_path, monkeypatch):
     before = again.s["hold-SPY"]["shares"]["SPY"]
     clock[0] += timedelta(days=1)
     asyncio.run(again.step(Client(), clock[0]))  # a 2-for-1 split overnight
-    assert again.s["hold-SPY"]["shares"]["SPY"] == pytest.approx(2 * before) and len(again.page()["rows"]) == 31
+    assert again.s["hold-SPY"]["shares"]["SPY"] == pytest.approx(2 * before) and len(again.page()["rows"]) == 33 and "later-ladder" not in again.s
     asyncio.run(again.step(Client(), clock[0]))
     assert again.s["hold-SPY"]["shares"]["SPY"] == pytest.approx(2 * before)
+
+
+def test_crash_exit_and_ladder_match_a_plain_retelling(world):
+    """Written out again, day by day, from the rule sheet rather than from the module."""
+    _, ends, first = world
+    px = prices(5)
+    for f in ("o", "h", "l", "c"):
+        px["QQQ"][f] = px["QQQ"][f] ** 2 / 100  # wild enough for the crash exit to act
+    q, n = px["QQQ"]["c"], len(px["QQQ"]["c"])
+    on, want, hold = {}, {"later-crash-exit": {}, "later-ladder": {}}, {}
+    for t in range(199, n):
+        for f in ("QQQ", "SPY", "IEF"):
+            c = px[f]["c"]
+            ma = c[t - 199:t + 1].mean()
+            if f not in on:
+                on[f] = c[t] > ma
+            elif c[t] > ma * 1.01:
+                on[f] = True
+            elif c[t] < ma * 0.99:
+                on[f] = False
+        vol = pd.Series(q[t - 20:t + 1]).pct_change().std() * 252 ** .5
+        new = {"later-ladder": next((f for f in ("QQQ", "SPY", "IEF") if on[f]), "BIL")}
+        if ends["week"][t] or t == first:
+            new["later-crash-exit"] = "BIL" if not on["QQQ"] and vol > .25 else "QQQ"
+        for k, f in new.items():
+            if t >= first:
+                want[k][t] = f if hold.get(k) != f or t == first else None
+            hold[k] = f
+    for k, w in want.items():
+        got = ib.targets(ib.BY_ID[k], px, ends, first)
+        assert all((got[t] and next(iter(got[t]))) == w.get(t) for t in range(first, n)), k
+        assert sum(x is not None for x in w.values()) > 3
