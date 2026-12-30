@@ -1,7 +1,7 @@
 """Real accounts for the news bots, the ranking, the weights and the decision matrix."""
 import numpy as np
 
-from .study import BORROW, COST, HOLDS, SPLITS, benjamini_yekutieli, clustered, last_price, learn, net, once_a_day, speed, within
+from .study import BORROW, COST, HOLDS, SPLITS, benjamini_yekutieli, clustered, last_price, learn, net, once_a_day, within
 
 SLOTS, SHARE = 5, 0.2          # up to five positions of a fifth of the account
 SPY_COST = 0.0001              # moving between SPY and a stock
@@ -158,7 +158,6 @@ def evaluate(x, spy5, closes, family, origin, least=10) -> dict:
                           "money": float(curve[-1]), "spy": float(index[-1]), "edge": mean, "edge_low": low, "p": p, "trades": len(done), "curve": [round(float(v), 2) for v in curve[::5]]}
             if split == "select":
                 row |= weight(x, j, rule) if len(j) else {"raw_weight": 0.0}
-        row["speed"] = speed(x, i, rule["mode"], rule["sign"])
         table.append(row)
     fit = [r for r in table if "select" in r and r["select"]["trades"] >= 100 and r["select"]["days"] >= 50]
     hit = benjamini_yekutieli([r["select"]["p"] for r in fit]) if fit else []

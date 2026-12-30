@@ -1,11 +1,13 @@
 """Paper bots driven by news: one for each signal that passed the test, one that trades only when independent sources agree,
-and one that buys the same stocks at random times for comparison. Idle money sits in SPY, as in the test."""
+and one that buys the same stocks at random times for comparison. Idle money sits in SPY.
+
+It trades exactly as the test did: orders go in at eight set times a day, pay the average price of the next five minutes, and
+are sold at the closing price of their last day."""
 import asyncio
 import json
 import logging
 import random
 import re
-from collections import defaultdict
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -17,16 +19,18 @@ from .catalyst_desk import FUNDS
 from .config import NY
 from .newslab import halts, press, sec
 from .newslab.portfolio import AGREE_HOURS, MATRIX_HOLD, SHARE, SLOTS, SPY_COST, agree, bar_for
-from .newslab.prices import MIN_DOLLARS, MIN_PRICE
+from .newslab.prices import liquid
 from .newslab.run import family
-from .newslab.study import BORROW, COST, betas
+from .newslab.study import BORROW, COST, GRID, prepare
 
 log = logging.getLogger("news")
 RULES = Path(__file__).parent / "news_rules.json"
 CURRENT = "https://www.sec.gov/cgi-bin/browse-edgar?action=getcurrent&owner=include&count=100&output=atom&start={}"
 AGENT = {"User-Agent": "stock-paper-bots/1.0"}
 SCHEMA = """
-create table if not exists news_events(id integer primary key, t real, sym text, signal text, origin text, title text, seen real, side integer, react real, stale integer, used text, unique(sym, signal, origin));
+create table if not exists news_events(id integer primary key, t real, sym text, signal text, origin text, title text, seen real, side integer, react real, stale integer, used text, session text, unique(sym, signal, origin));
+create table if not exists news_titles(sym text, title text, t real, primary key(sym, title));
+create table if not exists news_buys(sym text, t real);
 create table if not exists news_trades(id integer primary key, bot text, sym text, side integer, entry real, exit real, opened text, closed text, pnl real, over_spy real, why text);
 """
 
@@ -59,9 +63,10 @@ class NewsDesk:
         self.rules = json.loads(RULES.read_text()) if RULES.exists() else None
         with store.write() as db:
             db.executescript(SCHEMA)
-        self.s = store.get("news_bots", {})
+        self.state = store.get("news_state", {"bots": {}, "adjusted": None, "closed": None, "slot": "", "random": []})
+        self.s = self.state["bots"]
         self.prices, self.stats, self.stats_day, self.names, self.index, self.ciks = {}, {}, None, {}, {}, {}
-        self.seen_sec, self.lists_to, self.titles, self.ready = store.get("news_sec_seen", []), store.get("news_lists_to", 0), {}, False
+        self.seen_sec, self.lists_to, self.lists, self.sql = store.get("news_sec_seen", []), store.get("news_lists_to", 0), set(), []
         if self.rules:
             self.by = {r["signal"]: r for r in self.rules["signals"]}
             self.bar = bar_for([r["weight"] for r in self.by.values()])
@@ -77,35 +82,32 @@ class NewsDesk:
             r = await client.get("https://paper-api.alpaca.markets/v2/assets", params={"status": status, "asset_class": "us_equity"}, headers=data._alpaca_headers())
             r.raise_for_status()
             assets = {a["symbol"]: a.get("name") or "" for a in r.json() if a["exchange"] not in ("OTC", "") and not FUNDS.search(a.get("name") or "") and a["symbol"].replace(".", "").isalpha()}
-        begin, out = datetime.combine(today - timedelta(days=400), datetime.min.time(), timezone.utc), {}
-        bars = {}
-        symbols = [*sorted(assets), "SPY"]
-        short = await data._alpaca_daily(client, symbols, begin + timedelta(days=360), lambda n: None)
-        good = [s for s, b in short.items() if len(b["c"]) >= 20 and s != "SPY" and b["c"][-1] >= MIN_PRICE and float(np.mean((b["c"] * b["v"])[-20:])) >= MIN_DOLLARS]
-        bars = await data._alpaca_daily(client, [*good, "SPY"], begin, lambda n: None)
-        limit = market.as_int(today)
+        begin, out, limit = datetime.combine(today - timedelta(days=420), datetime.min.time(), timezone.utc), {}, market.as_int(today)
 
         def table(b):
+            """Days before today, plus an empty row for today, on which the test's own functions read yesterday's facts."""
             keep = b["date"] < limit
-            return {"day": np.array([datetime.strptime(str(int(d)), "%Y%m%d").toordinal() for d in b["date"][keep]]), "c": b["c"][keep]}
+            day = [datetime.strptime(str(int(d)), "%Y%m%d").toordinal() for d in b["date"][keep]]
+            c, v = b["c"][keep], b["v"][keep]
+            return {"day": np.array([*day, today.toordinal()]), "c": np.append(c, c[-1:]), "raw": np.append(c, c[-1:]), "dollars": np.append(c * v, 0.0)}
+        symbols = sorted(assets)
+        short = await data._alpaca_daily(client, symbols, begin + timedelta(days=375), lambda n: None)
+        good = [s for s, b in short.items() if (b["date"] < limit).sum() >= 21 and liquid(table(b))[-1]]
+        bars = await data._alpaca_daily(client, [*good, "SPY"], begin, lambda n: None)
         spy = table(bars["SPY"])
         for s in good:
-            x = table(bars[s])
-            if len(x["c"]) < 135:
-                continue
-            beta = float(betas(x, spy)[-1])
-            if not np.isfinite(beta):
-                continue
-            at = np.minimum(np.searchsorted(spy["day"], x["day"]), len(spy["day"]) - 1)
-            r = (np.diff(np.log(x["c"])) - beta * np.diff(np.log(spy["c"][at])))[-60:]
-            out[s] = {"beta": beta, "vol": float(r.std()), "prev": float(x["c"][-1])}
-        self.stats, self.stats_day, self.names = out, today, assets
-        self.index = {k: s for k, s in press.company_index(assets).items() if k not in set(self.rules["everyday"])}
+            if s in bars and (bars[s]["date"] < limit).sum() > 131:
+                x = prepare(table(bars[s]), spy)
+                if np.isfinite(x["beta"][-1]):
+                    out[s] = {"beta": float(x["beta"][-1]), "vol": float(x["vol"][-1])}
         r = await client.get("https://www.sec.gov/files/company_tickers.json", headers=AGENT)
         r.raise_for_status()
-        self.ciks = {}
+        ciks = {}
         for x in r.json().values():
-            self.ciks.setdefault(x["cik_str"], x["ticker"].replace("-", "."))
+            ciks.setdefault(x["cik_str"], x["ticker"].replace("-", "."))
+        self.ciks, self.names = ciks, assets
+        self.index = {k: s for k, s in press.company_index(assets).items() if k not in set(self.rules["everyday"])}
+        self.stats, self.stats_day = out, today
 
     # ---- reading the news
 
@@ -129,16 +131,18 @@ class NewsDesk:
             if len(new) < len(rows) or not rows:
                 break
             await asyncio.sleep(0.2)
-        for acc, form, cik, items, at, link in fresh:
+        for acc, form, cik, items, at, link in sorted(fresh, key=lambda x: x[4]):
             sym = self.ciks.get(cik)
             if sym in self.stats:
                 names = sec.label(form, items)
                 if form == "4":
                     r = await client.get(link.replace("-index.htm", ".txt"), headers=AGENT)
                     await asyncio.sleep(0.15)
-                    names = sec.insider_labels(read_form4(r.text)) if r.status_code == 200 else []
+                    if r.status_code != 200:
+                        continue  # asked again on the next pass
+                    names = sec.insider_labels(read_form4(r.text))
                     if "insider_buy" in names:
-                        ago = [x["t"] for x in self.store.rows("select max(t) t from news_buys where sym=?", sym) if x["t"]]
+                        ago = [x["t"] for x in self.store.rows("select max(t) t from news_buys where sym=? and t<?", sym, at) if x["t"]]
                         if ago and 3600 < at - ago[0] <= 10 * 86400:
                             names.append("insider_cluster")
                         with self.store.write() as db:
@@ -152,10 +156,11 @@ class NewsDesk:
     async def _press(self, client):
         """The minute lists published since the last look. They appear with a delay, so the last 45 minutes are asked again."""
         now = int(datetime.now().timestamp() // 60)
-        done = self.lists = getattr(self, "lists", set())
+        done = self.lists
         first = max(self.lists_to - 45, now - 14 * 60)
         for m in range(first, now):
-            if m in done:
+            local = datetime.fromtimestamp(m * 60, NY)
+            if m in done or local.weekday() > 4 or not press.HOURS[0] <= local.hour < press.HOURS[1]:
                 continue
             r = await client.get(press.LIST.format(datetime.fromtimestamp(m * 60, timezone.utc)))
             if r.status_code != 200:
@@ -168,10 +173,12 @@ class NewsDesk:
                 if not found or len(found) > 2:
                     continue
                 s, k = found[0], press.kind(title)
-                key = (s, press._plain(title)[:60])
-                if ts - self.titles.get(key, 0) < 7 * 86400:
+                key = press._plain(title)[:60]
+                old = self.store.rows("select t from news_titles where sym=? and title=?", s, key)
+                if old and ts - old[0]["t"] < 7 * 86400:
                     continue
-                self.titles[key] = ts
+                with self.store.write() as db:
+                    db.execute("insert or replace into news_titles values(?,?,?)", (s, key, ts))
                 origin = f"{s}|{datetime.fromtimestamp(ts, NY).date()}|{press.topic(k)}"
                 at = max(ts + press.LATENCY, datetime.now().timestamp() if now - m > 10 and self.lists_to else 0)  # never earlier than it could be read
                 if k not in ("lawyer_ad", "holding_notice"):
@@ -191,8 +198,6 @@ class NewsDesk:
     async def feed_loop(self):
         if not self.rules:
             return
-        with self.store.write() as db:
-            db.execute("create table if not exists news_buys(sym text, t real)")
         async with data.new_client(60) as alpaca, httpx.AsyncClient(timeout=30, follow_redirects=True) as web:
             while True:
                 now = datetime.now(NY)
@@ -200,11 +205,10 @@ class NewsDesk:
                 if today.weekday() < 5 and self.stats_day != today:
                     try:
                         await self._daily(alpaca, today)
-                        self.ready = True
                     except Exception as e:
                         log.exception("news desk could not prepare the day")
                         self.status = f"Retrying after {type(e).__name__}"
-                if self.ready and today.weekday() < 5 and 6 <= now.hour < 22:
+                if self.stats_day and today.weekday() < 5 and 6 <= now.hour < 22:
                     for name, read in (("SEC filings", self._sec), ("Publishers", self._press), ("Trading halts", self._halts)):
                         try:
                             await read(web)
@@ -216,177 +220,228 @@ class NewsDesk:
 
     # ---- trading
 
-    async def _moves(self, client, sym, t, now):
-        """How far the stock had moved against SPY since the news, and whether it had already run before it."""
-        start = datetime.fromtimestamp(t, NY) - timedelta(days=6)
-        got = {}
-        for feed, a in (("sip", start), ("iex", now - timedelta(minutes=25))):
-            for s, rows in (await data._alpaca_bars(client, [sym, "SPY"], "5Min", a.astimezone(timezone.utc), feed)).items():
-                last = got[s][-1][0] if got.get(s) else 0
-                got.setdefault(s, []).extend(r for r in rows if r[0] > last)
-
-        def at(s, when):
-            old = [r[4] for r in got.get(s, []) if r[0] + 300 <= when]
-            return old[-1] if old else None
-        # the same moment one session earlier; for news outside the session, the close before the last one
-        d = datetime.fromtimestamp(t, NY)
-        during = market.is_session(d.date()) and market.hours(d.date())[0] < d <= market.hours(d.date())[1]
-        prior = market.previous_session(d.date())
-        back = d.replace(year=prior.year, month=prior.month, day=prior.day).timestamp() if during else market.hours(market.previous_session(prior if not market.is_session(d.date()) or d < market.hours(d.date())[0] else d.date()))[1].timestamp()
-        p0, m0, p1, m1 = at(sym, t), at("SPY", t), self.prices[sym], self.prices["SPY"]
-        if not p0 or not m0:
-            return None
-        x, before, mb = self.stats[sym], at(sym, back), at("SPY", back)
-        react = np.log(p1 / p0) - x["beta"] * np.log(m1 / m0)
-        pre = np.log(p0 / before) - x["beta"] * np.log(m0 / mb) if before and mb else 0.0
-        return float(react), bool(abs(pre) > 3 * x["vol"])
-
-    def equity(self, k) -> float:
-        b = self.s[k]
-        if b["spy"] is None:
-            return config.BOT_CASH
-        return b["spy"] * self.prices.get("SPY", b["spy_start"]) + sum(self._worth(p, self.prices.get(s, p["last"])) for s, p in b["held"].items())
-
     @staticmethod
     def _worth(p, price):
         return p["put"] * (1 + p["side"] * (price / p["price"] - 1)) - p["fee"]
 
-    def buy(self, k, sym, side, hold, now, why) -> bool:
-        b, m, price = self.s[k], self.prices["SPY"], self.prices[sym]
-        if sym in b["held"] or len(b["held"]) >= SLOTS or b["spy"] is None:
+    def equity(self, k, live=True) -> float:
+        b = self.s[k]
+        if b["spy"] is None:
+            return config.BOT_CASH
+        return b["spy"] * self.prices.get("SPY", b["spy_start"]) + sum(self._worth(p, self.prices.get(s, p["last"]) if live else p["last"]) for s, p in b["held"].items())
+
+    @staticmethod
+    def after(day, sessions):
+        for _ in range(sessions):
+            day = market.next_open(market.hours(day)[1]).date()
+        return day
+
+    def buy(self, k, sym, side, hold, price, m, at, why) -> bool:
+        """`price` is what the five minutes after the order cost, `m` what SPY stood at when it was sent."""
+        b = self.s[k]
+        if b["spy"] is None or sym in b["held"] or len(b["held"]) >= SLOTS:
             return False
-        equity = self.equity(k)
+        equity = b["spy"] * m + sum(self._worth(p, p["last"]) for p in b["held"].values())
         put = min(SHARE * equity, b["spy"] * m * (1 - SPY_COST))
         if put < 0.5 * SHARE * equity:
             return False
-        until = now.date()
-        for _ in range(hold):
-            until = market.next_open(market.hours(until)[1]).date()
         b["spy"] -= put * (1 + SPY_COST) / m
-        b["held"][sym] = {"put": put * (1 - COST), "paid": put, "side": side, "price": price, "last": price, "fee": 0.0, "until": until.isoformat(), "opened": now.isoformat(timespec="seconds"), "m": m, "why": why}
+        b["held"][sym] = {"put": put * (1 - COST), "paid": put, "side": side, "price": price, "last": price, "fee": 0.0, "until": self.after(at.date(), hold).isoformat(), "opened": at.isoformat(timespec="minutes"), "m": m, "why": why}
         return True
 
-    def sell(self, k, sym, now):
-        b, m, price = self.s[k], self.prices["SPY"], self.prices[sym]
+    def sell(self, k, sym, price, m, at):
+        b = self.s[k]
         p = b["held"].pop(sym)
         got = self._worth(p, price) - p["put"] * price / p["price"] * COST
         b["spy"] += got * (1 - SPY_COST) / m
         b["trades"] += 1
-        with self.store.write() as db:
-            db.execute("insert into news_trades(bot,sym,side,entry,exit,opened,closed,pnl,over_spy,why) values(?,?,?,?,?,?,?,?,?,?)", (k, sym, p["side"], p["price"], price, p["opened"], now.isoformat(timespec="seconds"), got - p["paid"], got / p["paid"] - m / p["m"], p["why"]))
+        self.sql.append(("insert into news_trades(bot,sym,side,entry,exit,opened,closed,pnl,over_spy,why) values(?,?,?,?,?,?,?,?,?,?)", (k, sym, p["side"], p["price"], price, p["opened"], at.isoformat(timespec="minutes"), got - p["paid"], got / p["paid"] - m / p["m"], p["why"])))
 
-    async def _start_day(self, client, today):
-        """Splits and dividends: rescale what is held by yesterday's close before and after Alpaca's adjustment."""
-        if self.store.get("news_day") == today.isoformat():
-            return
-        held = sorted({s for b in self.s.values() for s in b["held"]} | {"SPY"})
-        eve = market.previous_session(today)
-        # adjusted to the day each position was last brought up to date, which is the previous session the desk ran
-        seen = self.store.get("news_day")
-        day = datetime.fromisoformat(seen).date() if seen else eve
-        a = datetime.combine(day, datetime.min.time(), NY)
-        price = {}
-        for adj in ("raw", "all"):
-            r = await client.get(f"{data._ALPACA}/bars", params={"symbols": ",".join(held), "timeframe": "1Day", "start": a.isoformat(), "end": (a + timedelta(hours=20)).isoformat(), "adjustment": adj, "feed": "sip", "limit": 1000}, headers=data._alpaca_headers())
+    def save(self):
+        """Money, orders and used events change together or not at all."""
+        with self.store.write() as db:
+            for q, args in self.sql:
+                db.execute(q, args)
+            db.execute("insert or replace into kv values('news_state',?)", (json.dumps(self.state),))
+        self.sql = []
+
+    async def _closes(self, client, names, day, adjustment="raw"):
+        a, out = datetime.combine(day, datetime.min.time(), NY), {}
+        names = sorted(names)
+        for i in range(0, len(names), 300):
+            r = await client.get(f"{data._ALPACA}/bars", params={"symbols": ",".join(names[i:i + 300]), "timeframe": "1Day", "start": a.isoformat(), "end": (a + timedelta(hours=20)).isoformat(), "adjustment": adjustment, "feed": "sip", "limit": 1000}, headers=data._alpaca_headers())
             r.raise_for_status()
-            price[adj] = {s: x[0]["c"] for s, x in (r.json().get("bars") or {}).items() if x}
-        for s in held:
-            if s in price["raw"] and s in price["all"] and abs((f := price["raw"][s] / price["all"][s]) - 1) > 5e-5:
+            out |= {s: x[0]["c"] for s, x in (r.json().get("bars") or {}).items() if x}
+        return out
+
+    def held(self):
+        return {s for b in self.s.values() for s in b["held"]}
+
+    async def _finish(self, client, now):
+        """Every close since the last one handled: charge shorts, mark positions, sell what is due. Then splits and dividends."""
+        last = now.date() if market.is_session(now.date()) and now >= market.hours(now.date())[1] + timedelta(minutes=17) else market.previous_session(now.date())
+        if self.state["closed"] is None or not any(b["spy"] for b in self.s.values()):
+            self.state["closed"] = last.isoformat()
+            return
+        day = self.after(datetime.fromisoformat(self.state["closed"]).date(), 1)
+        while day <= last:
+            names = self.held() | {"SPY"}
+            raw = await self._closes(client, names, day)
+            m, at = raw["SPY"], market.hours(day)[1]
+            for k, b in self.s.items():
+                for s, p in list(b["held"].items()):
+                    p["fee"] += p["put"] * BORROW / 252 if p["side"] < 0 else 0
+                    p["last"] = raw.get(s, p["last"])
+                    if day.isoformat() >= p["until"]:  # a stock that stopped trading goes at its last price
+                        self.sell(k, s, p["last"], m, at)
+            self.prices |= raw
+            self.state["closed"] = day.isoformat()
+            self.save()
+            day = self.after(day, 1)
+
+    async def _adjust(self, client, today):
+        """The last handled close, before and after Alpaca's adjustment, shows today's splits and dividends."""
+        if self.state["adjusted"] == today.isoformat():
+            return
+        day, names = datetime.fromisoformat(self.state["closed"]).date(), self.held() | {"SPY"}
+        raw, adj = await self._closes(client, names, day), await self._closes(client, names, day, "all")
+        for s in names & set(raw) & set(adj):
+            f = raw[s] / adj[s]
+            if abs(f - 1) > 5e-5:
                 for b in self.s.values():
-                    if s == "SPY" and b["spy"]:
+                    if s == "SPY" and b["spy"] is not None:
                         b["spy"] *= f
-                    if s in b["held"]:
+                        b["spy_start"] /= f
+                        for p in b["held"].values():
+                            p["m"] /= f
+                    elif s in b["held"]:
                         b["held"][s]["price"] /= f
                         b["held"][s]["last"] /= f
-        for b in self.s.values():
-            for p in b["held"].values():
-                p["fee"] += p["put"] * BORROW / 252 if p["side"] < 0 else 0
-        self.store.set("news_day", today.isoformat())
+        self.state["adjusted"] = today.isoformat()
+        self.save()
 
-    async def _quotes(self, client, names, now):
-        fresh = set()
-        for s, q in (await data.fetch_quotes(client, sorted(names))).items():
-            if q["time"] >= market.hours(now.date())[0].timestamp():
-                self.prices[s] = q["price"]
-                if now.timestamp() - q["time"] <= 180:
-                    fresh.add(s)
-        return fresh
+    async def _candles(self, client, names, now):
+        """{stock: [(start, close, average)]}: the regular-hours candles the test looked at, and each day's last one. Whole-market
+        prices up to 16 minutes ago, then IEX."""
+        out, spots = {}, {5 * int(x) for g in GRID for x in (g - 1, g)}
+        names = sorted(names | {"SPY"})
+        for feed, since in (("sip", now - timedelta(days=6)), ("iex", now - timedelta(minutes=30))):
+            for i in range(0, len(names), 100):
+                a, end = since.astimezone(timezone.utc), (now if feed == "iex" else now - timedelta(minutes=16)).astimezone(timezone.utc)
+                token, params = None, {"symbols": ",".join(names[i:i + 100]), "timeframe": "5Min", "start": a.strftime("%Y-%m-%dT%H:%M:%SZ"), "end": end.strftime("%Y-%m-%dT%H:%M:%SZ"), "limit": 10000, "adjustment": "all", "feed": feed}
+                while True:
+                    r = await client.get(f"{data._ALPACA}/bars", params=params | ({"page_token": token} if token else {}), headers=data._alpaca_headers())
+                    if r.status_code == 429:
+                        await asyncio.sleep(3)
+                        continue
+                    r.raise_for_status()
+                    for s, rows in (r.json().get("bars") or {}).items():
+                        have = out.setdefault(s, {})
+                        for b in rows:
+                            t = datetime.fromisoformat(b["t"].replace("Z", "+00:00")).astimezone(NY)
+                            minute, n = t.hour * 60 + t.minute - 570, 210 if t.date() in market.HALF_DAYS else 390
+                            if 0 <= minute < n and (minute in spots or minute == n - 5) and t.timestamp() + 300 <= now.timestamp():
+                                have.setdefault(t.timestamp(), (b["c"], b["vw"]))
+                    token = r.json().get("next_page_token")
+                    if not token:
+                        break
+        return {s: sorted((t, *x) for t, x in v.items()) for s, v in out.items()}
 
     async def step(self, client, now):
-        start, end = market.hours(now.date())
         if self.stats_day != now.date():
             self.status = "Preparing the day"
             return
-        await self._start_day(client, now.date())
-        held = {s for b in self.s.values() for s in b["held"]}
-        late = (end - now).total_seconds()
-        early = (now - start).total_seconds() < 300
-        todo = [] if early or late < 600 else self.store.rows("select * from news_events where used is null and t<=? and t>? order by t", now.timestamp(), market.hours(market.previous_session(now.date()))[1].timestamp() - 600)
-        queue = [q for q in self.store.get("news_random", []) if q["at"] <= now.timestamp()]
-        fresh = await self._quotes(client, held | {"SPY"} | {e["sym"] for e in todo} | {q["sym"] for q in queue}, now)
-        if "SPY" not in fresh:
+        await self._finish(client, now)
+        start, end = market.hours(now.date())
+        if now >= end:
             return
+        await self._adjust(client, now.date())
+        self.status = "Trading"
+        for g in GRID:
+            at = start + timedelta(minutes=5 * int(g))
+            slot = at.isoformat()
+            if at > end - timedelta(minutes=25) or slot <= self.state["slot"] or now < at + timedelta(seconds=310):
+                continue
+            if now < at + timedelta(minutes=20):  # an order time missed by more than that is gone
+                await self._order_time(client, now, at, end)
+            self.state["slot"] = slot
+            self.save()
+
+    async def _order_time(self, client, now, at, end):
+        t0 = at.timestamp()
+        since = market.hours(market.previous_session(at.date()))[1].timestamp() - 1500  # after yesterday's last order time
+        todo = self.store.rows("select * from news_events where used is null and t<=? and t>? order by t, id", t0, since)
+        todo = [e for e in todo if e["sym"] in self.stats and e["signal"] in self.by]
+        due = [q for q in self.state["random"] if q["at"] <= t0]
+        bars = await self._candles(client, {e["sym"] for e in todo} | {q["sym"] for q in due}, now)
+
+        def before(s, when):
+            old = [c for t, c, _ in bars.get(s, []) if t + 300 <= when]
+            return old[-1] if old else None
+
+        def fill(s):
+            return next((w for t, _, w in bars.get(s, []) if t == t0), None)
+        m = before("SPY", t0)
+        if m is None or fill("SPY") is None:
+            raise RuntimeError("no SPY price for this order time")
+        self.prices["SPY"] = m
         for b in self.s.values():
             if b["spy"] is None:
-                b.update(spy=config.BOT_CASH / self.prices["SPY"], spy_start=self.prices["SPY"], start=now.isoformat(timespec="minutes"))
-        for k, b in self.s.items():
-            for s, p in list(b["held"].items()):
-                p["last"] = self.prices.get(s, p["last"])
-                over = p["until"] < now.date().isoformat()  # the desk was down at that close
-                if s in fresh and (over and not early or p["until"] == now.date().isoformat() and late <= 60):
-                    self.sell(k, s, now)
+                b.update(spy=config.BOT_CASH / m, spy_start=m, start=at.isoformat(timespec="minutes"))
         for e in todo:
-            if e["sym"] in fresh:
-                await self._trade(client, e, now)
-            elif now.timestamp() - max(e["t"], start.timestamp() + 300) > 900:  # the test also gives up after 15 minutes without a trade
-                self._used(e, "no trades")
-        if queue and not early and late >= 600:
-            for q in queue:
-                if q["sym"] in fresh:
-                    self.buy("random", q["sym"], q["side"], q["hold"], now, "random time")
-            self.store.set("news_random", [q for q in self.store.get("news_random", []) if q["at"] > now.timestamp()])
-        self.store.set("news_bots", self.s)
+            self._trade(e, at, end, before, fill, m)
+        for q in due:
+            price = fill(q["sym"])
+            if price:
+                self.buy("random", q["sym"], q["side"], q["hold"], price, m, at, "random time")
+        self.state["random"] = [q for q in self.state["random"] if q["at"] > t0]
 
-    def _used(self, e, text, side=None, react=None, stale=None):
-        with self.store.write() as db:
-            db.execute("update news_events set used=?, side=?, react=?, stale=? where id=?", (text, side, react, stale, e["id"]))
+    def _trade(self, e, at, end, before, fill, m):
+        r, sym, t, session = self.by[e["signal"]], e["sym"], e["t"], at.date().isoformat()
 
-    async def _trade(self, client, e, now):
-        r, sym = self.by[e["signal"]], e["sym"]
-        again = self.store.rows("select 1 from news_events where sym=? and signal=? and used is not null and side is not null and id<>? and t>?", sym, e["signal"], e["id"], market.hours(market.previous_session(now.date()))[1].timestamp())
-        if again:
-            return self._used(e, "second story of the day")
-        m = await self._moves(client, sym, e["t"], now)
-        if m is None or m[0] == 0:
-            return self._used(e, "no price before the news")
-        react, stale = m
-        side = r["sign"] * (int(np.sign(react)) if r["mode"] == "follow" else 1)
-        took = self.buy(e["signal"], sym, side, r["hold"], now, e["title"] or e["signal"])
-        self._used(e, "traded" if took else "no free slot", side, react, int(stale))
+        def used(text, side=None, react=None, stale=None):
+            args = (text, side, react, stale, session, e["id"])
+            with self.store.write() as db:  # read again below, so it is written at once; money is saved at the end of the order time
+                db.execute("update news_events set used=?, side=?, react=?, stale=?, session=? where id=?", args)
+        if self.store.rows("select 1 from news_events where sym=? and signal=? and session=? and side is not null", sym, e["signal"], session):
+            return used("second story of the day")
+        price, x = fill(sym), self.stats[sym]
+        p0, m0, p1 = before(sym, t), before("SPY", t), before(sym, at.timestamp())
+        if not price or not p0 or not m0 or not p1:
+            return used("no trades at the order time")
+        react = float(np.log(p1 / p0) - x["beta"] * np.log(m / m0))
+        prior = market.previous_session(at.date())
+        open_now, (a, z) = market.hours(at.date())[0], market.hours(prior)
+        back = market.hours(market.previous_session(prior))[1] if t <= open_now.timestamp() else min(a + timedelta(seconds=t - open_now.timestamp()), z)
+        pb, mb = before(sym, back.timestamp()), before("SPY", back.timestamp())
+        stale = bool(pb and mb and abs(np.log(p0 / pb) - x["beta"] * np.log(m0 / mb)) > 3 * x["vol"])
+        side = int(r["sign"] * (np.sign(react) if r["mode"] == "follow" else 1))
+        why, took = e["title"] or e["signal"], False
+        if react != 0 and side and (r["hold"] or (end - at).total_seconds() >= 1800):
+            took = self.buy(e["signal"], sym, side, r["hold"], price, m, at, why)
+        used("traded" if took else "no free slot" if react else "price had not moved", side, react, int(stale))
+        self.prices[sym] = price
         near = []
-        for x in self.store.rows("select * from news_events where sym=? and side is not null and t>=?", sym, now.timestamp() - AGREE_HOURS * 3600):
-            q, d = self.by.get(x["signal"]), datetime.fromtimestamp(x["t"], NY).date()
-            if q:
-                until = d if market.is_session(d) and x["t"] < market.hours(d)[1].timestamp() - 600 else market.next_open(datetime.fromtimestamp(x["t"], NY)).date()
-                for _ in range(q["hold"]):
-                    until = market.next_open(market.hours(until)[1]).date()
-                if until >= now.date():
-                    near.append({"side": x["side"], "w": q["weight"], "family": family(x["signal"]), "origin": x["origin"], "stale": bool(x["stale"]), "signal": x["signal"]})
+        for v in self.store.rows("select * from news_events where sym=? and side is not null and t between ? and ?", sym, t - AGREE_HOURS * 3600, t):
+            q = self.by.get(v["signal"])
+            if q and self.after(datetime.fromisoformat(v["session"]).date(), q["hold"]) >= at.date():
+                near.append({"side": v["side"], "w": q["weight"], "family": family(v["signal"]), "origin": v["origin"], "stale": bool(v["stale"]), "signal": v["signal"]})
         score = 0 if stale else agree(near, self.bar)
         if score:
-            voices = ", ".join(sorted({x["signal"] for x in near if x["side"] == np.sign(score)}))
-            if self.buy("matrix", sym, int(np.sign(score)), MATRIX_HOLD, now, voices):
-                self.store.event("News", f"{sym}: sources agree on {'up' if score > 0 else 'down'} ({voices})")
+            voices = ", ".join(sorted({v["signal"] for v in near if v["side"] == np.sign(score)}))
+            if self.buy("matrix", sym, int(np.sign(score)), MATRIX_HOLD, price, m, at, voices):
+                self.sql.append(("insert into events(ts,kind,text) values(?,?,?)", (at.isoformat(timespec="seconds"), "News", f"{sym}: sources agree on {'up' if score > 0 else 'down'} ({voices})")))
         if took:
-            self.store.event("News", f"{sym} {'bought' if side > 0 else 'sold short'} at ${self.prices[sym]:,.2f}: {e['signal']}")
-            wait = self.store.get("news_random", [])
-            if len(wait) < 200 and random.random() < 0.5:
-                d = now.date()
-                for _ in range(random.randint(1, 5)):
-                    d = market.next_open(market.hours(d)[1]).date()
-                a, z = market.hours(d)
-                wait.append({"sym": sym, "side": side, "hold": r["hold"], "at": random.uniform(a.timestamp() + 300, z.timestamp() - 900)})
-                self.store.set("news_random", wait)
+            self.sql.append(("insert into events(ts,kind,text) values(?,?,?)", (at.isoformat(timespec="seconds"), "News", f"{sym} {'bought' if side > 0 else 'sold short'} at ${price:,.2f}: {e['signal']}")))
+            if len(self.state["random"]) < 200 and random.random() < 0.5:
+                day = self.after(at.date(), random.randint(1, 5))
+                self.state["random"].append({"sym": sym, "side": side, "hold": max(r["hold"], 1), "at": market.hours(day)[0].timestamp() + 300 * int(random.choice(GRID))})
+
+    async def _look(self, client):
+        """Live prices of what is held, for the page."""
+        names = self.held() | {"SPY"}
+        for s, q in (await data.fetch_quotes(client, sorted(names))).items():
+            self.prices[s] = q["price"]
 
     async def loop(self):
         if not self.rules:
@@ -396,10 +451,9 @@ class NewsDesk:
             while True:
                 now, pause = datetime.now(NY), 30
                 try:
-                    if market.is_session(now.date()) and market.hours(now.date())[0] <= now < market.hours(now.date())[1]:
-                        pause = 15
-                        self.status = "Trading"
+                    if market.is_session(now.date()) and market.hours(now.date())[0] <= now < market.hours(now.date())[1] + timedelta(minutes=60):
                         await self.step(client, now)
+                        await self._look(client)
                     else:
                         self.status = "Reading news for the next session"
                 except Exception as e:

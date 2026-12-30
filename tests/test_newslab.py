@@ -63,7 +63,9 @@ def test_finds_planted_signal_not_noise(world):
     assert a["sign"] == 1 and a["mode"] == "fixed" and a["select"]["net"] > 0.01 and a["select"]["money"] > a["select"]["spy"] and a["qualifies"]
     # the planted rises lift random days too, so the noise signal is judged against random times
     assert not b["beats_random"] and not b["qualifies"]
-    assert a["weight"] > 0.8 and 60 < a["speed"]["half_minutes"] < 330 and a["speed"]["early_share"] < 0.2
+    assert a["weight"] > 0.8
+    pace = study.speed(x, np.flatnonzero((x["sig"] == 0) & (x["fake"] == 0)), "fixed", 1)
+    assert 60 < pace["half_minutes"] < 330 and pace["early_share"] < 0.2
 
 
 def test_every_worthy_signal_is_chosen_and_near_misses_only_fill_up(world):

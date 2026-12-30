@@ -16,6 +16,7 @@ from ..market import HALF_DAYS
 from .prices import liquid
 
 HOLDS = (0, 1, 3, 5, 10, 20)              # sessions after the entry day; 0 sells at that day's close
+GRID = np.array([1, 7, 13, 25, 37, 49, 61, 73])  # orders go in at 9:35, 10:05, 10:35, then hourly to 15:35, in 5-minute slots after 9:30
 WALL = (5, 10, 15, 30, 60, 120, 240)      # minutes after the news
 COST = 0.0006                             # per side: spread, slippage and fees in liquid stocks
 BORROW = 0.03                             # a year, on shorts
@@ -78,10 +79,11 @@ def measure(times, b, spy5, clock, stock, spy) -> dict | None:
     k = np.searchsorted(clock.close - 1, slot)           # session in which the order can fill
     good = (k >= 2) & (k < len(clock.day))
     k = np.clip(k, 2, len(clock.day) - 1)
-    entry = np.maximum(slot, clock.open[k] + 1)          # not in the first five minutes
-    late = entry > clock.close[k] - 2
+    offset = np.maximum(slot - clock.open[k], 1)         # not in the first five minutes
+    g = np.searchsorted(GRID, offset)
+    late = (g == len(GRID)) | (GRID[np.minimum(g, len(GRID) - 1)] > clock.close[k] - clock.open[k] - 5)
     k = np.minimum(k + late, len(clock.day) - 1)
-    entry = np.maximum(entry, clock.open[k] + 1)
+    entry = clock.open[k] + np.where(late, 1, GRID[np.minimum(g, len(GRID) - 1)])
     d = np.searchsorted(stock["day"], clock.day[k])
     good &= (d < len(stock["day"]))
     d = np.minimum(d, len(stock["day"]) - 1)
@@ -104,7 +106,7 @@ def measure(times, b, spy5, clock, stock, spy) -> dict | None:
     # one full session of trading after the news
     end = np.where(slot <= clock.open[k], clock.close[k], np.minimum(clock.open[np.minimum(k + 1, len(clock.day) - 1)] + np.maximum(slot - clock.open[k], 0), clock.close[np.minimum(k + 1, len(clock.day) - 1)]))
     out["day"] = ab(last_price(b, end), p0, last_price(spy5, end), m0)
-    pe, at = fill_price(b, entry)
+    pe, at = fill_price(b, entry, 1)
     me, _ = fill_price(spy5, np.where(at >= 0, at, entry))
     good &= (at >= 0) & (at < clock.close[k])
     out["gap"] = ab(pe, p0, me, m0)                       # gone before we can buy
@@ -142,11 +144,31 @@ def load_five(root, s):
         return {k: z[k] for k in z.files}
 
 
+def load_grid(root, clock, bars) -> dict:
+    """{stock: candles}: the candle before each order time, the one at it, and the day's closing price as a last candle that
+    cannot be bought."""
+    found = {}
+    for path in sorted((root / "grid").glob("*.pkl")):
+        with open(path, "rb") as f:
+            for s, rows in pickle.load(f).items():
+                found.setdefault(s, []).append(rows)
+    out = {}
+    for s, parts in found.items():
+        m, x = np.concatenate(parts), bars[s]
+        k = np.searchsorted(clock.day, x["day"])
+        ok = (k < len(clock.day)) & (clock.day[np.minimum(k, len(clock.day) - 1)] == x["day"])
+        ends = np.stack([clock.close[k[ok]] - 1, x["c"][ok], np.full(ok.sum(), np.nan)], axis=1)
+        m = np.concatenate([m, ends])
+        _, at = np.unique(m[:, 0], return_index=True)
+        out[s] = {"t": m[at, 0].astype(np.int64), "c": m[at, 1], "w": m[at, 2]}
+    return out
+
+
 def tabulate(root, events: list, placebo=5, seed=1) -> dict:
     """All measurements as columns, real events first, then the same stocks and clock times on other days (`fake`)."""
     with open(root / "daily.pkl", "rb") as f:
         bars = pickle.load(f)["bars"]
-    spy, spy5 = bars["SPY"], load_five(root, "SPY")
+    spy = bars["SPY"]
     first = date(2019, 9, 1).toordinal()
     clock = Clock.build(spy["day"][spy["day"] >= first])
     by, once = {}, set()
@@ -158,9 +180,11 @@ def tabulate(root, events: list, placebo=5, seed=1) -> dict:
     g, parts = np.random.default_rng(seed), []
     names = sorted({e[2] for e in events})
     code, origins = {n: i for i, n in enumerate(names)}, {}
-    symbols = sorted(s for s in by if s in bars and (root / "five" / f"{s}.npz").exists())
+    grid = load_grid(root, clock, bars)
+    spy5 = grid["SPY"]  # sampled at the same moments as the stocks, so the comparison is like for like
+    symbols = sorted(s for s in by if s in grid)
     for si, s in enumerate(symbols):
-        b = load_five(root, s)
+        b = grid[s]
         if si % 200 == 0:
             print(f"Study: measuring stock {si:,} of {len(symbols):,}", flush=True)
         if len(b["t"]) < 500:
@@ -184,7 +208,7 @@ def tabulate(root, events: list, placebo=5, seed=1) -> dict:
             keep = m.pop("good")
             parts.append({k: v[keep] for k, v in m.items()} | {"sig": sig[ok][keep], "origin": origin[ok][keep], "sym": np.full(keep.sum(), si), "t": times[ok][keep], "fake": np.full(keep.sum(), r)})
     out = {k: np.concatenate([p[k] for p in parts]) for k in parts[0]}
-    return out | {"names": names, "symbols": symbols, "clock": clock}
+    return out | {"names": names, "symbols": symbols, "clock": clock, "spy5": spy5}
 
 
 # ---------------------------------------------------------------- statistics

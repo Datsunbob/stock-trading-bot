@@ -142,6 +142,47 @@ async def minutes(root):
         await asyncio.gather(*(one(s) for s in todo))
 
 
+async def grid(root):
+    """What an order would have paid at each order time, for every stock liquid that day. A 5-minute request costs as much as
+    its 1-minute candles, so whole histories are out of reach, but one moment for 600 stocks fits in one request."""
+    from ..market import HALF_DAYS
+    from .study import GRID
+    folder = root / "grid"
+    folder.mkdir(exist_ok=True)
+    with open(root / "daily.pkl", "rb") as f:
+        bars = pickle.load(f)["bars"]
+    by = {}
+    for s, x in bars.items():
+        for d in x["day"][liquid(x) & (x["day"] >= FIRST.toordinal())]:
+            by.setdefault(int(d), []).append(s)
+    todo = [d for d in sorted(by) if not (folder / f"{d}.pkl").exists()]
+    todo = [d for start in range(8) for d in todo[start::8]]
+    print(f"Order prices: {len(todo):,} days, {np.mean([len(v) for v in by.values()]):,.0f} stocks a day", flush=True)
+    async with httpx.AsyncClient(timeout=60) as client:
+        slow, gate, done, began = Slow(client), asyncio.Semaphore(4), [0], time.time()
+
+        async def one(d):
+            async with gate:
+                day, out = datetime.fromordinal(d), {}
+                start, n = day.replace(hour=9, minute=30, tzinfo=NY), 42 if day.date() in HALF_DAYS else 78
+                names = sorted({*by[d], "SPY"})
+
+                async def moment(g, part):
+                    a = (start + timedelta(minutes=5 * int(g - 1))).astimezone(timezone.utc)
+                    async for s, rows in slow.bars(part, "5Min", a, a + timedelta(seconds=599), "all"):
+                        out.setdefault(s, []).extend((seconds(b["t"]) // 300, b["c"], b["vw"]) for b in rows)
+                await asyncio.gather(*(moment(g, names[i:i + 900]) for g in GRID if g <= n - 5 for i in range(0, len(names), 900)))
+                tmp = folder / f"{d}.tmp"
+                with open(tmp, "wb") as f:
+                    pickle.dump({s: np.array(sorted(r), float) for s, r in out.items()}, f)
+                tmp.replace(folder / f"{d}.pkl")
+                done[0] += 1
+                if done[0] % 20 == 0:
+                    print(f"Order prices: {len(todo) - done[0]:,} days to go, {slow.count / done[0]:.0f} requests a day, {(time.time() - began) / done[0] * (len(todo) - done[0]) / 60:.0f} minutes left", flush=True)
+
+        await asyncio.gather(*(one(d) for d in todo))
+
+
 async def main(root):
     await daily(root)
-    await minutes(root)
+    await grid(root)

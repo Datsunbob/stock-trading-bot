@@ -9,7 +9,7 @@ from tradebots.config import NY
 from tradebots.trader import Store
 
 RULE = {"sign": 1, "mode": "fixed", "hold": 1, "weight": 0.5}
-NOW = datetime(2026, 12, 30, 11, 0, tzinfo=NY)
+DAY = datetime(2026, 12, 30, 10, 5, tzinfo=NY)  # an order time
 
 
 @pytest.fixture
@@ -17,65 +17,90 @@ def desk(tmp_path, monkeypatch):
     path = tmp_path / "rules.json"
     path.write_text(json.dumps({"signals": [RULE | {"signal": "sec: insider_buy"}, RULE | {"signal": "press: upgrade"}], "everyday": []}))
     monkeypatch.setattr(news_desk, "RULES", path)
+    monkeypatch.setattr(news_desk.random, "random", lambda: 0.9)
     d = news_desk.NewsDesk(Store(tmp_path / "x.db"))
-    d.stats = {"ABC": {"beta": 1.0, "vol": 0.02, "prev": 100.0}, "XYZ": {"beta": 1.0, "vol": 0.02, "prev": 50.0}}
-    d.stats_day = NOW.date()
-    d.store.set("news_day", NOW.date().isoformat())
-    quotes = {"SPY": 600.0, "ABC": 100.0, "XYZ": 50.0}
+    d.stats = {s: {"beta": 1.0, "vol": 0.02} for s in ("ABC", "XYZ")}
+    d.px = {"SPY": 600.0, "ABC": 100.0, "XYZ": 50.0}
+    d.adjusted = {}
 
-    async def fetch(client, names):
-        return {s: {"price": quotes[s], "prev": quotes[s], "time": d.now.timestamp() - 5} for s in names}
+    async def candles(client, names, now):
+        """Yesterday's closing candle a little lower, then one candle every five minutes until now."""
+        out = {}
+        for s in {*names, "SPY"}:
+            old = datetime(2026, 12, 29, 15, 55, tzinfo=NY)
+            rows = [(old.timestamp(), d.px[s] * (1 if s == "SPY" else 0.99), d.px[s])]
+            t = now.replace(hour=9, minute=30, second=0)
+            while t.timestamp() + 300 <= now.timestamp():
+                n = (t.hour * 60 + t.minute - 570) // 5
+                if {n, n + 1} & set(news_desk.GRID.tolist()):  # stocks edge up during the day
+                    rows.append((t.timestamp(), d.px[s] * (1 if s == "SPY" else 1 - (90 - n) * 1e-5), d.px[s]))
+                t += timedelta(minutes=5)
+            out[s] = rows
+        return out
 
-    async def moves(client, sym, t, now):
-        return 0.01, False
-    monkeypatch.setattr(data, "fetch_quotes", fetch)
-    monkeypatch.setattr(d, "_moves", moves)
-    d.quotes, d.now = quotes, NOW
+    async def closes(client, names, day, adjustment="raw"):
+        return {s: d.px[s] / (d.adjusted.get(s, 1) if adjustment == "all" else 1) for s in names}
+    monkeypatch.setattr(d, "_candles", candles)
+    monkeypatch.setattr(d, "_closes", closes)
     return d
 
 
 def step(d, now):
-    d.now = now
+    d.stats_day = now.date()
     asyncio.run(d.step(None, now))
 
 
 def test_one_signal_trades_its_own_bot_and_two_voices_trade_the_matrix(desk):
-    t = NOW.timestamp()
-    desk.add(t - 60, "ABC", "sec: insider_buy", "a")
-    desk.add(t - 60, "XYZ", "sec: insider_buy", "b")
-    desk.add(t - 60, "NOPE", "sec: insider_buy", "c")
-    step(desk, NOW)
+    t = DAY.timestamp()
+    for s in ("ABC", "XYZ", "NOPE"):
+        desk.add(t - 60, s, "sec: insider_buy", s)
+    step(desk, DAY + timedelta(minutes=2))
+    assert not desk.s["sec: insider_buy"]["held"]  # its five minutes are not over
+    step(desk, DAY + timedelta(minutes=6))
     assert set(desk.s["sec: insider_buy"]["held"]) == {"ABC", "XYZ"} and not desk.s["matrix"]["held"]
-    desk.add(t, "ABC", "press: upgrade", "d")
-    step(desk, NOW + timedelta(minutes=1))
-    assert set(desk.s["matrix"]["held"]) == {"ABC"} and set(desk.s["press: upgrade"]["held"]) == {"ABC"}
-    assert desk.page()["events"][0]["used"] == "traded"
+    desk.add(t + 60, "ABC", "press: upgrade", "other story")
+    step(desk, DAY + timedelta(minutes=20))
+    assert not desk.s["matrix"]["held"]
+    desk.px["ABC"] = 100.5
+    step(desk, DAY + timedelta(minutes=36))
+    assert set(desk.s["matrix"]["held"]) == {"ABC"}
 
 
 def test_money_adds_up_and_the_sale_waits_for_the_right_close(desk):
-    desk.add(NOW.timestamp() - 60, "ABC", "sec: insider_buy", "a")
-    step(desk, NOW)
     k = "sec: insider_buy"
+    desk.add(DAY.timestamp() - 60, "ABC", k, "a")
+    step(desk, DAY + timedelta(minutes=6))
     assert abs(desk.equity(k) - 1000) < 0.25 and abs(desk.equity("matrix") - 1000) < 1e-6
-    desk.quotes["ABC"] = 110.0
-    step(desk, NOW.replace(hour=15, minute=59, second=30))
+    desk.px["ABC"] = 110.0
+    step(desk, DAY.replace(hour=16, minute=18))
     assert desk.s[k]["held"]  # bought today, sold at tomorrow's close
-    later = NOW.replace(day=31, hour=15, minute=59, second=30)
-    desk.stats_day = later.date()
-    desk.store.set("news_day", later.date().isoformat())
-    step(desk, later)
+    again = news_desk.NewsDesk(desk.store)  # a restart overnight changes nothing
+    assert again.s == desk.s
+    step(desk, DAY.replace(day=31, hour=16, minute=18))
     assert not desk.s[k]["held"] and 1019 < desk.equity(k) < 1020
     assert desk.store.rows("select * from news_trades")[0]["over_spy"] > 0.09
 
 
-def test_nothing_trades_in_the_first_five_or_last_ten_minutes(desk):
-    desk.add(NOW.timestamp() - 86400 / 2, "ABC", "sec: insider_buy", "a")
-    step(desk, NOW.replace(hour=9, minute=33))
-    assert not desk.s["sec: insider_buy"]["held"]
-    step(desk, NOW.replace(hour=15, minute=52))
-    assert not desk.s["sec: insider_buy"]["held"]
-    step(desk, NOW.replace(hour=9, minute=36))
-    assert desk.s["sec: insider_buy"]["held"]
+def test_a_dividend_leaves_the_bots_worth_unchanged(desk):
+    k = "sec: insider_buy"
+    desk.add(DAY.timestamp() - 60, "ABC", k, "a")
+    step(desk, DAY + timedelta(minutes=6))
+    step(desk, DAY.replace(hour=16, minute=18))
+    worth = desk.equity(k)
+    desk.adjusted = {"SPY": 1.01, "ABC": 2.0}  # SPY pays 1%, ABC splits two for one
+    step(desk, DAY.replace(day=31, hour=9, minute=31))
+    desk.px |= {"SPY": 600 / 1.01, "ABC": 50.0}
+    desk.prices |= desk.px
+    assert abs(desk.equity(k) - worth) < 1e-6
+
+
+def test_news_late_in_the_day_waits_for_the_next_morning(desk):
+    k = "sec: insider_buy"
+    desk.add(DAY.replace(hour=15, minute=50).timestamp(), "ABC", k, "a")
+    step(desk, DAY.replace(hour=15, minute=59))
+    assert not desk.s[k]["held"]
+    step(desk, DAY.replace(day=31, hour=9, minute=41))
+    assert desk.s[k]["held"]["ABC"]["opened"].startswith("2026-12-31T09:35")
 
 
 def test_the_sec_feed_and_form_4_are_read():

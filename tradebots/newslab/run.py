@@ -52,7 +52,7 @@ def table(root):
             row[at[ok]] = b["c"][ok]
             col[s] = row
         return col[s][k]
-    return x, study.load_five(root, "SPY"), closes
+    return x, x.pop("spy5"), closes
 
 
 def clean(v):
