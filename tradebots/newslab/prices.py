@@ -155,7 +155,8 @@ async def grid(root):
     for s, x in bars.items():
         for d in x["day"][liquid(x) & (x["day"] >= FIRST.toordinal())]:
             by.setdefault(int(d), []).append(s)
-    todo = [d for d in sorted(by) if not (folder / f"{d}.pkl").exists()]
+    today = datetime.now(NY).toordinal()
+    todo = [d for d in sorted(by) if d < today and not (folder / f"{d}.pkl").exists()]
     todo = [d for start in range(8) for d in todo[start::8]]
     print(f"Order prices: {len(todo):,} days, {np.mean([len(v) for v in by.values()]):,.0f} stocks a day", flush=True)
     async with httpx.AsyncClient(timeout=60) as client:
