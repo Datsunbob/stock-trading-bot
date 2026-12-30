@@ -151,12 +151,34 @@ def company_index(names: dict) -> dict:
 _TICKER = re.compile(r"\((?:NYSE|NASDAQ|Nasdaq|NasdaqGS|NYSE American|NYSEAMERICAN|AMEX)\s?:\s?([A-Z.]{1,5})\)")
 
 
-def companies(title: str, index: dict, names: dict) -> list:
+_PAGE = re.compile(r"stock (price|quote)|quotes? (and|&) news|price today|live ticker|stock analysis & news|\bform [\d-]+\w*\b|market (size|report|is|to)\b.*(cagr|forecast|20[23]\d)|\bCAGR\b", re.I)  # standing pages and paid market reports
+_SHARED = {"nasdaq", "williams", "citizens", "atlantic", "north american", "morningstar", "quantum", "commercial vehicle", "here", "people", "meet", "medicines", "popular", "city", "employers", "team", "sound", "coffee", "home", "at home", "american battery", "jinko"}
+
+
+def everyday(files, index: dict) -> set:
+    """Phrases of the index that headlines also write in small letters. Those are ordinary words, not only names."""
+    small, big = defaultdict(int), defaultdict(int)
+    for path in files:
+        with gzip.open(path, "rt") as f:
+            for _, _, title, _ in json.load(f)["rows"]:
+                raw = title.split()
+                flat = [_plain(w) for w in raw]
+                for i in range(len(raw)):
+                    for n in (1, 2, 3):
+                        k = " ".join(flat[i:i + n])
+                        if k in index:
+                            (small if raw[i][:1].islower() else big)[k] += 1
+    return {k for k in small if small[k] >= 2 and small[k] > (0.3 if " " in k else 0.05) * (small[k] + big[k])} | _SHARED
+
+
+def companies(title: str, index: dict, names: dict, near=99) -> list:
     """Symbols of the companies a headline names, in order. The name must be capitalised as in a name."""
-    hit = [(m.start(), m[1]) for m in _TICKER.finditer(title) if m[1] in names]
+    hit = [(0, m[1]) for m in _TICKER.finditer(title) if m[1] in names]
+    if hit:  # an exchange and ticker in the headline settles it
+        return list(dict.fromkeys(s for _, s in hit))
     raw = title.split()
     flat = [_plain(w) for w in raw]
-    for i in range(len(raw)):
+    for i in range(min(len(raw), near)):
         if not flat[i] or not raw[i][:1].isupper() and not raw[i][:1].isdigit():
             continue
         for n in range(min(5, len(raw) - i), 0, -1):
@@ -172,6 +194,7 @@ def companies(title: str, index: dict, names: dict) -> list:
 KINDS = [
     ("lawyer_ad", r"class action|investor alert|shareholder alert|law (firm|offices)|deadline (alert|reminder)|investigat\w+ on behalf|rosen|levi & korsinsky|pomerantz|securities (fraud|litigation)|encourages? .*investors"),
     ("holding_notice", r"(shares|stake|position|holdings?) (in|of|sold|bought|acquired|purchased|cut|raised|lifted|decreased|increased).*|\b(buys|sells|acquires|purchases) [\d,]+ shares|insider (selling|buying|sold)|\bstake in\b"),
+    ("results_date", r"\b(to|will) (announce|report|release|host|issue|post|discuss|webcast|present|participate)\b|\bto hold\b.*(call|conference|webcast|meeting)|\b(announces?|sets?|schedules?)\b.*\b(date|schedule|timing)\b|conference call|transcript|ahead of .*(earnings|results)|earnings preview|what to expect"),
     ("offering", r"\b(prices|pricing|announces|proposed|launch\w*|upsized|closes|closing)\b.*\b(offering|senior notes|convertible notes|share sale)\b"),
     ("downgrade", r"\bdowngrad"), ("upgrade", r"\bupgrad"),
     ("target_cut", r"(price (target|objective)|\bpt\b).*(cut|lower|reduc|trim|slash|drop)|(cut|lower|reduc|trim|slash)\w*.*(price (target|objective)|\bpt\b)"),
@@ -219,19 +242,25 @@ def events(root):
     with open(root / "daily.pkl", "rb") as f:
         names = pickle.load(f)["names"]
     index = company_index(names)
+    files = sorted((root / "press2").glob("*.json.gz"))
+    drop = everyday(files[::12], index)
+    print(f"Press: {len(drop & set(index)):,} company names are also everyday words and are left out: {sorted(drop & set(index))[:80]}", flush=True)
+    index = {k: v for k, v in index.items() if k not in drop}
     out, seen, count, told = [], {}, defaultdict(int), {}
     tried, sample = 7, []
-    for path in sorted((root / "press2").glob("*.json.gz")):
+    for path in files:
         with gzip.open(path, "rt") as f:
             rows = json.load(f)["rows"]
         for ts, source, title, url in sorted(rows):
             if is_old(url, ts):
                 continue
-            found = companies(title, index, names)
+            if _PAGE.search(title):
+                continue
+            found = companies(title, index, names, 4 if source in WIRES else 99)  # a release opens with whose it is
             if not found or len(found) > 2:
                 continue
             s, k = found[0], kind(title)
-            if k not in ("other", "lawyer_ad", "holding_notice"):  # who had the story, and when
+            if k not in ("other", "lawyer_ad", "holding_notice", "results_date", "pick"):  # who had the story, and when
                 told.setdefault((s, topic(k), path.name[:10]), {}).setdefault(source, ts)
             key = (s, _plain(title)[:60])
             if ts - seen.get(key, 0) < 7 * 86400:  # the same headline again, from anyone, is not new

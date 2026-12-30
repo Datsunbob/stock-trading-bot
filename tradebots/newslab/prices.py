@@ -3,10 +3,12 @@ for each stock while it was liquid enough to trade."""
 import asyncio
 import os
 import pickle
+import time
 from datetime import datetime, timedelta, timezone
 
 import httpx
 import numpy as np
+import orjson
 
 from .. import config, data
 from ..catalyst_desk import FUNDS
@@ -14,7 +16,7 @@ from ..config import NY
 
 START = datetime(2018, 9, 1, tzinfo=timezone.utc)  # a year more than the news, for each stock's link to the market
 FIRST = datetime(2019, 9, 25, tzinfo=timezone.utc)
-MIN_PRICE, MIN_DOLLARS = 5.0, 20e6
+MIN_PRICE, MIN_DOLLARS = 5.0, 50e6  # raised from $20 million before any result was seen, to keep the download to one evening
 BARS = f"{data._ALPACA}/bars"
 
 
@@ -40,7 +42,7 @@ class Slow:
                 return {}
             r.raise_for_status()
             self.count += 1
-            return r.json()
+            return orjson.loads(r.content)
 
     async def bars(self, symbols, timeframe, start, end, adjustment):
         token = None
@@ -87,7 +89,7 @@ async def daily(root):
 
 
 def liquid(x: dict) -> np.ndarray:
-    """For each day, judged on the 20 days before it: at least $5 a share and $20 million traded a day."""
+    """For each day, judged on the 20 days before it: at least $5 a share and $50 million traded a day."""
     n = len(x["raw"])
     ok = np.zeros(n, bool)
     if n > 20:
@@ -112,7 +114,7 @@ async def minutes(root):
     print(f"5-minute prices: {len(want):,} liquid stocks, {len(todo):,} still to download", flush=True)
     limit = datetime.now(timezone.utc) - timedelta(minutes=16)
     async with httpx.AsyncClient(timeout=60) as client:
-        slow, gate, done = Slow(client), asyncio.Semaphore(6), [0]
+        slow, gate, done, began = Slow(client), asyncio.Semaphore(20), [0], time.time()
 
         async def one(s):
             async with gate:
@@ -125,8 +127,8 @@ async def minutes(root):
                 np.savez_compressed(tmp, t=(m[:, 0] // 300).astype(np.int32), c=m[:, 1].astype(np.float32), w=m[:, 2].astype(np.float32), v=m[:, 3].astype(np.float32))
                 tmp.replace(folder / f"{s}.npz")
                 done[0] += 1
-                if done[0] % 50 == 0:
-                    print(f"5-minute prices: {len(todo) - done[0]:,} stocks to go, {slow.count:,} requests", flush=True)
+                if done[0] % 10 == 0:
+                    print(f"5-minute prices: {len(todo) - done[0]:,} stocks to go, {slow.count:,} requests, {60 * slow.count / (time.time() - began):.0f} a minute", flush=True)
 
         await asyncio.gather(*(one(s) for s in todo))
 

@@ -120,6 +120,8 @@ def test_headlines_find_the_right_company_and_kind():
     assert find("Pfizer's vaccine wins FDA approval") == ["PFE"] and find("Analysts raise their target on oil") == []
     assert find("Acadia Healthcare Reports Second Quarter Results") == ["ACHC"] and find("ACADIA Pharmaceuticals (NASDAQ: ACAD) slides") == ["ACAD"]
     assert press.kind("Boeing downgraded to Hold at Jefferies") == "downgrade" and press.kind("Acme Reports Third Quarter 2024 Results") == "results"
+    assert find("Volatility before earnings at Pfizer - Boeing (NYSE:BA)") == ["BA"] and press.kind("Acme to Report Third Quarter Results on May 2") == "results_date"
+    assert press._PAGE.search("GME Stock Price | GameStop Corp. Stock Quote") and not press._PAGE.search("GameStop stock jumps 40% on earnings")
     assert press.kind("Acme Prices $200 Million Public Offering") == "offering" and press.kind("XYZ Deadline Alert: class action") == "lawyer_ad"
 
 
