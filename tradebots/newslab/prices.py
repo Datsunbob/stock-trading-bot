@@ -4,6 +4,7 @@ import asyncio
 import os
 import pickle
 import time
+from collections import Counter
 from datetime import datetime, timedelta, timezone
 
 import httpx
@@ -25,14 +26,22 @@ class Slow:
 
     def __init__(self, client, per_minute=float(os.environ.get("PER_MINUTE", 50))):
         self.client, self.gap, self.lock, self.count = client, 60 / per_minute, asyncio.Lock(), 0
+        self.tally, self.spent, self.said = Counter(), 0.0, time.time()
 
     async def get(self, url, params):
         while True:
             async with self.lock:
                 await asyncio.sleep(self.gap)
+            began = time.time()
+            if began - self.said > 60:
+                print(f"Alpaca: {dict(self.tally)} in the last minute, {self.spent / max(sum(self.tally.values()), 1):.1f} seconds each", flush=True)
+                self.tally, self.spent, self.said = Counter(), 0.0, began
             try:
                 r = await self.client.get(url, params=params, headers=data._alpaca_headers())
-            except httpx.TransportError:
+                self.tally[r.status_code] += 1
+                self.spent += time.time() - began
+            except httpx.TransportError as e:
+                self.tally[type(e).__name__] += 1
                 await asyncio.sleep(3)
                 continue
             if r.status_code == 429 or r.status_code >= 500:
