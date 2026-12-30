@@ -24,6 +24,7 @@ from .index_bots import IndexDesk
 from .stock_desk import StockDesk
 from .data import NY
 from .engine import LEVERAGED_BOOK, LONG_BOOK
+from .news_desk import NewsDesk
 from .repair import from_real_start, repair
 from .research import VERSION, choose_universe, confirm_on_five_minutes, load_outlook, pick_bots, research, terms_at
 from .strategies import BY_ID, STRATEGIES
@@ -42,6 +43,7 @@ class Service:
         self.desk = Desk(self.store)
         self.index = IndexDesk(self.store)
         self.stocks = StockDesk(self.store, config.DATA_DIR / "stocks")
+        self.signals = NewsDesk(self.store)
         self.catalyst = CatalystDesk(self.store, config.DATA_DIR / "catalyst")
         self.fast = fast.FastDesk(self.store, config.DATA_DIR / "fast")
         self.daily, self.results, self.universe = {}, None, None
@@ -295,7 +297,7 @@ async def lifespan(_):
     stops.mark(service)
     tasks = [asyncio.create_task(service.research_loop()), asyncio.create_task(service.live_loop()), asyncio.create_task(service.fast.clock())]
     if config.ALPACA_KEY:
-        tasks += [asyncio.create_task(service.fast.stream()), asyncio.create_task(service.catalyst.loop()), asyncio.create_task(service.index.loop()), asyncio.create_task(service.stocks.loop()), asyncio.create_task(service.catalyst.news_loop()), asyncio.create_task(history(service))]
+        tasks += [asyncio.create_task(service.fast.stream()), asyncio.create_task(service.catalyst.loop()), asyncio.create_task(service.index.loop()), asyncio.create_task(service.stocks.loop()), asyncio.create_task(service.signals.feed_loop()), asyncio.create_task(service.signals.loop()), asyncio.create_task(service.catalyst.news_loop()), asyncio.create_task(history(service))]
     yield
     for t in tasks:
         t.cancel()
@@ -546,6 +548,12 @@ async def catalyst_anatomy():
 async def fast_luck():
     """The 45-minute to 4-hour bots' test on real and on scrambled prices."""
     return _plain(_overnight("fast_luck", "2026-12-30", lambda: fast.luck(service.fast.folder)))
+
+
+@app.get("/api/news")
+def news_bots():
+    """One bot per news signal, the bot that needs sources to agree, and the one that buys at random times."""
+    return _plain(service.signals.page())
 
 
 @app.get("/api/stocks")

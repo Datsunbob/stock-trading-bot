@@ -65,6 +65,11 @@ th:first-child,td:first-child,.t{text-align:left}tbody tr[data-t]{cursor:pointer
   <p class="dim" id="snote" style="margin:0 0 8px"></p>
   <div class="stats" id="stop"></div>
   <div class="scroll" style="margin-top:12px"><table><thead><tr><th class="t">Strategy<th>Live PnL<th>Live against S&amp;P 500<th>2020–23 a year<th>S&amp;P 500<th>Worst drop<th>2024–26 a year<th>2017–19 a year<th class="t">Holds</tr></thead><tbody id="stocks"></tbody></table></div></section>
+<section class="card wide" id="ncard" hidden><h2>News signal bots <small id="ncount"></small></h2>
+  <p class="dim" id="nnote" style="margin:0 0 8px"></p>
+  <div class="scroll"><table><thead><tr><th class="t">Signal<th>Live PnL<th>Live against S&amp;P 500<th class="t">Trades it as<th>Weight<th>Right<th>Half the move done in<th>Moved before the news<th>2023–24 against S&amp;P 500<th>2025–26 against it<th class="t">Verdict<th class="t">Holds</tr></thead><tbody id="nbots"></tbody></table></div>
+  <h2 style="margin-top:16px">Latest news read <small id="nfeeds"></small></h2>
+  <div class="scroll" style="max-height:300px"><table><thead><tr><th class="t">Time<th>Stock<th class="t">Signal<th class="t">Says<th class="t">What happened</tr></thead><tbody id="nevents"></tbody></table></div></section>
 <section class="card wide"><h2>Catalyst bots: your trading rules <small id="ccount"></small></h2>
   <p class="dim" id="cnote" style="margin:0 0 8px"></p>
   <div class="stats" id="ctop"></div>
@@ -208,6 +213,15 @@ let coff=0,cgroup='all';const yes=x=>x==null?'–':x?'✓':'✗';async function 
  $('cdays').innerHTML=d.days.map(x=>`<tr><td>${x.day}<td>${colored(x.pnl/T.bots)}<td>${x.up} / ${x.down}<td>${x.trades}<td>${pct(x.spy,2)}<td>${pct(x.qqq,2)}</tr>`).join('')||'<tr><td colspan="6" class="t dim">The first report comes after the first session.</td></tr>'}
 $('csort').onchange=()=>{coff=0;cat()};let cdeb;$('cq').oninput=()=>{clearTimeout(cdeb);cdeb=setTimeout(()=>{coff=0;cat()},300)};$('cprev').onclick=()=>{coff=Math.max(0,coff-25);cat()};$('cnext').onclick=()=>{coff+=25;cat()};setInterval(()=>{if(!document.hidden)cat()},20000)
 $('cbots').onclick=async e=>{let b=e.target.dataset.resume;if(b){e.target.disabled=true;await fetch('/api/catalyst/resume/'+encodeURIComponent(b),{method:'POST'});cat()}}
+const wait=m=>m==null?'–':m<60?Math.round(m)+' min':(m/60).toFixed(1)+' h';
+async function newsBots(){try{var d=await get('/api/news')}catch{return}
+ $('ncard').hidden=!d.bots.length;if(!d.bots.length)return;$('ncount').textContent=(d.bots.length-2)+' signals, '+d.status.toLowerCase();
+ $('nnote').textContent='Each signal trades its own $1,000. The agreement bot trades only when at least two independent kinds of source point the same way and none disagrees. Idle money sits in the S&P 500. '+(d.tested?d.tested+' signals were tested.':'');
+ let order=b=>b.id=='matrix'?-1:b.id=='random'?999:b.rule.rank??500,vs=x=>x?colored((x.money-x.spy)/1000,v=>pct(v)):'–';
+ $('nbots').innerHTML=d.bots.sort((a,b)=>order(a)-order(b)).map(b=>{let q=b.rule||{},s=q.speed||{},own=b.id!='matrix'&&b.id!='random';return `<tr><td class="t" style="min-width:210px;white-space:normal">${esc(b.id=='matrix'?'Agreement bot (decision matrix)':b.id=='random'?'Same stocks at random times':q.name)} ${b.id=='random'?'<span class="tag">For comparison</span>':''}<td>${colored(b.pnl)}<td>${b.over_spy==null?'–':colored(b.over_spy)}<td class="t">${own?(q.mode=='follow'?(q.sign>0?'With the first move':'Against the first move'):q.sign>0?'Buy':'Short')+', '+(q.hold?q.hold+(q.hold>1?' days':' day'):'same day'):'–'}<td>${own?Math.round(q.weight*100)+'%':'–'}<td>${q.right==null?'–':Math.round(q.right*100)+'%'}<td>${wait(s.half_minutes)}<td>${s.early_share==null?'–':Math.round(s.early_share*100)+'%'}<td>${vs(q.select)}<td>${vs(q.exam)}<td class="t">${own?q.proven?'Proven':q.qualifies?'Passed, not proven':'Near miss':'–'}<td class="t">${esc(b.holds.map(h=>(h.side<0?'short ':'')+h.ticker).join(', '))||'–'}`}).join('');
+ $('nfeeds').textContent=Object.entries(d.feeds).map(([k,v])=>k+(v.problem?': problem':v.ok?' '+new Date(v.ok).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):'')).join(', ');
+ $('nevents').innerHTML=d.events.map(e=>`<tr><td class="t">${new Date(e.t*1000).toLocaleString([],{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}<td>${esc(e.sym)}<td class="t">${esc(e.signal.replace(/_/g,' '))}<td class="t" style="white-space:normal;min-width:220px">${esc(e.title.startsWith('http')?'SEC filing':e.title)||'–'}<td class="t">${esc(e.used||'waiting for the next order time')}`).join('')}
+setInterval(()=>{if(!document.hidden)newsBots()},60000);
 async function stockBots(){try{var d=await get('/api/stocks')}catch{return}
  let c=d.rows.find(r=>r.candidate),r=d.random,y=x=>x?(x.cagr<0?'−':'')+Math.abs(x.cagr).toFixed(1)+'%':'<span class="dim">not opened</span>'
  $('snote').textContent=`${d.status}. One strategy is on trial and unproven: its rule was fixed before it traded. After 12 months it has to beat holding the S&P 500 after costs, beat 95% of 200 portfolios of random stocks, and still beat the S&P 500 without its three best stocks. The others are only being watched: they were ahead in 2020 to 2023, the years used for choosing, so those figures flatter them.`
@@ -219,7 +233,7 @@ async function stopList(){try{var d=await get('/api/stops')}catch{return}
  $('stopcard').hidden=!d.stopped;$('stopcount').textContent=`${(d.bots-d.stopped).toLocaleString()} running, ${d.stopped.toLocaleString()} stopped`
  $('stops').innerHTML=d.groups.sort((a,b)=>!!b.stopped-!!a.stopped||b.bots-a.bots).map(g=>`<tr><td class="t">${esc(g.group)}<td class="t" style="min-width:220px;white-space:normal">${g.stopped?esc(g.stopped):'<span class="dim">Running</span>'}<td>${g.bots.toLocaleString()}<td>${colored(g.live)}<td>${colored(g.average)}<td>${g.closed.toLocaleString()}<td>${g.closed?Math.round(100*g.won/g.closed)+'%':'–'}<td>${g.cost?money(g.cost):'–'}<td>${g.open}<td>${g.stopped?`<button data-undo="${esc(g.stopped)}">Restart</button>`:''}</tr>`).join('')}
 $('stops').onclick=async e=>{let r=e.target.dataset.undo;if(r){e.target.disabled=true;await fetch('/api/stops/undo?'+new URLSearchParams({reason:r}),{method:'POST'});stopList();live();fastBots();cat()}};setInterval(()=>{if(!document.hidden)stopList()},60000)
-let had=false;async function tick(){try{S=await get('/api/state');paint();if(!had&&S.summary){had=true;rank();live();fastBots();stopList();stockBots()}}catch(e){$('notice').hidden=false;$('notice').textContent='Lost contact with the bots. Retrying.'}setTimeout(tick,document.hidden?60000:S?.open?5000:20000)}
+let had=false;async function tick(){try{S=await get('/api/state');paint();if(!had&&S.summary){had=true;rank();live();fastBots();stopList();stockBots();newsBots()}}catch(e){$('notice').hidden=false;$('notice').textContent='Lost contact with the bots. Retrying.'}setTimeout(tick,document.hidden?60000:S?.open?5000:20000)}
 tick();cat();indexBots();setInterval(()=>{if(!document.hidden)indexBots()},60000);setInterval(()=>{if(!document.hidden&&S?.open)candles()},20000)
 </script>
 </body>
