@@ -254,7 +254,7 @@ class Account:
     FRESH = {"settled": CASH, "unsettled": [], "open": {}, "trades_today": 0, "banned": [], "day_start": CASH, "halted_day": False, "halted": False, "trades": 0, "won": 0}
 
     def __init__(self, plan: Plan, state: dict | None = None):
-        self.lag = 1
+        self.lag, self.stopped = 1, ""
         self.notes = []  # (stock, what happened, price), for alerts
         self.plan, self.s, self.log = plan, json.loads(json.dumps(self.FRESH | (state or {}))), []
 
@@ -274,7 +274,7 @@ class Account:
     def wants(self, x: Setup) -> bool:
         p, s = self.plan, self.s
         return ((p.entry == "both" or p.entry == x.entry) and (p.catalyst == "any" or (x.aplus if p.catalyst == "aplus" else p.catalyst in x.kinds))
-                and not s["halted"] and not s["halted_day"] and len(s["open"]) < MAX_OPEN and s["trades_today"] < MAX_TRADES and x.symbol not in s["open"] and x.symbol not in s["banned"])
+                and not self.stopped and not s["halted"] and not s["halted_day"] and len(s["open"]) < MAX_OPEN and s["trades_today"] < MAX_TRADES and x.symbol not in s["open"] and x.symbol not in s["banned"])
 
     def enter(self, x: Setup, price: float, now) -> bool:
         level = x.stops[self.plan.stop]
@@ -312,6 +312,8 @@ class Account:
     def touch(self, t, o, h, l, now):
         """Prices that traded while the stop and target rested at the broker. If both were reached, the stop is taken first."""
         p = self.s["open"][t]
+        if self.stopped:
+            return self._sell(t, p["qty"], o * (1 - STOP_SLIP), now, "bot stopped")
         if l <= p["stop"]:
             return self._stop_out(t, min(o, p["stop"]), now)
         if not p["half"] and h >= p["target"]:

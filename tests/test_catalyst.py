@@ -200,3 +200,13 @@ def test_trade_quality():
     out = trade_quality(real, [real.assign(r=0.0), real.assign(r=0.1)])
     assert [r["label"] for r in out] == ["All years", "2025", "2026"] and abs(out[0]["r"] - 0.2) < 1e-9 and out[0]["trades"] == 20
     assert out[0]["days"] == 20 and out[0]["random_range"] == [0.0, 0.1] and 0.05 < out[0]["error"] < 0.09
+
+
+def test_anatomy_adds_up():
+    from tradebots.anatomy import dissect
+    b = day(); x = find(b)
+    out = dissect([{"day": 20260105 + i, "n": 78, "bars": {"AAA": b}, "follow": {}, "setups": x} for i in range(3)])
+    t = {(r["by"], r["value"], r["side"]): r for r in out["trades"]}
+    assert t["all", "all", "net"]["n"] == sum(r["n"] for r in out["trades"] if r["by"] == "exit" and r["side"] == "net")
+    assert t["all", "all", "gross"]["mean"] > t["all", "all", "net"]["mean"] and 0 < out["share_of_money_at_work"] < 1
+    assert {r["value"] for r in out["after_basis_points"] if r["by"] == "after"} == {"15 min", "30 min", "1 hour", "2 hours", "close"}
