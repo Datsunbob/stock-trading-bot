@@ -58,7 +58,7 @@ def betas(stock: dict, spy: dict) -> np.ndarray:
     at = np.searchsorted(spy["day"], stock["day"])
     at = np.minimum(at, len(spy["day"]) - 1)
     x, y = np.log(spy["c"][at]), np.log(stock["c"])
-    x, y = np.diff(x, prepend=x[0]), np.clip(np.diff(y, prepend=y[0]), -0.5, 0.5)
+    x, y = np.diff(x, prepend=x[0]), np.diff(y, prepend=y[0])
     s = [np.insert(np.cumsum(v), 0, 0) for v in (x, y, x * y, x * x)]
     n = len(x)
     hi = np.maximum(np.arange(n) - 4, 0)
@@ -99,18 +99,19 @@ def measure(times, b, spy5, clock, stock, spy) -> dict | None:
     past = np.where(before <= clock.open[k], clock.close[k - 2], np.minimum(clock.open[k - 1] + into, clock.close[k - 1]))
     out = {"pre": ab(p0, last_price(b, past), m0, last_price(spy5, past))}
     for w in WALL:
-        out[f"w{w}"] = ab(last_price(b, slot + w // 5), p0, last_price(spy5, slot + w // 5), m0)
+        at = np.floor((times + 60 * w) / 300).astype(int)
+        out[f"w{w}"] = ab(last_price(b, at), p0, last_price(spy5, at), m0)
     # one full session of trading after the news
     end = np.where(slot <= clock.open[k], clock.close[k], np.minimum(clock.open[np.minimum(k + 1, len(clock.day) - 1)] + np.maximum(slot - clock.open[k], 0), clock.close[np.minimum(k + 1, len(clock.day) - 1)]))
     out["day"] = ab(last_price(b, end), p0, last_price(spy5, end), m0)
     pe, at = fill_price(b, entry)
     me, _ = fill_price(spy5, np.where(at >= 0, at, entry))
-    good &= at >= 0
+    good &= (at >= 0) & (at < clock.close[k])
     out["gap"] = ab(pe, p0, me, m0)                       # gone before we can buy
     out["react"] = ab(last_price(b, entry), p0, last_price(spy5, entry), m0)  # known when the order is sent
     for h in HOLDS:
         x = np.minimum(k + h, len(clock.day) - 1)
-        full = (k + h < len(clock.day)) & ((h > 0) | (clock.close[k] - entry >= 6))
+        full = (k + h < len(clock.day)) & ((h > 0) | (clock.close[k] - at >= 6))
         # a stock that stopped trading is sold at its last price
         i = np.searchsorted(b["t"], clock.close[x]) - 1
         px = np.where((i >= 0) & full, b["c"][np.maximum(i, 0)].astype(float), np.nan)
@@ -124,14 +125,15 @@ def measure(times, b, spy5, clock, stock, spy) -> dict | None:
 
 
 def prepare(stock, spy):
-    r = np.diff(np.log(stock["c"]), prepend=np.nan)
-    c = np.nan_to_num(r)
+    at = np.minimum(np.searchsorted(spy["day"], stock["day"]), len(spy["day"]) - 1)
+    stock["beta"] = betas(stock, spy)
+    c = np.diff(np.log(stock["c"]), prepend=np.nan) - np.nan_to_num(stock["beta"], nan=1.0) * np.diff(np.log(spy["c"][at]), prepend=np.nan)
+    c = np.nan_to_num(c)
     n = np.arange(len(c))
     s1, s2 = np.insert(np.cumsum(c), 0, 0), np.insert(np.cumsum(c * c), 0, 0)
     lo = np.maximum(n - 60, 0)
     m = np.maximum(n - lo, 1)
     stock["vol"] = np.sqrt(np.maximum((s2[n] - s2[lo]) / m - ((s1[n] - s1[lo]) / m) ** 2, 1e-8))
-    stock["beta"] = betas(stock, spy)
     return stock
 
 
@@ -194,7 +196,7 @@ def once_a_day(x) -> np.ndarray:
     return np.sort(order[np.insert((np.diff(key) != 0).any(axis=0), 0, True)])
 
 
-def clustered(y, day, block=20) -> tuple[float, float]:
+def clustered(y, day, block=40) -> tuple[float, float]:
     """Mean, and its error when blocks of sessions, not single trades, are the independent observations."""
     if len(y) < 2:
         return float("nan"), float("nan")
@@ -215,8 +217,9 @@ def net(x, i, mode, sign, h):
 def within(x, i, split, h):
     """Events that enter and leave inside one period, so no result leaks across a boundary."""
     a, z = (d.toordinal() for d in SPLITS[split])
-    out = x["day_no"][i] + np.ceil(h * 7 / 5)
-    return i[(x["day_no"][i] >= a) & (out < z) & np.isfinite(x[f"h{h}"][i])]
+    days = np.append(x["clock"].day, np.full(max(HOLDS) + 1, 10 ** 7))
+    side = np.isfinite(x["react"][i]) & (x["react"][i] != 0)  # no first reaction, no order in "follow" mode; dropped in both so they compare
+    return i[(x["day_no"][i] >= a) & (days[x["k"][i] + h] < z) & np.isfinite(x[f"h{h}"][i]) & side]
 
 
 def learn(x, i) -> dict | None:
@@ -237,7 +240,7 @@ def learn(x, i) -> dict | None:
 
 def speed(x, i, mode, sign) -> dict:
     """Did prices move before the news, and how fast afterwards?"""
-    d = sign * (np.sign(x["day"][i]) if mode == "follow" else 1.0)
+    d = sign * (np.sign(x["react"][i]) if mode == "follow" else 1.0)
     ok = np.isfinite(x["pre"][i]) & np.isfinite(x["day"][i])
     i, d = i[ok], (d[ok] if np.ndim(d) else d)
     if len(i) < 20:

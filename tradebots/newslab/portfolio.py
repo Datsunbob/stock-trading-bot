@@ -35,17 +35,18 @@ def account(trades, clock, spy5, closes, first, last, cash=1000.0):
             if put < 0.5 * SHARE * equity:
                 continue
             spy_units -= put * (1 + SPY_COST) / m
-            held[s] = {"put": put * (1 - COST), "side": side, "price": price, "until": k + hold, "mark": put * (1 - COST), "in": k, "paid": put, "m": m}
+            held[s] = {"put": put * (1 - COST), "side": side, "price": price, "until": k + hold, "mark": put * (1 - COST), "last": price, "fee": 0.0, "in": k, "paid": put, "m": m}
         m = float(at_close[k])
         for s in list(held):
             p = held[s]
             price = closes(s, k)
             if np.isfinite(price):
-                p["mark"] = max(worth(p, price), 0.0)
+                p["last"] = price
             if p["side"] < 0:
-                p["mark"] -= p["put"] * BORROW / 252
+                p["fee"] += p["put"] * BORROW / 252
+            p["mark"] = worth(p, p["last"]) - p["fee"]  # a short that more than doubles costs more than was set aside
             if k >= p["until"]:
-                got = max(p["mark"] - p["put"] * COST, 0.0)
+                got = p["mark"] - p["put"] * p["last"] / p["price"] * COST
                 spy_units += got * (1 - SPY_COST) / m
                 done.append((s, p["in"], k, p["side"], got / p["paid"] - 1, got / p["paid"] - m / p["m"]))
                 del held[s]
@@ -54,7 +55,7 @@ def account(trades, clock, spy5, closes, first, last, cash=1000.0):
     return np.array(curve), np.array(index), done
 
 
-def excess_low(curve, index, cash=1000.0, seed=3, block=20, n=2000) -> tuple[float, float, float]:
+def excess_low(curve, index, cash=1000.0, seed=3, block=40, n=2000) -> tuple[float, float, float]:
     """Yearly log return above SPY: the average, its lower 10% bound, and the chance of seeing it if the true edge were zero."""
     g = np.diff(np.log(np.insert(curve, 0, cash))) - np.diff(np.log(np.insert(index, 0, cash)))
     rng, m = np.random.default_rng(seed), len(g)
@@ -80,7 +81,7 @@ def weight(x, i, rule) -> dict:
 def signal_trades(x, i, rule, name=""):
     """The orders one signal gives, in time order."""
     d = rule["sign"] * (np.sign(x["react"][i]) if rule["mode"] == "follow" else np.ones(len(i)))
-    keep = d != 0
+    keep = np.isfinite(d) & (d != 0)
     i, d = i[keep], d[keep]
     pe = x["price"][i]
     order = np.lexsort((x["t"][i], x["entry"][i]))
@@ -96,14 +97,16 @@ def matrix_trades(x, chosen: dict, family, origin):
     for i in mine:
         r = chosen[int(x["sig"][i])]
         side = r["sign"] * (np.sign(x["react"][i]) if r["mode"] == "follow" else 1)
+        if not np.isfinite(side):
+            continue
         now = float(x["t"][i])
         near = [e for e in near if e["sym"] == x["sym"][i] and now - e["t"] <= AGREE_HOURS * 3600 and x["k"][i] <= e["until"]]
         near.append({"sym": x["sym"][i], "t": now, "until": x["k"][i] + r["hold"], "side": side, "w": r["weight"], "family": family(int(x["sig"][i])), "origin": origin(i), "stale": bool(x["stale"][i])})
-        ok = [e for e in near if e["side"]]
+        ok = [e for e in near if e["side"] and not e["stale"]]
         if near[-1]["stale"] or len({e["side"] for e in ok}) != 1:
             continue
         best = {}
-        for e in sorted((e for e in ok if e["w"] > 0 and not e["stale"]), key=lambda e: -e["w"]):
+        for e in sorted((e for e in ok if e["w"] > 0), key=lambda e: -e["w"]):
             if e["family"] not in best and e["origin"] not in {b["origin"] for b in best.values()}:
                 best[e["family"]] = e
         score = sum(e["w"] * e["side"] for e in best.values())
@@ -137,7 +140,7 @@ def evaluate(x, spy5, closes, family, origin, top=10) -> dict:
             m, e = clustered(y, x["day_no"][j])
             curve, index, done = account(signal_trades(x, j, rule), clock, spy5, closes, *bounds(clock, split))
             mean, low, p = excess_low(curve, index)
-            row[split] = {"n": len(y), "days": len(np.unique(x["day_no"][j])), "net": m, "error": e, "random": float(f.mean()) if len(f) else None, "right": float((y > 0).mean()) if len(y) else None,
+            row[split] = {"n": len(y), "days": len({t[1] for t in done}), "net": m, "error": e, "random": float(f.mean()) if len(f) else None, "right": float((y > 0).mean()) if len(y) else None,
                           "money": float(curve[-1]), "spy": float(index[-1]), "edge": mean, "edge_low": low, "p": p, "trades": len(done), "curve": [round(float(v), 2) for v in curve[::5]]}
             if split == "select":
                 row |= weight(x, j, rule) if len(j) else {"raw_weight": 0.0}
@@ -153,9 +156,9 @@ def evaluate(x, spy5, closes, family, origin, top=10) -> dict:
         r["qualifies"] = z["edge_low"] > 0 and r["beats_random"]
         if not r["beats_random"]:
             r["raw_weight"] = 0.0
-    keys = {r["code"]: set(zip(x["sym"][real[r["code"]]], x["day_no"][real[r["code"]]])) for r in fit}
+    keys = {r["code"]: set(zip(x["sym"][j], x["day_no"][j])) for r in fit for j in [within(x, real[r["code"]], "select", r["hold"])]}
     chosen = []
-    for r in sorted(fit, key=lambda r: -r["select"]["edge_low"]):
+    for r in sorted(fit, key=lambda r: (not r["qualifies"], -r["select"]["edge_low"])):  # ten were asked for, so near misses fill the list, marked as such
         a = keys[r["code"]]
         if all(len(a & keys[o["code"]]) <= 0.5 * min(len(a), len(keys[o["code"]])) for o in chosen):
             chosen.append(r)

@@ -20,7 +20,7 @@ from ..config import NY
 LIST = "https://storage.googleapis.com/data.gdeltproject.org/gdeltv3/gal/{:%Y%m%d%H%M}00.gal.json.gz"
 FIRST = date(2020, 1, 2)
 HOURS = (6, 20)      # New York
-LATENCY = 120        # the list appears a little after its minute
+LATENCY = 300        # the list appears a few minutes after its minute
 SOURCES = {"prnewswire.com": "PR Newswire", "globenewswire.com": "GlobeNewswire", "businesswire.com": "Business Wire", "accesswire.com": "Accesswire", "accessnewswire.com": "Accesswire", "newsfilecorp.com": "Newsfile",
            "reuters.com": "Reuters", "cnbc.com": "CNBC", "bloomberg.com": "Bloomberg", "wsj.com": "Wall Street Journal", "ft.com": "Financial Times", "marketwatch.com": "MarketWatch", "barrons.com": "Barron's", "investors.com": "Investor's Business Daily",
            "finance.yahoo.com": "Yahoo Finance", "benzinga.com": "Benzinga", "seekingalpha.com": "Seeking Alpha", "fool.com": "Motley Fool", "investing.com": "Investing.com", "zacks.com": "Zacks", "thestreet.com": "TheStreet", "businessinsider.com": "Business Insider",

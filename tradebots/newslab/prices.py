@@ -106,7 +106,7 @@ async def minutes(root):
     want = {}
     for s, x in bars.items():
         days = x["day"][liquid(x) & (x["day"] >= first)]
-        if s == "SPY" or len(days) >= 60:
+        if s == "SPY" or len(days) >= 20:
             want[s] = (first if s == "SPY" else days[0] - 5, max(x["day"][-1] if s == "SPY" else days[-1] + 35, days[-1] if len(days) else 0))
     todo = sorted((s for s in want if not (folder / f"{s}.npz").exists()), key=lambda s: (s != "SPY", -float(np.median(bars[s]["dollars"][-250:]))))
     print(f"5-minute prices: {len(want):,} liquid stocks, {len(todo):,} still to download", flush=True)
