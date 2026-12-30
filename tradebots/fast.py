@@ -384,7 +384,7 @@ class FastBot:
         self.id, self.ticker, self.size, self.book = row["id"], row["ticker"], row["size"], row["book"]
         self.rule, self.info, self.s, self.saved = BY_ID[row["strategy"]], json.loads(row["info"]), self.FRESH | json.loads(row["state"]), row["state"]
         self.terms, self.lev = terms(self.ticker), exposure(self.book, self.ticker, self.size)
-        self.hold, self.done = self.size >= HOLD, []
+        self.hold, self.done, self.stopped = self.size >= HOLD, [], ""
 
     def equity(self, price):
         s = self.s
@@ -422,6 +422,11 @@ class FastBot:
                 s.update({x: s[x] / k for x in ("entry", "stop", "target", "mark")}, qty=s["qty"] * k)
             s["cash"] -= financing(s["side"], s["qty"], s["mark"], self.equity(s["mark"]), day - s["day"])
         s["day"], s["mark"] = day, p
+        if self.stopped:
+            s["todo"] = None
+            if s["side"]:
+                self.leave(p * (1 - s["side"] * self.terms.slip), now, "bot stopped")
+            return
         if s["side"]:
             side, liq = s["side"], liquidation_price(s["entry"], s["side"], s["qty"], s["cash"], self.terms.maint_long, self.terms.maint_short)
             level = max(s["stop"], liq) if side > 0 else min(s["stop"], liq)
@@ -465,6 +470,7 @@ class FastDesk:
         with self.store.write() as db:
             db.execute("delete from fast_bots")
             db.execute("delete from fast_trades")
+            db.execute("delete from stops where kind='fast'")  # numbers get reused
             keep = ("prior_ret", "recent_ret", "prior_sharpe", "recent_sharpe", "recent_mdd", "prior_mdd", "prior_trades", "recent_trades", "days", "beats_spy", "spy_prior", "spy_recent", "spy_mdd")
             now = datetime.now(NY).isoformat(timespec="seconds")
             db.executemany("insert into fast_bots(ticker,size,book,strategy,state,info,created) values(?,?,?,?,?,?,?)",
@@ -499,7 +505,8 @@ class FastDesk:
                         self.bars[s, size] = {k: x[-KEEP:].copy() for k, x in candles(raw, size).items()}
 
     def on_trade(self, symbol, ts, price, volume):
-        self.trades[symbol].append((ts, price, volume))
+        if price > 0:
+            self.trades[symbol].append((ts, price, volume))
 
     def second(self, now: float):
         """Runs once a second. Trades go through one at a time: each first closes the candles it falls after, then
@@ -570,18 +577,22 @@ class FastDesk:
             atr = float(bars.atr()[-1])
             with np.errstate(all="ignore"):
                 for bot in bots:
+                    if bot.stopped:
+                        continue
                     bot.candle(bars.get(("signals", bot.rule.id), lambda: bot.rule.rule(bars)), atr)
 
     def save(self):
+        states = {}
         with self.store.write() as db:
             for b in self.bots:
                 state = json.dumps(b.s)
                 if state != b.saved:
                     db.execute("update fast_bots set state=? where id=?", (state, b.id))
-                    b.saved = state
+                    states[b.id] = state
                 if b.done:
                     db.executemany("insert into fast_trades(bot,side,entry,exit,opened,closed,pnl,reason) values(?,?,?,?,?,?,?,?)", b.done)
-                    b.done = []
+        for b in self.bots:  # only once the write has gone through
+            b.saved, b.done = states.get(b.id, b.saved), []
 
     async def stream(self):
         """Trades for all 30 symbols, reconnecting for as long as the service runs."""
@@ -624,7 +635,7 @@ class FastDesk:
         for b in self.bots:
             p = self.last.get(b.ticker, (None,))[0]
             i = b.info
-            out.append({"ticker": b.ticker, "candle": label(b.size), "size": b.size, "strategy": b.rule.name, "book": b.book, "live_pnl": round(b.equity(p) - config.BOT_CASH, 2), "live_trades": b.s["trades"], "live_won": b.s["won"],
+            out.append({"ticker": b.ticker, "candle": label(b.size), "size": b.size, "strategy": b.rule.name, "book": b.book, "stopped": b.stopped, "live_pnl": round(b.equity(p) - config.BOT_CASH, 2), "live_trades": b.s["trades"], "live_won": b.s["won"],
                         "in_trade": {1: "long", -1: "short", 0: ""}[b.s["side"]], "earlier_pnl": round(i["prior_ret"] * config.BOT_CASH, 2), "recent_pnl": round(i["recent_ret"] * config.BOT_CASH, 2),
                         "beats_spy": bool(i.get("beats_spy")), "over_spy_earlier": round((i["prior_ret"] - i.get("spy_prior", 0)) * config.BOT_CASH, 2), "over_spy_recent": round((i["recent_ret"] - i.get("spy_recent", 0)) * config.BOT_CASH, 2), "spy_max_drop_pct": round(100 * i.get("spy_mdd", 0), 1),
                         "recent_sharpe": i["recent_sharpe"], "max_drop_pct": round(100 * max(i["recent_mdd"], i["prior_mdd"]), 1), "backtest_trades": int(i["prior_trades"] + i["recent_trades"]), "days_tested": int(i["days"])})

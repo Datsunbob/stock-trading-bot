@@ -17,7 +17,7 @@ import pandas as pd
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, Response
 
-from . import catalyst, config, data, fast, market
+from . import catalyst, config, data, fast, market, stops
 from .audit import audit
 from .catalyst_desk import CatalystDesk
 from .index_bots import IndexDesk
@@ -135,11 +135,13 @@ class Service:
             if len(daily) < 300:
                 raise RuntimeError(f"Only {len(daily)} instruments came back with prices")
             daily = {t: from_real_start(t, b) for t, b in daily.items()}
+            every = daily
             universe = choose_universe(daily, meta, config.UNIVERSE_SIZE)
             daily = {t: daily[t] for t in universe.ticker} | {"SPY": daily["SPY"]}
             daily, fixes = repair(daily, await self.open_ratios(daily))
-            data.save_daily(daily)
-            self.daily = daily
+            # a bot whose stock left the list still needs its prices
+            self.daily = daily | {t: every[t] for t in {b.ticker for b in self.desk.bots} if t in every and t not in daily}
+            data.save_daily(self.daily)
             out = await asyncio.to_thread(research, daily, universe, lambda m: self.status.update(job=m))
             df, self.universe, summary = out["results"], out["universe"], out["summary"]
             self.audit = await asyncio.to_thread(audit, self.universe, daily, df) | {"repairs": fixes}
@@ -211,7 +213,7 @@ class Service:
             pause = 15 if self._in_session(now) else 120
             if config.ALPACA_KEY and self.universe is not None:
                 try:
-                    names = list(dict.fromkeys(list(self.universe.ticker) + ["SPY", "QQQ"]))
+                    names = list(dict.fromkeys(list(self.universe.ticker) + ["SPY", "QQQ"] + [b.ticker for b in self.desk.bots]))
                     self.quotes.update(await data.fetch_quotes(self.client, names))
                     self.status.update(quotes_at=time.time(), data="Live" if self._in_session(now) else "Market closed")
                     today = market.as_int(now.date())
@@ -288,6 +290,7 @@ async def lifespan(_):
     global service
     service = Service()
     await asyncio.to_thread(service.load)
+    stops.mark(service)
     tasks = [asyncio.create_task(service.research_loop()), asyncio.create_task(service.live_loop()), asyncio.create_task(service.fast.clock())]
     if config.ALPACA_KEY:
         tasks += [asyncio.create_task(service.fast.stream()), asyncio.create_task(service.catalyst.loop()), asyncio.create_task(service.index.loop()), asyncio.create_task(service.catalyst.news_loop()), asyncio.create_task(history(service))]
@@ -416,7 +419,7 @@ def _live_rows():
     out = []
     for b in service.desk.bots:
         i, t = b.info, trades.get(b.id, {"n": 0, "won": 0})
-        out.append({"ticker": b.ticker, "strategy": b.rule.name, "style": b.rule.style, "book": b.book, "passed_all_checks": b.core, "beats_spy": bool(i.get("beats_spy")), "over_spy_pnl": round((i["full_ret"] - i.get("spy_full", 0)) * config.BOT_CASH), "over_spy_this_year": round((i["recent_ret"] - i.get("spy_recent", 0)) * config.BOT_CASH), "spy_max_drop_pct": round(i.get("spy_full_mdd", 0) * 100), "live_pnl": round(b.equity(_price(b.ticker)) - config.BOT_CASH, 2),
+        out.append({"ticker": b.ticker, "strategy": b.rule.name, "style": b.rule.style, "book": b.book, "stopped": b.stopped, "passed_all_checks": b.core, "beats_spy": bool(i.get("beats_spy")), "over_spy_pnl": round((i["full_ret"] - i.get("spy_full", 0)) * config.BOT_CASH), "over_spy_this_year": round((i["recent_ret"] - i.get("spy_recent", 0)) * config.BOT_CASH), "spy_max_drop_pct": round(i.get("spy_full_mdd", 0) * 100), "live_pnl": round(b.equity(_price(b.ticker)) - config.BOT_CASH, 2),
                     "live_trades": t["n"], "live_won": t["won"], "in_trade": {1: "long", -1: "short", 0: ""}[b.s["side"]], "test_pnl": round(i["full_ret"] * config.BOT_CASH), "this_year_pnl": round(i["recent_ret"] * config.BOT_CASH),
                     "holding_pnl": round(i["hold_full"] * config.BOT_CASH), "sharpe": i["full_sharpe"], "max_drop_pct": round(i["full_mdd"] * 100), "risk": i["risk"], "prospects": i["prospects"], "backtest_trades": int(i["full_trades"])})
     return out
@@ -426,7 +429,7 @@ def _live_rows():
 def live(sort: str = "live_pnl", q: str = "", group: str = "", offset: int = 0, limit: int = 50):
     """Every bot that made money in both periods, with its live paper result."""
     every = _live_rows()
-    counts = {"all": len(every), "beats_spy": sum(r["beats_spy"] for r in every), "passed_all_checks": sum(r["passed_all_checks"] for r in every)}
+    counts = {"all": len(every), "beats_spy": sum(r["beats_spy"] for r in every), "passed_all_checks": sum(r["passed_all_checks"] for r in every), "stopped": sum(bool(r["stopped"]) for r in every)}
     rows = [r for r in every if (group not in counts or group == "all" or r[group]) and (not q or q.upper() == r["ticker"] or q.lower() in r["strategy"].lower())]
     if rows and sort not in rows[0]:
         raise HTTPException(400)
@@ -446,14 +449,14 @@ def fast_bots(sort: str = "live_pnl", q: str = "", candle: str = "", group: str 
     rows = every = service.fast.rows()
     if rows and sort not in rows[0]:
         raise HTTPException(400)
-    rows = [r for r in rows if (group != "beats_spy" or r["beats_spy"]) and (not candle or r["candle"] == candle) and (not q or q.upper() == r["ticker"] or q.lower() in r["strategy"].lower())]
+    rows = [r for r in rows if (group not in ("beats_spy", "stopped", "running") or (not r["stopped"] if group == "running" else r[group])) and (not candle or r["candle"] == candle) and (not q or q.upper() == r["ticker"] or q.lower() in r["strategy"].lower())]
     rows.sort(key=lambda r: (r[sort], r["recent_pnl"]), reverse=True)
     live = {}
     for r in every:
         x = live.setdefault((r["candle"], r["book"]), {"bots": 0, "ahead": 0, "behind": 0, "pnl": 0.0, "trades": 0})
         x["bots"] += 1; x["ahead"] += r["live_pnl"] > 0; x["behind"] += r["live_pnl"] < 0; x["pnl"] += r["live_pnl"]; x["trades"] += r["live_trades"]
     sizes = [s | {"live": live.get((s["candle"], s["book"]))} for s in service.store.get("fast_summary", [])]
-    return {"total": len(rows), "counts": {"all": len(every), "beats_spy": sum(r["beats_spy"] for r in every)}, "rows": rows[offset:offset + min(limit, 200)], "sizes": sizes, "stream": service.fast.state, "latency": service.fast.latency}
+    return {"total": len(rows), "counts": {"all": len(every), "beats_spy": sum(r["beats_spy"] for r in every), "running": sum(not r["stopped"] for r in every), "stopped": sum(bool(r["stopped"]) for r in every)}, "rows": rows[offset:offset + min(limit, 200)], "sizes": sizes, "stream": service.fast.state, "latency": service.fast.latency}
 
 
 @app.get("/api/fast.csv")
@@ -478,7 +481,7 @@ def _catalyst_rows():
     for k, b in d.bots.items():
         s, t = b.s, tested.get(k, {})
         out.append({"id": k, "name": b.plan.name, "live_pnl": round(b.equity(d.prices) - catalyst.CASH, 2), "live_trades": s["trades"], "live_won": s["won"], "open": [{"ticker": t, "qty": p["qty"], "entry": p["entry"], "stop": p["stop"], "target": None if p["half"] else p["target"], "why": p["why"]} for t, p in s["open"].items()],
-                    "stopped": "until you restart it" if s["halted"] else "for today" if s["halted_day"] else "", "beats_spy": bool(t.get("beats_spy")), "profitable": bool(t.get("profitable")), "over_spy": (t["full_pnl"] - t["full_spy"]) if t.get("full_spy") is not None else None, "over_spy_this_year": (t["recent_pnl"] - t["recent_spy"]) if t.get("recent_spy") is not None else None, **{f"{w}_{f}": t.get(f"{w}_{f}") for w in ("prior", "recent", "full") for f in ("pnl", "trades", "win", "r", "mdd", "halted")}})
+                    "stopped": "in a review" if b.stopped else "until you restart it" if s["halted"] else "for today" if s["halted_day"] else "", "beats_spy": bool(t.get("beats_spy")), "profitable": bool(t.get("profitable")), "over_spy": (t["full_pnl"] - t["full_spy"]) if t.get("full_spy") is not None else None, "over_spy_this_year": (t["recent_pnl"] - t["recent_spy"]) if t.get("recent_spy") is not None else None, **{f"{w}_{f}": t.get(f"{w}_{f}") for w in ("prior", "recent", "full") for f in ("pnl", "trades", "win", "r", "mdd", "halted")}})
     return out
 
 
@@ -495,6 +498,27 @@ def catalyst_bots(sort: str = "live_pnl", group: str = "", offset: int = 0, limi
     rows.sort(key=lambda r: (r[sort] if r[sort] is not None else -1e9, r["full_pnl"] or 0), reverse=True)
     return _plain({"total": total, "matching": len(rows), "rows": rows[offset:offset + min(limit, 200)], "choices": choices, "watchlist": d.watchlist()[:40], "morning": service.store.get("cat_watchlist"), "alerts": service.store.rows("select ts, text from events where kind='Catalyst' order by id desc limit 40"),
             "days": service.store.rows("select * from cat_days order by day desc limit 30"), "status": d.status, "job": d.job, "weak": d.weak, "summary": service.store.get("cat_summary"), "tested": (service.store.get("cat_tested") or [0, 0])[1]})
+
+
+@app.get("/api/catalyst/anatomy")
+def catalyst_anatomy():
+    """Where the catalyst trades make and lose money. Worked out once a night at most, and never while the market is open."""
+    from .anatomy import dissect
+    from .catalyst_desk import _load
+    done, tested = service.store.get("cat_anatomy"), service.store.get("cat_tested")
+    if done and done["tested"] == tested:
+        return done
+    now = datetime.now(NY)
+    if service._in_session(now):
+        raise HTTPException(409, "The market is open")
+    y, m, files = now.year, now.month, []
+    for _ in range(84):
+        path = service.catalyst._days_file(y, m)
+        files += [path] if path.exists() else []
+        y, m = (y, m - 1) if m > 1 else (y - 1, 12)
+    out = dissect(_load(files)) | {"tested": tested}
+    service.store.set("cat_anatomy", out)
+    return out
 
 
 @app.get("/api/requests")
@@ -530,6 +554,26 @@ def catalyst_news(month: str, n: int = 200):
         return {"rows": [[ts, s, catalyst.read_headline(t, s, names[s]), t, names[s]] for ts, s, t in some[::max(1, len(some) // -n)]]}
     rows = read_rows(raw, names)
     return {"stories": len(raw), "kept": len(rows), "rows": rows[::max(1, len(rows) // n)]}
+
+
+@app.get("/api/stops")
+def stopped_bots():
+    """Figures per group, for stopped and running bots, with bots that missed a session."""
+    return _plain(stops.report(service, _price))
+
+
+@app.post("/api/stops/apply")
+def stop_bots():
+    return {"stopped": stops.apply(service, _price)}
+
+
+@app.post("/api/stops/undo")
+def undo_stop(reason: str = "", kind: str = "", bot: str = ""):
+    """Let a whole group, named by its reason, or one bot trade again."""
+    try:
+        return {"restarted": stops.undo(service, reason, kind, bot)}
+    except ValueError as e:
+        raise HTTPException(400, str(e))
 
 
 @app.post("/api/catalyst/resume/{plan}")

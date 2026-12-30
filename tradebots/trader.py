@@ -12,6 +12,7 @@ import numpy as np
 from . import config
 from .engine import BORROW_RATE, LONG_BOOK, MARGIN_RATE, Terms, leverage, liquidation_price
 from .market import as_int, hours, is_session
+from .stops import SCHEMA as STOPS
 from .strategies import BY_ID, Bars
 
 log = logging.getLogger("trader")
@@ -35,7 +36,7 @@ class Store:
         self.lock = threading.RLock()
         with self.write() as db:
             db.execute("pragma journal_mode=wal")
-            db.executescript(SCHEMA)
+            db.executescript(SCHEMA + STOPS)
             if "core" not in [c["name"] for c in db.execute("pragma table_info(bots)")]:
                 db.execute("alter table bots add column core integer default 1")
             db.execute("create index if not exists trades_bot on trades(bot)")
@@ -75,7 +76,7 @@ class Bot:
         self.rule, self.terms, self.info = BY_ID[row["strategy"]], Terms(**json.loads(row["terms"])), json.loads(row["info"])
         self.s = self.FRESH | json.loads(row["state"])
         self.lev = dict(zip((1, -1), leverage(self.rule, self.book, self.terms)))
-        self.done = []
+        self.done, self.stopped = [], ""
 
     def equity(self, price=None):
         s = self.s
@@ -87,7 +88,7 @@ class Bot:
 
     def enter(self, side, price, atr, now):
         s, lev, cost = self.s, self.lev[side], self.terms.cost
-        if lev <= 0 or s["cash"] <= 0.02 * config.BOT_CASH or not atr > 0:
+        if self.stopped or lev <= 0 or s["cash"] <= 0.02 * config.BOT_CASH or not atr > 0:
             return
         s.update(side=side, entry=price, base=s["cash"], qty=lev * s["cash"] / (price * (1 + lev * cost)), opened=now.isoformat(timespec="seconds"), held=1, orders={})
         s["cash"] -= s["qty"] * price * cost
@@ -218,6 +219,7 @@ class Desk:
         with self.store.write() as db:
             db.execute("delete from bots where id not in (select bot from trades)")
             db.execute("delete from equity")
+            db.execute("delete from stops where kind='daily'")  # numbers get reused
         self.reload()
 
     def hire(self, picks, terms: dict):
@@ -238,6 +240,8 @@ class Desk:
         shared = {}
         for b in self.bots:
             s, q, hist = b.s, quotes.get(b.ticker), history.get(b.ticker)
+            if q and not q["price"] > 0:
+                q = None
             if b.rule.style == "day" and s["side"] and (s["planned"] < today or now >= end):
                 b.end_session(s["last"], now, "late close")  # the service missed the close: use the last price it saw
             if not trading or not q:
@@ -254,22 +258,26 @@ class Desk:
                     continue
                 b.start_session(hist, q, now, shared)
             s["last_time"] = q["time"]
+            if b.stopped and s["side"] and s["planned"] == today:
+                b.leave(q["price"], now, "bot stopped")
             b.tick(q, now)
             if closing:
                 b.end_session(q["price"], now)
         self.save(now)
 
     def save(self, now):
+        states = {}
         with self.store.write() as db:
             for b in self.bots:
                 state = json.dumps(b.s)
                 if state != b.saved:
                     db.execute("update bots set state=? where id=?", (state, b.id))
-                    b.saved = state
+                    states[b.id] = state
                 db.executemany("insert into trades(bot,ticker,side,qty,entry,exit,opened,closed,pnl,reason) values(?,?,?,?,?,?,?,?,?,?)", b.done)
-                b.done = []
             ts = int(now.timestamp()) // 300 * 300
             db.executemany("insert or replace into equity values(?,?,?)", [(ts, 0, sum(b.equity() for b in self.bots if b.core)), (ts, -1, sum(b.equity() for b in self.bots if not b.core))])
+        for b in self.bots:  # only once the write has gone through
+            b.saved, b.done = states.get(b.id, b.saved), []
 
     def verdicts(self) -> dict:
         """After five sessions the lower half is marked to cut. A mark changes nothing by itself."""
