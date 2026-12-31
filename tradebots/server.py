@@ -17,7 +17,7 @@ import pandas as pd
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, Response
 
-from . import catalyst, config, data, fast, market, stops
+from . import catalyst, config, data, falls, fast, market, stops, watch
 from .audit import audit
 from .catalyst_desk import CatalystDesk
 from .index_bots import IndexDesk
@@ -289,6 +289,21 @@ async def history(s):
             await asyncio.sleep(120)
 
 
+async def watch_losses(s):
+    """Once a minute in the session, compare every bot's drop with its long test. After hours, note what the new tests say."""
+    with s.store.write() as db:
+        db.executescript(watch.SCHEMA)
+    while True:
+        try:
+            if s._in_session(datetime.now(NY)):
+                await asyncio.to_thread(watch.check, s, _price)
+            else:
+                await asyncio.to_thread(watch.retest, s)
+        except Exception:
+            log.exception("loss watch failed")
+        await asyncio.sleep(60 if s._in_session(datetime.now(NY)) else 600)
+
+
 @asynccontextmanager
 async def lifespan(_):
     global service
@@ -297,7 +312,7 @@ async def lifespan(_):
     stops.mark(service)
     tasks = [asyncio.create_task(service.research_loop()), asyncio.create_task(service.live_loop()), asyncio.create_task(service.fast.clock())]
     if config.ALPACA_KEY:
-        tasks += [asyncio.create_task(service.fast.stream()), asyncio.create_task(service.catalyst.loop()), asyncio.create_task(service.index.loop()), asyncio.create_task(service.stocks.loop()), asyncio.create_task(service.signals.feed_loop()), asyncio.create_task(service.signals.loop()), asyncio.create_task(service.catalyst.news_loop()), asyncio.create_task(history(service))]
+        tasks += [asyncio.create_task(service.fast.stream()), asyncio.create_task(service.catalyst.loop()), asyncio.create_task(service.index.loop()), asyncio.create_task(service.stocks.loop()), asyncio.create_task(watch_losses(service)), asyncio.create_task(service.signals.feed_loop()), asyncio.create_task(service.signals.loop()), asyncio.create_task(service.catalyst.news_loop()), asyncio.create_task(history(service))]
     yield
     for t in tasks:
         t.cancel()
@@ -627,6 +642,29 @@ def catalyst_news(month: str, n: int = 200):
         return {"rows": [[ts, s, catalyst.read_headline(t, s, names[s]), t, names[s]] for ts, s, t in some[::max(1, len(some) // -n)]]}
     rows = read_rows(raw, names)
     return {"stories": len(raw), "kept": len(rows), "rows": rows[::max(1, len(rows) // n)]}
+
+
+@app.get("/api/alerts")
+def loss_alerts():
+    """Bots that fell further live than in their long test, and what that test says when run again."""
+    return _plain(watch.page(service))
+
+
+@app.post("/api/falls")
+async def fifty_percent_rule(stopped: str = "", all: bool = False):
+    """Check long tests against the 50% rule: the bots stopped for one reason, or every bot (kept for GET /api/falls)."""
+    ids = None if all else {f"{r['kind']}:{r['bot']}" for r in service.store.rows("select kind, bot from stops where reason=?", stopped)}
+    out = await asyncio.to_thread(falls.run, service, ids)
+    if all:
+        await asyncio.to_thread(service.store.set, "falls", {k: {x: v[x] for x in ("hold", "open", "worst", "pnl")} | {"falls": len(v["falls"])} for k, v in out.items()})
+        return {"checked": len(out)}
+    names = {f"daily:{b.id}": f"{b.ticker} {b.rule.name} {b.book}" for b in service.desk.bots} | {f"fast:{b.id}": f"{b.ticker} {fast.label(b.size)} {b.rule.name} {b.book}" for b in service.fast.bots}
+    return _plain({k: v | {"name": names[k]} for k, v in out.items()})
+
+
+@app.get("/api/falls")
+def falls_kept():
+    return service.store.get("falls", {})
 
 
 @app.get("/api/stops")

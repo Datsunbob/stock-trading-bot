@@ -32,32 +32,32 @@ def half_spread(quotes, a, z) -> float:
     return float(np.average(h, weights=np.maximum(stood, 1e-6)))
 
 
-def sessions(last) -> list:
-    out = []
-    for y in range(last.year - 6, last.year + 1):
-        for m, d in ((3, 10), (9, 20)):
-            x = date(y, m, d)
-            while not market.is_session(x) or x in market.HALF_DAYS:
-                x += timedelta(days=1)
-            out.append(x)
-    return [x for x in out if x < last] + [last]
+def sessions(day) -> list:
+    """Two full sessions a year and the newest one. day: the day number of each one-minute bar of the S&P 500 fund."""
+    d, n = np.unique(day, return_counts=True)
+    full = [date.fromordinal(int(x) + 719163) for x in d[n >= 385]]
+    want = [date(y, m, k) for y in range(full[0].year, full[-1].year + 1) for m, k in ((3, 10), (9, 20))]
+    return sorted({next(x for x in full if x >= w) for w in want if full[0] <= w <= full[-1]} | {full[-1]})
 
 
 async def spreads(folder) -> pd.DataFrame:
     path = folder / "spreads.csv"
     if path.exists():
         return pd.read_csv(path)
-    last, rows, gate = market.previous_session(datetime.now(NY).date()), [], asyncio.Semaphore(12)
+    with np.load(folder / f"SPY.{fast.MINUTE_FILE}.npz") as z:
+        days = sessions(fast.session_seconds(z["t"])[0])
+    log.info("COSTS quotes from %d sessions, %s to %s", len(days), days[0], days[-1])
+    rows, gate = [], asyncio.Semaphore(12)
     async with data.new_client(60) as client:
         async def one(s, d, m):
-            a = market.hours(d)[0] + timedelta(minutes=m)
+            a = datetime(d.year, d.month, d.day, 9, 30, tzinfo=NY) + timedelta(minutes=m)
             async with gate:
                 pages = fast._pages(client, f"{data._ALPACA}/{s}/quotes", {"start": a.isoformat(), "end": (a + timedelta(minutes=1)).isoformat(), "limit": 2000, "feed": "sip"})
                 body = await anext(pages)
             q = body.get("quotes") or []
             if q:
                 rows.append((s, d.isoformat(), m, half_spread(q, a.timestamp(), a.timestamp() + 60), len(q)))
-        await asyncio.gather(*(one(s, d, m) for s in fast.SYMBOLS for d in sessions(last) for m in TIMES))
+        await asyncio.gather(*(one(s, d, m) for s in fast.SYMBOLS for d in days for m in TIMES))
     df = pd.DataFrame(rows, columns=["ticker", "day", "minute", "half_bp", "quotes"])
     df.to_csv(path, index=False)
     return df

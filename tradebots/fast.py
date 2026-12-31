@@ -122,12 +122,14 @@ def candles(raw: dict, size: int) -> dict:
 # ---------------------------------------------------------------- backtest
 
 @njit(cache=True)
-def run_intraday(day, o, h, l, c, v, atr, el, xl, es, xs, k_stop, k_target, max_hold, lev_l, lev_s, cost, slip, ml, ms, cut, hold=False, warmup=WARMUP):
+def run_curve(day, o, h, l, c, v, atr, el, xl, es, xs, k_stop, k_target, max_hold, lev_l, lev_s, cost, slip, ml, ms, cut, hold=False, warmup=WARMUP):
     """Signals at a candle's close fill at the next candle's open the same day. Flat by the last candle,
     unless `hold`.
-    Returns stats for the days before `cut` and from it on: return, Sharpe, drawdown, trades, wins."""
+    Returns stats for the days before `cut` and from it on (return, Sharpe, drawdown, trades, wins) and the account's
+    value at each close."""
     n = len(c)
     out = np.zeros((2, 5))
+    path, k = np.ones(n), 0
     cash, side, entry, qty, base, stop, target, held, blocked = 1.0, 0, 0.0, 0.0, 1.0, 0.0, 0.0, 0, 0
     peak = np.ones(2)
     start = np.ones(2)
@@ -197,13 +199,19 @@ def run_intraday(day, o, h, l, c, v, atr, el, xl, es, xs, k_stop, k_target, max_
             square[w] += r * r
             days[w] += 1
             opened, ends[w] = equity, equity
+            path[k] = equity
+            k += 1
     for w in range(2):
         if days[w] > 0 and start[w] > 0:
             mean = total[w] / days[w]
             sd = np.sqrt(max(square[w] / days[w] - mean * mean, 0.0))
             out[w, 0] = ends[w] / start[w] - 1
             out[w, 1] = mean / sd * np.sqrt(252.0) if sd > 1e-12 else 0.0
-    return out
+    return out, path[:k]
+
+
+def run_intraday(*a):
+    return run_curve(*a)[0]
 
 
 def scramble(b: dict, day, slot, block, rng) -> dict:

@@ -67,3 +67,12 @@ def test_a_harsher_payout_only_changes_stocks_that_stopped_trading():
     x = prepare({"o": c.copy(), "c": c.copy()}, failed=0.0, ended=.8)
     assert x["pc"][:, 0].tolist() == [10, 11, 12, 13] and np.allclose(x["pc"][2:, 1], 8.8) and np.allclose(x["po"][2:, 1], 8.8)
     assert np.allclose(prepare({"o": c.copy(), "c": c.copy()})["pc"][2:, 1], 11)
+
+
+def test_quote_sessions_are_full_days_from_every_year():
+    from datetime import date
+
+    from tradebots.lab.costs import sessions
+    days = [date(2020, 1, 2).toordinal() - 719163 + i for i in range(1000) if (date(2020, 1, 2).toordinal() + i) % 7 not in (0, 6)]
+    x = sessions(np.repeat(days, 390))
+    assert {d.year for d in x} == {2020, 2021, 2022} and x[0] == date(2020, 3, 10) and len(x) == 7

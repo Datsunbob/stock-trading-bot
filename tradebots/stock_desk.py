@@ -21,6 +21,7 @@ from .lab.portfolio import prepare
 log = logging.getLogger("stocks")
 CANDIDATE, RANDOM, FIRST_DAY = "V-M126-10-bills", 200, 20261231  # first decided at this day's close, bought at the next open
 RESULTS = json.loads((Path(__file__).parent / "lab" / "results.json").read_text())
+FULL = json.loads((Path(__file__).parent / "lab" / "full.json").read_text())  # 2020 to 2026 and 2017 to 2026, with companies the price list leaves out
 VARIANTS = {v.id: v for v in (*round1.VARIANTS, *round2.VARIANTS) if v.kind == "rank" and v.score != "R" and RESULTS[v.id]["choose"]["edge"] > 0}
 MARK = "hold-SPY"
 
@@ -226,7 +227,7 @@ class StockDesk(IndexDesk):
         rows = []
         for i, v in VARIANTS.items():
             b = self.s.get(i, {})
-            rows.append({"id": i, "name": v.name, "candidate": i == CANDIDATE, "tested": RESULTS[i], "live_pnl": value.get(i, 0.0), "live_over_spy": round(value[i] - value.get(MARK, 0.0), 2) if i in value else None, "live_trades": b.get("trades", 0),
+            rows.append({"id": i, "name": v.name, "candidate": i == CANDIDATE, "tested": RESULTS[i], "long": FULL.get(i), "live_pnl": value.get(i, 0.0), "live_over_spy": round(value[i] - value.get(MARK, 0.0), 2) if i in value else None, "live_trades": b.get("trades", 0),
                          "holding": sorted(b.get("shares", {}), key=lambda f: -b["shares"][f] * self.prices.get(f, 0)), "next": b.get("want")})
         mine = value.get(CANDIDATE)
         return {"status": self.status, "rows": rows, "spy": RESULTS["SPY"], "live_spy": value.get(MARK), "started": self.s.get(MARK, {}).get("start"), "first_day": FIRST_DAY,

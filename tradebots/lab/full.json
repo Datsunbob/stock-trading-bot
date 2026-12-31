@@ -1,0 +1,922 @@
+{
+"M126-10-always": {
+"seven": {
+"pnl": 11837.3,
+"double_cost_pnl": 11273.4,
+"drop": 0.599,
+"spy_pnl": 1501.4,
+"years": 7.0
+},
+"all": {
+"pnl": 19189.7,
+"double_cost_pnl": 17923.3,
+"drop": 0.599,
+"spy_pnl": 2728.8,
+"years": 9.9
+},
+"this_year": {
+"pnl": 457.0,
+"double_cost_pnl": 447.7,
+"drop": 0.493,
+"spy_pnl": 81.8,
+"years": 1.0
+}
+},
+"M126-10-spy": {
+"seven": {
+"pnl": 4121.4,
+"double_cost_pnl": 3907.9,
+"drop": 0.589,
+"spy_pnl": 1501.4,
+"years": 7.0
+},
+"all": {
+"pnl": 5366.4,
+"double_cost_pnl": 4979.6,
+"drop": 0.589,
+"spy_pnl": 2728.8,
+"years": 9.9
+},
+"this_year": {
+"pnl": 230.7,
+"double_cost_pnl": 222.5,
+"drop": 0.493,
+"spy_pnl": 81.8,
+"years": 1.0
+}
+},
+"M126-10-bills": {
+"seven": {
+"pnl": 2694.9,
+"double_cost_pnl": 2540.9,
+"drop": 0.651,
+"spy_pnl": 1501.4,
+"years": 7.0
+},
+"all": {
+"pnl": 2631.2,
+"double_cost_pnl": 2410.6,
+"drop": 0.651,
+"spy_pnl": 2728.8,
+"years": 9.9
+},
+"this_year": {
+"pnl": 119.2,
+"double_cost_pnl": 111.7,
+"drop": 0.493,
+"spy_pnl": 81.8,
+"years": 1.0
+}
+},
+"M126-25-always": {
+"seven": {
+"pnl": 5265.9,
+"double_cost_pnl": 5019.6,
+"drop": 0.524,
+"spy_pnl": 1501.4,
+"years": 7.0
+},
+"all": {
+"pnl": 9167.4,
+"double_cost_pnl": 8604.9,
+"drop": 0.524,
+"spy_pnl": 2728.8,
+"years": 9.9
+},
+"this_year": {
+"pnl": 162.2,
+"double_cost_pnl": 155.9,
+"drop": 0.475,
+"spy_pnl": 81.8,
+"years": 1.0
+}
+},
+"M126-25-spy": {
+"seven": {
+"pnl": 2286.4,
+"double_cost_pnl": 2161.3,
+"drop": 0.523,
+"spy_pnl": 1501.4,
+"years": 7.0
+},
+"all": {
+"pnl": 3851.3,
+"double_cost_pnl": 3585.0,
+"drop": 0.523,
+"spy_pnl": 2728.8,
+"years": 9.9
+},
+"this_year": {
+"pnl": 53.1,
+"double_cost_pnl": 46.9,
+"drop": 0.475,
+"spy_pnl": 81.8,
+"years": 1.0
+}
+},
+"M126-25-bills": {
+"seven": {
+"pnl": 1371.1,
+"double_cost_pnl": 1280.8,
+"drop": 0.558,
+"spy_pnl": 1501.4,
+"years": 7.0
+},
+"all": {
+"pnl": 1767.0,
+"double_cost_pnl": 1615.2,
+"drop": 0.558,
+"spy_pnl": 2728.8,
+"years": 9.9
+},
+"this_year": {
+"pnl": -42.4,
+"double_cost_pnl": -47.9,
+"drop": 0.475,
+"spy_pnl": 81.8,
+"years": 1.0
+}
+},
+"M126-50-always": {
+"seven": {
+"pnl": 2789.8,
+"double_cost_pnl": 2652.3,
+"drop": 0.442,
+"spy_pnl": 1501.4,
+"years": 7.0
+},
+"all": {
+"pnl": 4307.9,
+"double_cost_pnl": 4033.0,
+"drop": 0.442,
+"spy_pnl": 2728.8,
+"years": 9.9
+},
+"this_year": {
+"pnl": -43.1,
+"double_cost_pnl": -47.8,
+"drop": 0.442,
+"spy_pnl": 81.8,
+"years": 1.0
+}
+},
+"M126-50-spy": {
+"seven": {
+"pnl": 1500.9,
+"double_cost_pnl": 1411.8,
+"drop": 0.442,
+"spy_pnl": 1501.4,
+"years": 7.0
+},
+"all": {
+"pnl": 2350.3,
+"double_cost_pnl": 2175.8,
+"drop": 0.442,
+"spy_pnl": 2728.8,
+"years": 9.9
+},
+"this_year": {
+"pnl": -103.1,
+"double_cost_pnl": -107.9,
+"drop": 0.442,
+"spy_pnl": 81.8,
+"years": 1.0
+}
+},
+"M126-50-bills": {
+"seven": {
+"pnl": 804.3,
+"double_cost_pnl": 740.0,
+"drop": 0.454,
+"spy_pnl": 1501.4,
+"years": 7.0
+},
+"all": {
+"pnl": 910.9,
+"double_cost_pnl": 811.4,
+"drop": 0.454,
+"spy_pnl": 2728.8,
+"years": 9.9
+},
+"this_year": {
+"pnl": -184.4,
+"double_cost_pnl": -188.8,
+"drop": 0.445,
+"spy_pnl": 81.8,
+"years": 1.0
+}
+},
+"M252-10-always": {
+"seven": {
+"pnl": 8572.3,
+"double_cost_pnl": 8263.5,
+"drop": 0.621,
+"spy_pnl": 1501.4,
+"years": 7.0
+},
+"all": {
+"pnl": 12362.8,
+"double_cost_pnl": 11774.9,
+"drop": 0.621,
+"spy_pnl": 2728.8,
+"years": 9.9
+},
+"this_year": {
+"pnl": 143.0,
+"double_cost_pnl": 138.1,
+"drop": 0.56,
+"spy_pnl": 81.8,
+"years": 1.0
+}
+},
+"M252-10-spy": {
+"seven": {
+"pnl": 2639.9,
+"double_cost_pnl": 2519.7,
+"drop": 0.621,
+"spy_pnl": 1501.4,
+"years": 7.0
+},
+"all": {
+"pnl": 2892.2,
+"double_cost_pnl": 2711.9,
+"drop": 0.621,
+"spy_pnl": 2728.8,
+"years": 9.9
+},
+"this_year": {
+"pnl": -136.2,
+"double_cost_pnl": -140.7,
+"drop": 0.56,
+"spy_pnl": 81.8,
+"years": 1.0
+}
+},
+"M252-10-bills": {
+"seven": {
+"pnl": 1626.1,
+"double_cost_pnl": 1539.4,
+"drop": 0.621,
+"spy_pnl": 1501.4,
+"years": 7.0
+},
+"all": {
+"pnl": 1220.0,
+"double_cost_pnl": 1117.2,
+"drop": 0.621,
+"spy_pnl": 2728.8,
+"years": 9.9
+},
+"this_year": {
+"pnl": -214.5,
+"double_cost_pnl": -218.6,
+"drop": 0.56,
+"spy_pnl": 81.8,
+"years": 1.0
+}
+},
+"M252-25-always": {
+"seven": {
+"pnl": 4518.6,
+"double_cost_pnl": 4366.3,
+"drop": 0.538,
+"spy_pnl": 1501.4,
+"years": 7.0
+},
+"all": {
+"pnl": 6300.8,
+"double_cost_pnl": 6016.6,
+"drop": 0.538,
+"spy_pnl": 2728.8,
+"years": 9.9
+},
+"this_year": {
+"pnl": 127.1,
+"double_cost_pnl": 123.2,
+"drop": 0.538,
+"spy_pnl": 81.8,
+"years": 1.0
+}
+},
+"M252-25-spy": {
+"seven": {
+"pnl": 1881.1,
+"double_cost_pnl": 1794.2,
+"drop": 0.538,
+"spy_pnl": 1501.4,
+"years": 7.0
+},
+"all": {
+"pnl": 2383.3,
+"double_cost_pnl": 2237.4,
+"drop": 0.538,
+"spy_pnl": 2728.8,
+"years": 9.9
+},
+"this_year": {
+"pnl": -75.1,
+"double_cost_pnl": -79.2,
+"drop": 0.538,
+"spy_pnl": 81.8,
+"years": 1.0
+}
+},
+"M252-50-always": {
+"seven": {
+"pnl": 4621.2,
+"double_cost_pnl": 4476.8,
+"drop": 0.494,
+"spy_pnl": 1501.4,
+"years": 7.0
+},
+"all": {
+"pnl": 6508.9,
+"double_cost_pnl": 6238.2,
+"drop": 0.494,
+"spy_pnl": 2728.8,
+"years": 9.9
+},
+"this_year": {
+"pnl": -33.4,
+"double_cost_pnl": -36.5,
+"drop": 0.494,
+"spy_pnl": 81.8,
+"years": 1.0
+}
+},
+"M252-50-spy": {
+"seven": {
+"pnl": 2437.0,
+"double_cost_pnl": 2340.4,
+"drop": 0.494,
+"spy_pnl": 1501.4,
+"years": 7.0
+},
+"all": {
+"pnl": 3410.2,
+"double_cost_pnl": 3232.4,
+"drop": 0.494,
+"spy_pnl": 2728.8,
+"years": 9.9
+},
+"this_year": {
+"pnl": -149.9,
+"double_cost_pnl": -153.4,
+"drop": 0.494,
+"spy_pnl": 81.8,
+"years": 1.0
+}
+},
+"M252-50-bills": {
+"seven": {
+"pnl": 1479.7,
+"double_cost_pnl": 1410.0,
+"drop": 0.494,
+"spy_pnl": 1501.4,
+"years": 7.0
+},
+"all": {
+"pnl": 1515.4,
+"double_cost_pnl": 1414.0,
+"drop": 0.494,
+"spy_pnl": 2728.8,
+"years": 9.9
+},
+"this_year": {
+"pnl": -226.9,
+"double_cost_pnl": -230.1,
+"drop": 0.494,
+"spy_pnl": 81.8,
+"years": 1.0
+}
+},
+"Q1-25": {
+"seven": {
+"pnl": 4575.2,
+"double_cost_pnl": 4386.2,
+"drop": 0.452,
+"spy_pnl": 1501.4,
+"years": 7.0
+},
+"all": {
+"pnl": 8194.0,
+"double_cost_pnl": 7757.7,
+"drop": 0.452,
+"spy_pnl": 2728.8,
+"years": 9.9
+},
+"this_year": {
+"pnl": 248.8,
+"double_cost_pnl": 243.1,
+"drop": 0.452,
+"spy_pnl": 81.8,
+"years": 1.0
+}
+},
+"Q2-25": {
+"seven": {
+"pnl": 5217.1,
+"double_cost_pnl": 5047.7,
+"drop": 0.502,
+"spy_pnl": 1501.4,
+"years": 7.0
+},
+"all": {
+"pnl": 7056.4,
+"double_cost_pnl": 6749.0,
+"drop": 0.502,
+"spy_pnl": 2728.8,
+"years": 9.9
+},
+"this_year": {
+"pnl": 107.2,
+"double_cost_pnl": 103.7,
+"drop": 0.502,
+"spy_pnl": 81.8,
+"years": 1.0
+}
+},
+"Q1-50": {
+"seven": {
+"pnl": 2799.7,
+"double_cost_pnl": 2688.4,
+"drop": 0.397,
+"spy_pnl": 1501.4,
+"years": 7.0
+},
+"all": {
+"pnl": 4676.9,
+"double_cost_pnl": 4438.7,
+"drop": 0.397,
+"spy_pnl": 2728.8,
+"years": 9.9
+},
+"this_year": {
+"pnl": 146.9,
+"double_cost_pnl": 142.0,
+"drop": 0.397,
+"spy_pnl": 81.8,
+"years": 1.0
+}
+},
+"Q2-50": {
+"seven": {
+"pnl": 4362.6,
+"double_cost_pnl": 4223.3,
+"drop": 0.461,
+"spy_pnl": 1501.4,
+"years": 7.0
+},
+"all": {
+"pnl": 6532.3,
+"double_cost_pnl": 6257.3,
+"drop": 0.461,
+"spy_pnl": 2728.8,
+"years": 9.9
+},
+"this_year": {
+"pnl": -3.0,
+"double_cost_pnl": -6.6,
+"drop": 0.461,
+"spy_pnl": 81.8,
+"years": 1.0
+}
+},
+"V-M126-10-spy": {
+"seven": {
+"pnl": 2321.5,
+"double_cost_pnl": 2288.4,
+"drop": 0.359,
+"spy_pnl": 1501.4,
+"years": 7.0
+},
+"all": {
+"pnl": 4368.3,
+"double_cost_pnl": 4255.9,
+"drop": 0.359,
+"spy_pnl": 2728.8,
+"years": 9.9
+},
+"this_year": {
+"pnl": 190.3,
+"double_cost_pnl": 188.7,
+"drop": 0.169,
+"spy_pnl": 81.8,
+"years": 1.0
+}
+},
+"V-M126-10-bills": {
+"seven": {
+"pnl": 2738.9,
+"double_cost_pnl": 2664.2,
+"drop": 0.32,
+"spy_pnl": 1501.4,
+"years": 7.0
+},
+"all": {
+"pnl": 4585.8,
+"double_cost_pnl": 4400.8,
+"drop": 0.32,
+"spy_pnl": 2728.8,
+"years": 9.9
+},
+"this_year": {
+"pnl": 210.9,
+"double_cost_pnl": 208.3,
+"drop": 0.142,
+"spy_pnl": 81.8,
+"years": 1.0
+}
+},
+"V-M126-25-spy": {
+"seven": {
+"pnl": 2115.6,
+"double_cost_pnl": 2072.0,
+"drop": 0.377,
+"spy_pnl": 1501.4,
+"years": 7.0
+},
+"all": {
+"pnl": 3909.5,
+"double_cost_pnl": 3773.5,
+"drop": 0.377,
+"spy_pnl": 2728.8,
+"years": 9.9
+},
+"this_year": {
+"pnl": 146.3,
+"double_cost_pnl": 144.3,
+"drop": 0.199,
+"spy_pnl": 81.8,
+"years": 1.0
+}
+},
+"V-M126-25-bills": {
+"seven": {
+"pnl": 2354.8,
+"double_cost_pnl": 2273.7,
+"drop": 0.372,
+"spy_pnl": 1501.4,
+"years": 7.0
+},
+"all": {
+"pnl": 4226.1,
+"double_cost_pnl": 4022.3,
+"drop": 0.372,
+"spy_pnl": 2728.8,
+"years": 9.9
+},
+"this_year": {
+"pnl": 145.7,
+"double_cost_pnl": 142.8,
+"drop": 0.215,
+"spy_pnl": 81.8,
+"years": 1.0
+}
+},
+"I-M126-25": {
+"seven": {
+"pnl": 3488.1,
+"double_cost_pnl": 3293.0,
+"drop": 0.519,
+"spy_pnl": 1501.4,
+"years": 7.0
+},
+"all": {
+"pnl": 6173.7,
+"double_cost_pnl": 5737.6,
+"drop": 0.519,
+"spy_pnl": 2728.8,
+"years": 9.9
+},
+"this_year": {
+"pnl": 116.3,
+"double_cost_pnl": 109.5,
+"drop": 0.463,
+"spy_pnl": 81.8,
+"years": 1.0
+}
+},
+"V-Q2-10-spy": {
+"seven": {
+"pnl": 1652.9,
+"double_cost_pnl": 1636.5,
+"drop": 0.387,
+"spy_pnl": 1501.4,
+"years": 7.0
+},
+"all": {
+"pnl": 2805.1,
+"double_cost_pnl": 2757.6,
+"drop": 0.387,
+"spy_pnl": 2728.8,
+"years": 9.9
+},
+"this_year": {
+"pnl": 88.6,
+"double_cost_pnl": 87.8,
+"drop": 0.189,
+"spy_pnl": 81.8,
+"years": 1.0
+}
+},
+"V-Q2-10-bills": {
+"seven": {
+"pnl": 1454.0,
+"double_cost_pnl": 1423.3,
+"drop": 0.323,
+"spy_pnl": 1501.4,
+"years": 7.0
+},
+"all": {
+"pnl": 2167.3,
+"double_cost_pnl": 2104.0,
+"drop": 0.323,
+"spy_pnl": 2728.8,
+"years": 9.9
+},
+"this_year": {
+"pnl": 63.5,
+"double_cost_pnl": 62.3,
+"drop": 0.187,
+"spy_pnl": 81.8,
+"years": 1.0
+}
+},
+"V-Q2-25-spy": {
+"seven": {
+"pnl": 1663.1,
+"double_cost_pnl": 1636.5,
+"drop": 0.396,
+"spy_pnl": 1501.4,
+"years": 7.0
+},
+"all": {
+"pnl": 2254.0,
+"double_cost_pnl": 2192.7,
+"drop": 0.396,
+"spy_pnl": 2728.8,
+"years": 9.9
+},
+"this_year": {
+"pnl": 93.4,
+"double_cost_pnl": 92.4,
+"drop": 0.199,
+"spy_pnl": 81.8,
+"years": 1.0
+}
+},
+"V-Q2-25-bills": {
+"seven": {
+"pnl": 1513.1,
+"double_cost_pnl": 1473.5,
+"drop": 0.396,
+"spy_pnl": 1501.4,
+"years": 7.0
+},
+"all": {
+"pnl": 2004.7,
+"double_cost_pnl": 1928.9,
+"drop": 0.396,
+"spy_pnl": 2728.8,
+"years": 9.9
+},
+"this_year": {
+"pnl": 71.7,
+"double_cost_pnl": 70.3,
+"drop": 0.212,
+"spy_pnl": 81.8,
+"years": 1.0
+}
+},
+"K-Q2-25": {
+"seven": {
+"pnl": 1942.2,
+"double_cost_pnl": 1842.2,
+"drop": 0.369,
+"spy_pnl": 1501.4,
+"years": 7.0
+},
+"all": {
+"pnl": 2902.1,
+"double_cost_pnl": 2716.7,
+"drop": 0.369,
+"spy_pnl": 2728.8,
+"years": 9.9
+},
+"this_year": {
+"pnl": 121.9,
+"double_cost_pnl": 116.1,
+"drop": 0.153,
+"spy_pnl": 81.8,
+"years": 1.0
+}
+},
+"I-Q2-25": {
+"seven": {
+"pnl": 5528.2,
+"double_cost_pnl": 5328.3,
+"drop": 0.464,
+"spy_pnl": 1501.4,
+"years": 7.0
+},
+"all": {
+"pnl": 7453.4,
+"double_cost_pnl": 7087.8,
+"drop": 0.464,
+"spy_pnl": 2728.8,
+"years": 9.9
+},
+"this_year": {
+"pnl": 199.0,
+"double_cost_pnl": 194.7,
+"drop": 0.454,
+"spy_pnl": 81.8,
+"years": 1.0
+}
+},
+"V-MB-10-bills": {
+"seven": {
+"pnl": 3900.4,
+"double_cost_pnl": 3760.7,
+"drop": 0.355,
+"spy_pnl": 1501.4,
+"years": 7.0
+},
+"all": {
+"pnl": 5611.4,
+"double_cost_pnl": 5321.0,
+"drop": 0.355,
+"spy_pnl": 2728.8,
+"years": 9.9
+},
+"this_year": {
+"pnl": 441.5,
+"double_cost_pnl": 436.0,
+"drop": 0.138,
+"spy_pnl": 81.8,
+"years": 1.0
+}
+},
+"V-MB-25-spy": {
+"seven": {
+"pnl": 1615.3,
+"double_cost_pnl": 1561.6,
+"drop": 0.396,
+"spy_pnl": 1501.4,
+"years": 7.0
+},
+"all": {
+"pnl": 2506.8,
+"double_cost_pnl": 2378.2,
+"drop": 0.396,
+"spy_pnl": 2728.8,
+"years": 9.9
+},
+"this_year": {
+"pnl": 166.3,
+"double_cost_pnl": 162.3,
+"drop": 0.194,
+"spy_pnl": 81.8,
+"years": 1.0
+}
+},
+"V-MB-25-bills": {
+"seven": {
+"pnl": 1967.9,
+"double_cost_pnl": 1869.1,
+"drop": 0.389,
+"spy_pnl": 1501.4,
+"years": 7.0
+},
+"all": {
+"pnl": 3162.5,
+"double_cost_pnl": 2952.9,
+"drop": 0.389,
+"spy_pnl": 2728.8,
+"years": 9.9
+},
+"this_year": {
+"pnl": 141.6,
+"double_cost_pnl": 136.8,
+"drop": 0.234,
+"spy_pnl": 81.8,
+"years": 1.0
+}
+},
+"I-MB-25": {
+"seven": {
+"pnl": 2611.4,
+"double_cost_pnl": 2432.0,
+"drop": 0.495,
+"spy_pnl": 1501.4,
+"years": 7.0
+},
+"all": {
+"pnl": 4507.4,
+"double_cost_pnl": 4127.8,
+"drop": 0.495,
+"spy_pnl": 2728.8,
+"years": 9.9
+},
+"this_year": {
+"pnl": -23.9,
+"double_cost_pnl": -30.9,
+"drop": 0.495,
+"spy_pnl": 81.8,
+"years": 1.0
+}
+},
+"X-M126-25": {
+"seven": {
+"pnl": 2368.6,
+"double_cost_pnl": 2231.0,
+"drop": 0.537,
+"spy_pnl": 1501.4,
+"years": 7.0
+},
+"all": {
+"pnl": 4232.6,
+"double_cost_pnl": 3928.7,
+"drop": 0.537,
+"spy_pnl": 2728.8,
+"years": 9.9
+},
+"this_year": {
+"pnl": 57.0,
+"double_cost_pnl": 49.7,
+"drop": 0.469,
+"spy_pnl": 81.8,
+"years": 1.0
+}
+},
+"X-MB-25": {
+"seven": {
+"pnl": 2151.9,
+"double_cost_pnl": 2007.5,
+"drop": 0.511,
+"spy_pnl": 1501.4,
+"years": 7.0
+},
+"all": {
+"pnl": 3635.2,
+"double_cost_pnl": 3334.2,
+"drop": 0.511,
+"spy_pnl": 2728.8,
+"years": 9.9
+},
+"this_year": {
+"pnl": -43.8,
+"double_cost_pnl": -51.7,
+"drop": 0.511,
+"spy_pnl": 81.8,
+"years": 1.0
+}
+},
+"HX-M126-10": {
+"seven": {
+"pnl": 5306.8,
+"double_cost_pnl": 5144.5,
+"drop": 0.344,
+"spy_pnl": 1501.4,
+"years": 7.0
+},
+"all": {
+"pnl": 9359.9,
+"double_cost_pnl": 8978.8,
+"drop": 0.344,
+"spy_pnl": 2728.8,
+"years": 9.9
+},
+"this_year": {
+"pnl": 282.5,
+"double_cost_pnl": 276.6,
+"drop": 0.321,
+"spy_pnl": 81.8,
+"years": 1.0
+}
+},
+"HX-Q2-25": {
+"seven": {
+"pnl": 2603.1,
+"double_cost_pnl": 2536.2,
+"drop": 0.357,
+"spy_pnl": 1501.4,
+"years": 7.0
+},
+"all": {
+"pnl": 4216.4,
+"double_cost_pnl": 4081.6,
+"drop": 0.357,
+"spy_pnl": 2728.8,
+"years": 9.9
+},
+"this_year": {
+"pnl": 95.7,
+"double_cost_pnl": 92.2,
+"drop": 0.357,
+"spy_pnl": 81.8,
+"years": 1.0
+}
+}
+}
