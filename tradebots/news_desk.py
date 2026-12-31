@@ -18,6 +18,8 @@ from . import config, data, market
 from .catalyst_desk import FUNDS
 from .config import NY
 from .newslab import halts, press, sec
+from .newslab.early import MAX_AGE, MIN_BEFORE, moments
+from .newslab.extended import fill as limit_fill
 from .newslab.portfolio import AGREE_HOURS, MATRIX_HOLD, SHARE, SLOTS, SPY_COST, agree, votes
 from .newslab.prices import liquid
 from .newslab.run import family
@@ -71,7 +73,8 @@ class NewsDesk:
         self.seen_sec, self.lists_to, self.lists, self.sql = store.get("news_sec_seen", []), store.get("news_lists_to", 0), set(), []
         if self.rules:
             self.by = {r["signal"]: r for r in self.rules["signals"]}
-            voters = [k for k, r in self.by.items() if not r.get("added")]  # later signals have their own bots only: the matrix and the random bot stay as tested
+            self.early = {r["of"]: r["signal"] for r in self.rules["signals"] if r.get("of")}  # signal: its bot that also opens trades before the open and after the close
+            voters = [k for k, r in self.by.items() if not r.get("added") and not r.get("of")]  # later signals have their own bots only: the matrix and the random bot stay as tested
             self.vote = dict(zip(voters, votes([self.by[k]["weight"] for k in voters])))
             self.stopped = {n for n, r in [*self.by.items(), ("matrix", self.rules.get("matrix", {}))] if r.get("stopped")}  # failed the seven-year test: never trades, still a voice in the matrix
             for k in [*self.by, "matrix", "random"]:
@@ -240,7 +243,7 @@ class NewsDesk:
             day = market.next_open(market.hours(day)[1]).date()
         return day
 
-    def buy(self, k, sym, side, hold, price, m, at, why) -> bool:
+    def buy(self, k, sym, side, hold, price, m, at, why, opened=None) -> bool:
         """`price` is what the five minutes after the order cost, `m` what SPY stood at when it was sent."""
         b = self.s[k]
         if k in self.stopped or b.get("hold") or b["spy"] is None or sym in b["held"] or len(b["held"]) >= SLOTS:
@@ -250,7 +253,7 @@ class NewsDesk:
         if put < 0.5 * SHARE * equity:
             return False
         b["spy"] -= put * (1 + SPY_COST) / m
-        b["held"][sym] = {"put": put * (1 - COST), "paid": put, "side": side, "price": price, "last": price, "fee": 0.0, "until": self.after(at.date(), hold).isoformat(), "opened": at.isoformat(timespec="minutes"), "m": m, "why": why}
+        b["held"][sym] = {"put": put * (1 - COST), "paid": put, "side": side, "price": price, "last": price, "fee": 0.0, "until": self.after(at.date(), hold).isoformat(), "opened": (opened or at).isoformat(timespec="minutes"), "m": m, "why": why}
         return True
 
     def sell(self, k, sym, price, m, at):
@@ -404,8 +407,12 @@ class NewsDesk:
         for k, b in self.s.items():
             if b["spy"] is None and k not in self.stopped:
                 b.update(spy=config.BOT_CASH / m, spy_start=m, start=at.isoformat(timespec="minutes"))
+        tries = []
         for e in todo:
-            self._trade(e, at, end, before, fill, m)
+            side = self._trade(e, at, end, before, fill, m)
+            if side is not None and e["signal"] in self.early:
+                tries.append((e, side))
+        await self._early(client, tries, at, fill, m)
         for q in due:
             price = fill(q["sym"])
             if price:
@@ -432,9 +439,10 @@ class NewsDesk:
         pb, mb = before(sym, back.timestamp()), before("SPY", back.timestamp())
         stale = bool(pb and mb and abs(np.log(p0 / pb) - x["beta"] * np.log(m0 / mb)) > 3 * x["vol"])
         side = int(r["sign"] * (np.sign(react) if r["mode"] == "follow" else 1))
-        why, took = e["title"] or e["signal"], False
+        why, took, offer = e["title"] or e["signal"], False, None
         if react != 0 and side and (r["hold"] or (end - at).total_seconds() >= 1800):
             took = self.buy(e["signal"], sym, side, r["hold"], price, m, at, why)
+            offer = side
         used("traded" if took else "read, this bot is stopped" if e["signal"] in self.stopped else "no free slot" if react else "price had not moved", side, react, int(stale))
         self.prices[sym] = price
         voter = e["signal"] in self.vote
@@ -453,6 +461,59 @@ class NewsDesk:
             if voter and len(self.state["random"]) < 200 and random.random() < 0.5:
                 day = self.after(at.date(), random.randint(1, 5))
                 self.state["random"].append({"sym": sym, "side": side, "hold": max(r["hold"], 1), "at": market.hours(day)[0].timestamp() + 300 * int(random.choice(GRID))})
+        return offer
+
+    async def _early(self, client, tries, at, fill, m):
+        """The bots that may also open trades outside regular hours. Whole-market quotes are free only once 15 minutes old, so
+        each trade is booked afterwards, at the price a limit order would have paid at the first moment the rules allowed."""
+        done, days = [], {at.date().toordinal(), market.previous_session(at.date()).toordinal()}
+        for e, side in tries:
+            k, sym = self.early[e["signal"]], e["sym"]
+            rule, when = self.by[k], (at.timestamp(), side, fill(sym), m)
+            if k in self.stopped or self.s[k].get("hold") or self.s[k]["spy"] is None:
+                continue
+            marks = moments(max(e["t"], e["seen"]), at.timestamp(), days)
+            if marks:
+                try:
+                    when = await self._first_fill(client, sym, rule, max(e["t"], e["seen"]), marks) or when
+                except Exception as x:  # the usual order stands
+                    log.warning("no quotes before the open for %s: %r", sym, x)
+            done.append((when, k, sym, rule, e["title"] or e["signal"]))
+        for (t, side, price, spy), k, sym, rule, why in sorted(done, key=lambda d: d[0][0]):
+            if self.buy(k, sym, side, rule["hold"], price, spy, at, why, datetime.fromtimestamp(t, NY)):
+                self.sql.append(("insert into events(ts,kind,text) values(?,?,?)", (at.isoformat(timespec="seconds"), "News", f"{sym} {'bought' if side > 0 else 'sold short'} at ${price:,.2f}, order of {datetime.fromtimestamp(t, NY):%b %d %H:%M} New York: {k}")))
+
+    async def _first_fill(self, client, sym, rule, readable, marks):
+        """(moment, side, price, SPY's price) of the first order that would have been filled, or None."""
+        iso = lambda t: datetime.fromtimestamp(t, timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+        async def ask(path, **params):
+            r = await client.get(f"{data._ALPACA}/{path}", params=params | {"feed": "sip"}, headers=data._alpaca_headers())
+            r.raise_for_status()
+            return r.json()
+        bars = {}
+        for kind in ("raw", "all"):
+            got = (await ask("bars", symbols=f"{sym},SPY", timeframe="5Min", start=iso(readable - 6 * 3600), end=iso(marks[-1]), limit=10000, adjustment=kind)).get("bars") or {}
+            bars[kind] = {s: {datetime.fromisoformat(b["t"].replace("Z", "+00:00")).timestamp(): b for b in got.get(s) or []} for s in (sym, "SPY")}
+
+        def last(s, t, kind="raw"):
+            old = [b["c"] for a, b in bars[kind][s].items() if a + 300 <= t]
+            return old[-1] if old else None
+        for t in marks:
+            bar, spy = bars["raw"][sym].get(t - 300), last("SPY", t, "all")
+            if not bar or bar["v"] * bar["vw"] < MIN_BEFORE or not spy:
+                continue
+            q = ((await ask(f"{sym}/quotes", start=iso(t - MAX_AGE), end=iso(t + 1), limit=1, sort="desc")).get("quotes") or [None])[0]
+            side = rule["sign"]
+            if q and rule["mode"] == "follow":  # the first reaction up to this moment, against SPY's
+                p0, m0, m1 = last(sym, readable), last("SPY", readable), last("SPY", t)
+                if not p0 or not m0:
+                    return None
+                side = int(rule["sign"] * np.sign(np.log((q["ap"] + q["bp"]) / 2 / p0) - np.log(m1 / m0)))
+            price = limit_fill(q, t, side, 1.0) if side else None
+            if price:
+                return t, side, price * bars["all"][sym][t - 300]["c"] / bar["c"], spy  # allows for a split or dividend overnight
+        return None
 
     async def _look(self, client):
         """Live prices of what is held, for the page."""
