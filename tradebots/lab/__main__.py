@@ -4,6 +4,7 @@ import json
 import logging
 import os
 import time
+from pathlib import Path
 
 import numpy as np
 
@@ -76,6 +77,26 @@ if __name__ == "__main__":
             asyncio.run(sample.main())
         elif stage == "news":
             old_news.report(*asyncio.run(old_news.collect(config.DATA_DIR / "lab")))
+        elif stage == "whole":  # the portfolios again, with the companies that Alpaca's own list leaves out
+            import pandas as pd
+            from ..stock_desk import VARIANTS
+            folder = config.DATA_DIR / "lab"
+            more = pd.read_csv(Path(__file__).parent / "missing.csv", keep_default_na=False).set_index("symbol").company.to_dict()
+            d = asyncio.run(stocks.download(folder, path=folder / "stocks_whole.npz", more=more))
+            log.info("WHOLE %d of %d missing companies were ever heavily traded: %s", sum(str(s) in more for s in d["ids"]), len(more), " ".join(str(s) for s in d["ids"] if str(s) in more))
+            full.record(d, asyncio.run(dates_of_results(folder)), VARIANTS.values(), "WHOLE")
+        elif stage == "exits":
+            from ..stock_desk import VARIANTS
+            folder = config.DATA_DIR / "lab"
+            d = asyncio.run(stocks.download(folder, path=folder / "stocks_whole.npz"))  # saved by "whole"
+            full.exits(d, asyncio.run(dates_of_results(folder)), list(VARIANTS.values()))
+        elif stage == "rest":
+            async def rest():
+                folder = config.DATA_DIR / "lab"
+                side = asyncio.create_task(seconds.prepare(folder / "seconds"))
+                await costs.study(folder)
+                return await side
+            seconds.report(seconds.study(config.DATA_DIR / "lab" / "seconds", asyncio.run(rest())))
         elif stage == "costs":
             asyncio.run(costs.study(config.DATA_DIR / "lab"))
         elif stage == "history":  # the news test, then the cost test, while the trades download in the background

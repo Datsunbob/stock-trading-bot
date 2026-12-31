@@ -23,8 +23,8 @@ def costs(d, double=1.0):
     return x * double
 
 
-def load(d, filings):
-    d = prepare(d)
+def load(d, filings, **fate):
+    d = prepare(d, **fate)
     first = int(np.searchsorted(d["dates"], FIRST))
     d["reactions"] = r1.reactions(d, filings, first)
     WORLD.update(d=d, first=first)
