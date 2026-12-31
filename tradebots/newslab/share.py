@@ -49,6 +49,7 @@ class Private(ThreadingHTTPServer):
 async def main(root):
     out = root / "share"
     out.mkdir(exist_ok=True)
-    await asyncio.to_thread(write, root, out)
+    if not (out / "headlines.tsv.gz").exists():
+        await asyncio.to_thread(write, root, out)
     print("Sharing headlines on the private network", flush=True)
     await asyncio.to_thread(Private(("::", 8080), partial(SimpleHTTPRequestHandler, directory=str(out))).serve_forever)

@@ -21,7 +21,17 @@ def report(orders, clock, spy5, closes) -> dict:
     start = np.maximum.accumulate(np.insert(alone, 0, 1000.0))
     gains = np.array([t[4] for t in trades])
     d = lambda k: date.fromordinal(int(clock.day[k])).isoformat()
-    return {"from": d(first), "to": d(last - 1), "first_trade": d(trades[0][1]) if trades else None, "last_trade": d(max(t[1] for t in trades)) if trades else None, "trades": len(trades),
+    # without its three best trades: they are taken out and both accounts run again, so another order may use the free place
+    best = {(t[0], t[1]) for t in sorted(trades, key=lambda t: -t[4])[:3]}
+    fewer = [o for o in orders if (o[2], o[1]) not in best]
+    less, less_spy = (portfolio.account(fewer, clock, b, closes, first, last)[0] for b in (flat, spy5))
+    drop = lambda c: float((np.insert(c, 0, 1000.0) / np.maximum.accumulate(np.insert(c, 0, 1000.0)) - 1).min())
+    if trades:
+        a, z = trades[0][1] - first, max(t[2] for t in trades) - first
+        own = {"own_bot": float(curve[z] / (curve[a - 1] if a else 1000.0)), "own_spy": float(index[z] / (index[a - 1] if a else 1000.0)), "own_to": d(z + first)}
+    else:
+        own = {}
+    return own | {"no_top3": float(less[-1]), "no_top3_money": float(less_spy[-1]), "top3": sorted((t[4] for t in trades), reverse=True)[:3], "money_drop": drop(curve), "spy_drop": drop(index), "from": d(first), "to": d(last - 1), "first_trade": d(trades[0][1]) if trades else None, "last_trade": d(max(t[1] for t in trades)) if trades else None, "trades": len(trades),
             "alone": float(alone[-1]), "alone_drop": float((np.insert(alone, 0, 1000.0) / start - 1).min()), "alone_years": ends(alone), "average": float(gains.mean()) if len(gains) else None, "won": float((gains > 0).mean()) if len(gains) else None,
             "money": float(curve[-1]), "spy": float(index[-1]), "years": ends(curve), "spy_years": ends(index)}
 
