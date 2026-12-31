@@ -3,9 +3,10 @@ import numpy as np
 from numba import njit
 
 
-def prepare(d: dict) -> dict:
+def prepare(d: dict, failed=0.7, ended=1.0) -> dict:
     """Fill holes so a held stock always has a price. After its last trade it stays at its last close, less 30% if it was
-    already collapsing, because the final payout on a failed stock is unknown."""
+    already collapsing, because the final payout on a failed stock is unknown.
+    failed, ended: what is left of a collapsed stock and of any other one."""
     c, o = d["c"].copy(), d["o"].copy()
     n = len(c)
     last = np.array([np.flatnonzero(np.isfinite(x))[-1] for x in c.T])
@@ -18,8 +19,9 @@ def prepare(d: dict) -> dict:
         x[:] = x[fill]
         o[:before, j] = np.nan
         x[:before] = np.nan
-        if i < n - 1 and x[i] < 0.5 * np.nanmax(x[max(0, i - 60):i + 1]):
-            x[i + 1:] *= 0.7
+        left = failed if x[i] < 0.5 * np.nanmax(x[max(0, i - 60):i + 1]) else ended
+        if i < n - 1 and left != 1:
+            x[i + 1:] *= left
             o[i + 1:, j] = x[i + 1:]
     return d | {"pc": c, "po": o, "last": last, "live": np.isfinite(d["o"]) & np.isfinite(d["c"])}
 

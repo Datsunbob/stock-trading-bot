@@ -75,6 +75,7 @@ async def collect(root) -> tuple:
                     await desk._month(client, names, y, m, path)
                     log.info("NEWS month %d-%02d ready", y, m)
         await asyncio.gather(*(one(*x) for x in months))
+    data.save_daily(await data.fetch_daily(["SPY"], datetime(last.year - 8, 1, 1)))  # the index to compare with
     df, summary = await asyncio.to_thread(test_plans, [desk._days_file(*x) for x in months])
     df.to_csv(folder / "results.csv.gz", index=False)
     return df, summary

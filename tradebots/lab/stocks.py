@@ -72,8 +72,9 @@ def spikes(c) -> np.ndarray:
         return ((x > 1.8 * np.maximum(a, b)) | (x < np.minimum(a, b) / 1.8))
 
 
-async def download(folder, start="2016-01-01", end=None, path=None) -> dict:
-    """Matrices with one row a session and one column a security: o, c (dividends reinvested), dollars traded, raw close."""
+async def download(folder, start="2016-01-01", end=None, path=None, more=None) -> dict:
+    """Matrices with one row a session and one column a security: o, c (dividends reinvested), dollars traded, raw close.
+    more: {ticker: name} of companies that Alpaca has prices for but leaves off its list."""
     path = path or folder / f"stocks_v{VERSION}.npz"
     if path.exists():
         with np.load(path, allow_pickle=False) as z:
@@ -88,6 +89,8 @@ async def download(folder, start="2016-01-01", end=None, path=None) -> dict:
                     names.setdefault(s, a.get("name") or "")
                     if status == "active":
                         active.add(s)
+        for s, n in (more or {}).items():
+            names.setdefault(s, n)
         want = sorted(s for s, n in names.items() if not FUND_WORDS.search(n) and not NOT_COMMON.search(n) and s not in EXTRA)
         log.info("%s symbols, %s of them look like common stock", f"{len(names):,}", f"{len(want):,}")
         kept, gate, left = {}, asyncio.Semaphore(6), [0]

@@ -59,3 +59,11 @@ def test_extra_cost_lowers_every_result(tmp_path):
     a, b = (fast.judge(fast.test_symbol(("NVDA", tmp_path / "NVDA.m.npz", [300], None, x))) for x in (None, .0002))
     busy = a.prior_trades > 20
     assert busy.any() and (b.prior_ret[busy] < a.prior_ret[busy]).mean() > .95
+
+
+def test_a_harsher_payout_only_changes_stocks_that_stopped_trading():
+    from tradebots.lab.portfolio import prepare
+    c = np.array([[10., 10.], [11., 11.], [12., np.nan], [13., np.nan]])
+    x = prepare({"o": c.copy(), "c": c.copy()}, failed=0.0, ended=.8)
+    assert x["pc"][:, 0].tolist() == [10, 11, 12, 13] and np.allclose(x["pc"][2:, 1], 8.8) and np.allclose(x["po"][2:, 1], 8.8)
+    assert np.allclose(prepare({"o": c.copy(), "c": c.copy()})["pc"][2:, 1], 11)
