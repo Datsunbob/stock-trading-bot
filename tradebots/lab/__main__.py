@@ -9,7 +9,7 @@ from pathlib import Path
 import numpy as np
 
 from .. import config, data, filings
-from . import costs, full, old_news, run, sample, seconds, stocks
+from . import costs, extended, full, old_news, run, sample, seconds, stocks
 
 logging.basicConfig(level=logging.INFO, format="%(message)s")
 logging.getLogger("httpx").setLevel(logging.WARNING)
@@ -49,6 +49,18 @@ async def probe_trades():
                 return s, n, pages
             x = await asyncio.gather(*(count(s) for s in SYMBOLS))
             log.info("TRADES %s total %d pages %d %s", d, sum(y[1] for y in x), sum(y[2] for y in x), {s: n for s, n, _ in x})
+
+
+async def probe_overnight():
+    """Do whole-market prices exist for the exchanges' new overnight session (9 PM to 4 AM New York)?"""
+    from ..fast import _pages
+    async with data.new_client(90) as client:
+        for a, z in (("2026-12-15T02:00:00Z", "2026-12-15T09:00:00Z"), ("2026-12-30T02:00:00Z", "2026-12-30T09:00:00Z"), ("2026-12-31T02:00:00Z", "2026-12-31T09:00:00Z")):
+            for s in ("SPY", "QQQ", "NVDA", "TSLA", "AAPL"):
+                bars = []
+                async for b in _pages(client, f"{data._ALPACA}/{s}/bars", {"timeframe": "1Min", "start": a, "end": z, "limit": 10000, "feed": "sip"}):
+                    bars += b.get("bars") or []
+                log.info("OVERNIGHT %s %s minutes %d dollars %.0f", a[:10], s, len(bars), sum(x["c"] * x["v"] for x in bars))
 
 
 def rounds(d, f, folder):
@@ -103,6 +115,12 @@ if __name__ == "__main__":
                 await costs.study(folder)
                 return await side
             seconds.report(seconds.study(config.DATA_DIR / "lab" / "seconds", asyncio.run(rest())))
+        elif stage == "extended":
+            asyncio.run(extended.study(config.DATA_DIR / "lab"))
+        elif stage == "overnight":
+            asyncio.run(probe_overnight())
+        elif stage == "sheets":
+            asyncio.run(costs.sheets(config.DATA_DIR / "lab"))
         elif stage == "costs":
             asyncio.run(costs.study(config.DATA_DIR / "lab"))
         elif stage == "history":  # the news test, then the cost test, while the trades download in the background

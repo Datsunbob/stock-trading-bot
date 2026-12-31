@@ -29,7 +29,7 @@ def running(service, price) -> list:
     for b in service.fast.bots:
         if not b.stopped:
             p = service.fast.last.get(b.ticker, (None,))[0]
-            out.append(("fast", str(b.id), f"{b.ticker} {b.size // 60}m {b.rule.name}, {b.book}", b.equity(p), max(b.info.get("prior_mdd", 0), b.info.get("recent_mdd", 0)) or None))
+            out.append(("fast", str(b.id), f"{b.ticker} {b.size // 60}m {b.rule.name.replace("-day", "-candle")}, {b.book}", b.equity(p), max(b.info.get("prior_mdd", 0), b.info.get("recent_mdd", 0)) or None))
     tested = catalyst_results(service)
     for k, b in service.catalyst.bots.items():
         if not b.stopped and not b.s["halted"]:

@@ -220,6 +220,30 @@ async def fetch_quotes(client, tickers) -> dict:
     return out
 
 
+async def late_quotes(client, tickers, now=None) -> dict:
+    """Today's newest whole-market price of each ticker, at least 16 minutes old, in the shape of fetch_quotes. The live feed
+    is one exchange, where a quiet fund can go a whole day without a trade; the free plan gives all exchanges 15 minutes late."""
+    now = now or datetime.now(NY)
+    start, end, out = now.replace(hour=9, minute=30, second=0, microsecond=0), now - timedelta(minutes=16), {}
+    if end <= start + timedelta(minutes=1):
+        return out
+    for i in range(0, len(tickers), 100):
+        names = {t.replace("-", "."): t for t in tickers[i:i + 100]}
+        q = {"symbols": ",".join(names), "timeframe": "1Min", "start": start.isoformat(), "end": end.isoformat(), "limit": 10000, "adjustment": "raw", "feed": "sip"}
+        while True:
+            r = await client.get(f"{_ALPACA}/bars", params=q, headers=_alpaca_headers())
+            r.raise_for_status()
+            body = r.json()
+            for s, bars in (body.get("bars") or {}).items():
+                old = out.get(names.get(s, s), {})
+                out[names.get(s, s)] = {"price": bars[-1]["c"], "prev": bars[-1]["c"], "time": datetime.fromisoformat(bars[-1]["t"].replace("Z", "+00:00")).timestamp(), "open": old.get("open", bars[0]["o"]),
+                                        "high": max(old.get("high", 0), *(b["h"] for b in bars)), "low": min(old.get("low", 1e18), *(b["l"] for b in bars)), "late": True}
+            if not body.get("next_page_token"):
+                break
+            q["page_token"] = body["next_page_token"]
+    return out
+
+
 def save_daily(data: dict):
     path = config.DATA_DIR / "daily.npz"
     path.parent.mkdir(parents=True, exist_ok=True)

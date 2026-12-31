@@ -162,3 +162,29 @@ def test_crash_exit_and_ladder_match_a_plain_retelling(world):
         got = ib.targets(ib.BY_ID[k], px, ends, first)
         assert all((got[t] and next(iter(got[t]))) == w.get(t) for t in range(first, n)), k
         assert sum(x is not None for x in w.values()) > 3
+
+
+def test_a_quiet_fund_is_bought_at_the_late_price(world, tmp_path, monkeypatch):
+    import asyncio
+    from datetime import datetime
+
+    from tradebots import data
+    from tradebots.trader import Store
+    now = datetime(2026, 12, 28, 9, 35, tzinfo=ib.NY)
+
+    async def quotes(client, names):
+        return {"SPY": {"price": 700.0, "time": now.timestamp()}, "BIL": {"price": 80.0, "time": now.timestamp() - 9e4}}
+
+    async def late(client, names, at):
+        assert names == ["BIL"]
+        return {"BIL": {"price": 91.5, "time": at.timestamp() - 1000}}
+    monkeypatch.setattr(data, "fetch_quotes", quotes)
+    monkeypatch.setattr(data, "late_quotes", late)
+    desk = ib.IndexDesk(Store(tmp_path / "x.db"))
+    desk.s = {"later-crash-exit": {"cash": 1000.0, "shares": {}, "trades": 0, "start": None, "want": {"BIL": 1.0}}, "hold-SPY": {"cash": 1000.0, "shares": {}, "trades": 0, "start": None}}
+    asyncio.run(desk.step(None, now))
+    assert not desk.s["later-crash-exit"]["shares"]
+    now = now.replace(hour=9, minute=50)
+    asyncio.run(desk.step(None, now))
+    b = desk.s["later-crash-exit"]
+    assert b["shares"]["BIL"] == pytest.approx(1000 / 91.5, rel=1e-3) and b["start"]

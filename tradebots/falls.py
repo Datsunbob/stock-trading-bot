@@ -1,6 +1,7 @@
 """BOBBY's 50% rule for long tests (2026-12-31): a test that falls 50% from its highest value puts the bot on hold for
 evaluation, unless it is back at that high within a year of reaching the 50% mark. A slower one still passes if it kept up with the S&P 500."""
 from concurrent.futures import ProcessPoolExecutor
+from dataclasses import replace
 from datetime import date
 from multiprocessing import get_context
 
@@ -76,6 +77,17 @@ def key(r: dict) -> dict:
     return max(r["falls"], key=lambda f: (not f["passes"], not f["early"], f["back"] is None, f["days"]), default=None)
 
 
+def by_year(day, eq) -> dict:
+    """Percent gained in each calendar year. day and eq as in judge."""
+    year = np.array([date.fromordinal(int(d)).year for d in day[1:]])
+    out, before = {}, eq[0]
+    for y in np.unique(year):
+        now = eq[1:][year == y][-1]
+        out[str(y)] = round(100 * float(now / before - 1), 1) if before > 0 else 0.0
+        before = now
+    return out
+
+
 def _ordinal(d):
     d = int(d)
     return date(d // 10000, d // 100 % 100, d % 100).toordinal()
@@ -87,17 +99,19 @@ def daily(job) -> list:
     first, _ = periods(b["date"], config.YEARS)
     bars, day, out = Bars(*(b[k] for k in "ohlcv")), np.array([_ordinal(d) for d in b["date"][first - 1:]]), []
     for i, rule, book, terms in bots:
-        eq = simulate(BY_ID[rule], book, bars, terms, first)[0]
-        out.append((i, judge(day, eq[first - 1:], spy)))
+        eq = simulate(BY_ID[rule], book, bars, terms, first)[0][first - 1:]
+        twice = simulate(BY_ID[rule], book, bars, replace(terms, cost=2 * terms.cost, slip=2 * terms.slip), first)[0]
+        out.append((i, judge(day, eq, spy) | {"years": by_year(day, eq), "pnl_double_cost": round(1000 * float(twice[-1] / twice[first - 1] - 1), 1)}))
     return out
 
 
 def quick(job) -> list:
-    """job: a symbol, its candle file and its bots, [(id, size, rule, book)], and the S&P 500."""
-    symbol, path, bots, spy = job
+    """job: a symbol, its candle file and its bots, [(id, size, rule, book)], and the S&P 500, and optionally more cost per side."""
+    symbol, path, bots, spy, extra = (*job, 0.0)[:5]
     with np.load(path) as z:
         raw = {k: z[k].astype(np.float64) for k in z.files}
     out, tm = [], fast.terms(symbol)
+    tm = replace(tm, cost=tm.cost + extra)
     for size in sorted({b[1] for b in bots}):
         b = fast.candles(raw, size)
         day, _ = fast.session_seconds(b["t"])
@@ -110,8 +124,10 @@ def quick(job) -> list:
             if rule not in signals:
                 with np.errstate(all="ignore"):
                     signals[rule] = s.rule(bars)
-            eq = fast.run_curve(day, bars.o, bars.h, bars.l, bars.c, bars.v, atr, *signals[rule], s.stop_atr, s.target_atr, s.max_hold, lev[1], lev[-1], tm.cost, tm.slip, tm.maint_long, tm.maint_short, 0, size >= fast.HOLD)[1]
-            out.append((i, judge(np.append(days[0] - 1, days) + 719163, np.append(1.0, eq), spy)))
+            (stats, eq), (_, twice) = (fast.run_curve(day, bars.o, bars.h, bars.l, bars.c, bars.v, atr, *signals[rule], s.stop_atr, s.target_atr, s.max_hold, lev[1], lev[-1], k * tm.cost, k * tm.slip, tm.maint_long, tm.maint_short, 0, size >= fast.HOLD) for k in (1, 2))
+            eq = np.append(1.0, eq)
+            when = np.append(days[0] - 1, days) + 719163
+            out.append((i, judge(when, eq, spy) | {"years": by_year(when, eq), "pnl_double_cost": round(1000 * float(twice[-1] - 1), 1), "trades": int(stats[:, 3].sum()), "won": int(stats[:, 4].sum())}))
     return out
 
 
@@ -141,7 +157,7 @@ def run(service, ids=None, workers=2) -> dict:
 
 def save(service, out) -> list:
     """Keep the results. Returns the bots whose year ran out since the last check without a pass."""
-    st, new = service.store, {k: {x: v[x] for x in ("hold", "early", "excepted", "worst", "pnl", "spy_pnl")} | {"falls": len(v["falls"]), "slowest": key(v)} for k, v in out.items()}
+    st, new = service.store, {k: {x: v[x] for x in ("hold", "early", "excepted", "worst", "pnl", "spy_pnl", "years", "pnl_double_cost", "trades", "won") if x in v} | {"falls": len(v["falls"]), "slowest": key(v)} for k, v in out.items()}
     old = st.get("falls", {})
     due = [k for k, v in new.items() if v["hold"] and not v["early"] and old.get(k, {}).get("early")]
     st.set("falls", new)

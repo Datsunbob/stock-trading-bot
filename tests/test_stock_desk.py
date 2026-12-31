@@ -55,6 +55,10 @@ def test_a_month_from_decision_to_trade(raw, tmp_path, monkeypatch):
     async def quotes(client, names):
         return {f: {"price": 50.0, "time": now[0].timestamp()} for f in names if f not in off}
     monkeypatch.setattr(data, "fetch_quotes", quotes)
+
+    async def nothing(client, names, now):
+        return {}
+    monkeypatch.setattr(data, "late_quotes", nothing)  # no trade on any exchange
     skip = next(f for f in one["want"] if f.startswith("S") and f != "SPY")
     off.add(skip)
     asyncio.run(desk.step(None, now[0]))

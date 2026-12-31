@@ -659,7 +659,7 @@ async def fifty_percent_rule(stopped: str = "", all: bool = False):
     if all:
         falls.save(service, out)
         return {"checked": len(out)}
-    names = {f"daily:{b.id}": f"{b.ticker} {b.rule.name} {b.book}" for b in service.desk.bots} | {f"fast:{b.id}": f"{b.ticker} {fast.label(b.size)} {b.rule.name} {b.book}" for b in service.fast.bots}
+    names = {f"daily:{b.id}": f"{b.ticker} {b.rule.name} {b.book}" for b in service.desk.bots} | {f"fast:{b.id}": f"{b.ticker} {fast.label(b.size)} {b.rule.name.replace("-day", "-candle")} {b.book}" for b in service.fast.bots}
     return _plain({k: v | {"name": names[k]} for k, v in out.items()})
 
 
@@ -677,7 +677,7 @@ def falls_list():
             r = kept.get(f"{kind}:{b.id}")
             if r:
                 p, f = _price(b.ticker) if kind == "daily" else service.fast.last.get(b.ticker, (None,))[0], r.get("slowest") or {}
-                out.append({"group": kind, "id": b.id, "ticker": b.ticker, "candle": "daily" if kind == "daily" else fast.label(b.size), "strategy": b.rule.name, "book": b.book, "result": "on hold, too early to say" if r["early"] else "on hold" if r["hold"] else "passes by the S&P 500 exception" if r["excepted"] else "passes",
+                out.append({"group": kind, "id": b.id, "ticker": b.ticker, "candle": "daily" if kind == "daily" else fast.label(b.size), "strategy": b.rule.name if kind == "daily" else b.rule.name.replace("-day", "-candle"), "book": b.book, "result": "on hold, too early to say" if r["early"] else "on hold" if r["hold"] else "passes by the S&P 500 exception" if r["excepted"] else "passes",
                             "worst_fall_pct": round(100 * r["worst"], 1), "times_down_50": r["falls"], "slowest_fell_50_on": f.get("hit"), "back_at_high_on": f.get("back"), "days_to_recover": f.get("days") if f.get("back") else None, "that_fall_pct": pc(f.get("fall")), "sp500_fall_pct": pc(f.get("spy_fall")), "return_at_one_year_pct": pc(f.get("year")), "sp500_return_at_one_year_pct": pc(f.get("spy_year")), "near_miss": "briefly ahead" if f.get("briefly") else "", "return_a_year_after_50_mark_pct": pc(f.get("year_hit")), "sp500_same_year_pct": pc(f.get("spy_year_hit")), "test_pnl": r["pnl"], "sp500_pnl_same_dates": r.get("spy_pnl"), "live_pnl": round(b.equity(p) - config.BOT_CASH, 2), "holding": bool(b.s["side"]), "stopped": b.stopped})
     return Response(pd.DataFrame(out).to_csv(index=False), media_type="text/csv", headers={"Content-Disposition": 'attachment; filename="fifty-percent-rule.csv"'})
 
