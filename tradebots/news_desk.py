@@ -71,7 +71,8 @@ class NewsDesk:
         self.seen_sec, self.lists_to, self.lists, self.sql = store.get("news_sec_seen", []), store.get("news_lists_to", 0), set(), []
         if self.rules:
             self.by = {r["signal"]: r for r in self.rules["signals"]}
-            self.vote = dict(zip(self.by, votes([r["weight"] for r in self.by.values()])))
+            voters = [k for k, r in self.by.items() if not r.get("added")]  # later signals have their own bots only: the matrix and the random bot stay as tested
+            self.vote = dict(zip(voters, votes([self.by[k]["weight"] for k in voters])))
             self.stopped = {n for n, r in [*self.by.items(), ("matrix", self.rules.get("matrix", {}))] if r.get("stopped")}  # failed the seven-year test: never trades, still a voice in the matrix
             for k in [*self.by, "matrix", "random"]:
                 self.s.setdefault(k, {"spy": None, "held": {}, "trades": 0, "start": None, "spy_start": None})
@@ -436,19 +437,20 @@ class NewsDesk:
             took = self.buy(e["signal"], sym, side, r["hold"], price, m, at, why)
         used("traded" if took else "read, this bot is stopped" if e["signal"] in self.stopped else "no free slot" if react else "price had not moved", side, react, int(stale))
         self.prices[sym] = price
+        voter = e["signal"] in self.vote
         near = []
         for v in self.store.rows("select * from news_events where sym=? and side is not null and t between ? and ?", sym, t - AGREE_HOURS * 3600, t):
             q = self.by.get(v["signal"])
-            if q and self.after(datetime.fromisoformat(v["session"]).date(), q["hold"]) >= at.date():
+            if q and v["signal"] in self.vote and self.after(datetime.fromisoformat(v["session"]).date(), q["hold"]) >= at.date():
                 near.append({"side": v["side"], "w": self.vote[v["signal"]], "family": family(v["signal"]), "origin": v["origin"], "stale": bool(v["stale"]), "signal": v["signal"]})
-        score = 0 if stale else agree(near)
+        score = 0 if stale or not voter else agree(near)
         if score:
             voices = ", ".join(sorted({v["signal"] for v in near if v["side"] == np.sign(score) and not v["stale"]}))
             if self.buy("matrix", sym, int(np.sign(score)), MATRIX_HOLD, price, m, at, voices):
                 self.sql.append(("insert into events(ts,kind,text) values(?,?,?)", (at.isoformat(timespec="seconds"), "News", f"{sym}: sources agree on {'up' if score > 0 else 'down'} ({voices})")))
         if took:
             self.sql.append(("insert into events(ts,kind,text) values(?,?,?)", (at.isoformat(timespec="seconds"), "News", f"{sym} {'bought' if side > 0 else 'sold short'} at ${price:,.2f}: {e['signal']}")))
-            if len(self.state["random"]) < 200 and random.random() < 0.5:
+            if voter and len(self.state["random"]) < 200 and random.random() < 0.5:
                 day = self.after(at.date(), random.randint(1, 5))
                 self.state["random"].append({"sym": sym, "side": side, "hold": max(r["hold"], 1), "at": market.hours(day)[0].timestamp() + 300 * int(random.choice(GRID))})
 
@@ -487,6 +489,6 @@ class NewsDesk:
             r, w = self.by.get(k, {}), won.get(k, {"n": 0, "won": 0})
             pnl = self.equity(k) - config.BOT_CASH
             out.append({"id": k, "hold": b.get("hold"), "top": round(b.get("top", config.BOT_CASH), 2), "pnl": round(pnl, 2), "over_spy": round(pnl - config.BOT_CASH * (spy / b["spy_start"] - 1), 2) if spy and b["spy_start"] else None, "closed": w["n"], "won": w["won"], "holds": [{"ticker": s, "side": p["side"], "until": p["until"]} for s, p in b["held"].items()],
-                        "rule": {x: r.get(x) for x in ("name", "sign", "mode", "hold", "weight", "family", "qualifies", "proven", "speed", "select", "exam", "rank", "fresh", "right", "full", "stopped")} if r else self.rules.get(k, {})})
+                        "rule": {x: r.get(x) for x in ("name", "sign", "mode", "hold", "weight", "family", "qualifies", "proven", "speed", "select", "exam", "rank", "fresh", "right", "full", "stopped", "added", "beats_random")} if r else self.rules.get(k, {})})
         events = self.store.rows("select t, sym, signal, title, side, react, stale, used from news_events order by id desc limit 60")
-        return {"status": self.status, "feeds": self.feeds, "bots": out, "events": events, "race": self.rules.get("race"), "tested": self.rules.get("tested")}
+        return {"status": self.status, "feeds": self.feeds, "bots": out, "events": events, "race": self.rules.get("race"), "tested": self.rules.get("tested"), "luck": self.rules.get("luck")}

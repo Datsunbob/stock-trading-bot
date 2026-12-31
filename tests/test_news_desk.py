@@ -163,3 +163,21 @@ def test_prices_come_from_the_whole_market_and_never_too_fresh(tmp_path, monkeyp
     early, due = (asyncio.run(news_desk.NewsDesk._candles(None, Web(), set(), at + x)) for x in (timedelta(minutes=20), news_desk.WAIT))
     assert [c for _, c, _ in early["SPY"]] == [1.0] and [c for _, c, _ in due["SPY"]] == [1.0, 3.0]
     assert all(p["feed"] == "sip" for p in asked)
+
+
+def test_an_added_signal_trades_but_has_no_vote(tmp_path, desk, monkeypatch):
+    rules = json.loads(news_desk.RULES.read_text())
+    rules["signals"].append(RULE | {"signal": "sec: shelf", "sign": -1, "weight": None, "added": "2027-01-04"})
+    news_desk.RULES.write_text(json.dumps(rules))
+    d = news_desk.NewsDesk(desk.store)
+    assert set(d.vote) == {"sec: insider_buy", "press: upgrade"}
+    d.stats, d.px, d._candles, d._closes, d.adjusted = desk.stats, desk.px, desk._candles, desk._closes, {}
+    monkeypatch.setattr(news_desk.random, "random", lambda: 0.0)
+    t = DAY.timestamp()
+    d.add(t - 60, "ABC", "sec: shelf", "a")
+    d.add(t - 50, "ABC", "press: upgrade", "b")
+    with d.store.write() as db:
+        db.execute("update news_events set seen=t")
+    step(d, DAY + timedelta(minutes=22))
+    assert d.s["sec: shelf"]["held"]["ABC"]["side"] == -1 and d.s["press: upgrade"]["held"]
+    assert not d.s["matrix"]["held"] and len(d.state["random"]) == 1
