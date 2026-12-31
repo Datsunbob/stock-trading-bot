@@ -86,8 +86,9 @@ async def main(root):
         return None
 
     def result_of(orders):
-        alone, _, t = portfolio.account(sorted(orders), clock, flat, closes, a, z)
-        money, index, _ = portfolio.account(sorted(orders), clock, full, closes, a, z)
+        orders = sorted(orders, key=lambda o: o[0])  # equal times keep the order the news came in
+        alone, _, t = portfolio.account(orders, clock, flat, closes, a, z)
+        money, index, _ = portfolio.account(orders, clock, full, closes, a, z)
         top = lambda v: float((np.insert(v, 0, 1000.0) / np.maximum.accumulate(np.insert(v, 0, 1000.0)) - 1).min())
         return {"alone": float(alone[-1]), "money": float(money[-1]), "spy": float(index[-1]), "trades": len(t), "average": float(np.mean([v[4] for v in t])), "worst_alone": top(alone), "worst": top(money), "half_lost": [[str(d) for d in f[:3]] for f in falls(money, days)]}
 
@@ -134,7 +135,7 @@ async def main(root):
                                 gain.append(0.0)
                                 when.append(k)
                         today.append(o)
-                    for o in sorted(today):
+                    for o in sorted(today, key=lambda o: o[0]):
                         if len(held) < portfolio.SLOTS and o[2] not in held:
                             held[o[2]] = k + o[4]
                     orders += today

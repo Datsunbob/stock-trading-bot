@@ -163,3 +163,55 @@ def test_prices_come_from_the_whole_market_and_never_too_fresh(tmp_path, monkeyp
     early, due = (asyncio.run(news_desk.NewsDesk._candles(None, Web(), set(), at + x)) for x in (timedelta(minutes=20), news_desk.WAIT))
     assert [c for _, c, _ in early["SPY"]] == [1.0] and [c for _, c, _ in due["SPY"]] == [1.0, 3.0]
     assert all(p["feed"] == "sip" for p in asked)
+
+
+def test_an_added_signal_trades_but_has_no_vote(tmp_path, desk, monkeypatch):
+    rules = json.loads(news_desk.RULES.read_text())
+    rules["signals"].append(RULE | {"signal": "sec: shelf", "sign": -1, "weight": None, "added": "2027-01-04"})
+    news_desk.RULES.write_text(json.dumps(rules))
+    d = news_desk.NewsDesk(desk.store)
+    assert set(d.vote) == {"sec: insider_buy", "press: upgrade"}
+    d.stats, d.px, d._candles, d._closes, d.adjusted = desk.stats, desk.px, desk._candles, desk._closes, {}
+    monkeypatch.setattr(news_desk.random, "random", lambda: 0.0)
+    t = DAY.timestamp()
+    d.add(t - 60, "ABC", "sec: shelf", "a")
+    d.add(t - 50, "ABC", "press: upgrade", "b")
+    with d.store.write() as db:
+        db.execute("update news_events set seen=t")
+    step(d, DAY + timedelta(minutes=22))
+    assert d.s["sec: shelf"]["held"]["ABC"]["side"] == -1 and d.s["press: upgrade"]["held"]
+    assert not d.s["matrix"]["held"] and len(d.state["random"]) == 1
+
+
+def test_the_extended_hours_twin_buys_at_the_first_quote_that_fits(tmp_path, desk):
+    rules = json.loads(news_desk.RULES.read_text())
+    rules["signals"].append(RULE | {"signal": "insider_buy, extended hours", "of": "sec: insider_buy"})
+    news_desk.RULES.write_text(json.dumps(rules))
+    d = news_desk.NewsDesk(desk.store)
+    d.stats, d.px, d._candles, d._closes, d.adjusted = desk.stats, desk.px, desk._candles, desk._closes, {}
+    evening, asked = datetime(2026, 12, 29, 18, 2, 0, tzinfo=NY), []
+    iso = lambda t: datetime.fromtimestamp(t, NY).isoformat()
+
+    class Web:
+        async def get(self, url, params, headers):
+            assert params["feed"] == "sip"
+            out = {}
+            if url.endswith("/quotes"):
+                asked.append(params["end"])
+                wide = 5.0 if len(asked) == 1 else 0.2  # the first quote is too wide
+                at = datetime.fromisoformat(params["end"].replace("Z", "+00:00")).timestamp()
+                out = {"quotes": [{"t": datetime.fromtimestamp(at - 3, news_desk.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "bp": 97.0, "ap": 97.0 + wide, "bs": 500, "as": 500}]}
+            else:
+                rows = [{"t": iso(evening.timestamp() // 300 * 300 + 300 * n), "c": 97.0, "vw": 97.0, "v": 1000} for n in range(-5, 30)]
+                out = {"bars": {"ABC": rows, "SPY": [r | {"c": 598.0} for r in rows]}}
+            return type("R", (), {"raise_for_status": lambda s: None, "json": lambda s: out})()
+    d.add(evening.timestamp(), "ABC", "sec: insider_buy", "a")
+    with d.store.write() as db:
+        db.execute("update news_events set seen=t")
+    now = datetime(2026, 12, 30, 9, 58, tzinfo=NY)
+    d.stats_day = now.date()
+    asyncio.run(d.step(Web(), now))
+    p, usual = d.s["insider_buy, extended hours"]["held"]["ABC"], d.s["sec: insider_buy"]["held"]["ABC"]
+    assert p["price"] == pytest.approx(97.2) and p["opened"].startswith("2026-12-29T18:10") and p["m"] == 598.0
+    assert usual["price"] == 100.0 and p["until"] == usual["until"] and len(asked) == 2
+    assert "insider_buy, extended hours" not in d.vote

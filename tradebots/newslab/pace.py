@@ -15,7 +15,7 @@ from .study import SPLITS, Clock, load_five, measure, prepare, speed
 SAMPLE = 150
 
 
-async def main(root):
+async def main(root, only=None):
     result = json.loads((root / "result.json").read_text())
     with open(root / "daily.pkl", "rb") as f:
         bars = pickle.load(f)["bars"]
@@ -24,7 +24,7 @@ async def main(root):
     by = {}
     for e in load(root):
         by.setdefault(e[2], []).append(e)
-    rules = [r for r in result["signals"] if "mode" in r]
+    rules = [r for r in result["signals"] if "mode" in r and (only is None or r["signal"] in only)]
     rules.sort(key=lambda r: r.get("rank") or 999)
     g, out, ready = np.random.default_rng(11), {}, {}
     ok = {s: set(x["day"][liquid(x)].tolist()) for s, x in bars.items()}
@@ -56,5 +56,5 @@ async def main(root):
                 continue
             x = {k: np.concatenate([v[k] for v in got]) for k in got[0]}
             out[r["signal"]] = clean(speed(x, np.arange(len(got)), r["mode"], r["sign"]) | {"n": len(got)})
-            (root / "pace.json").write_text(json.dumps(out))
+            (root / ("pace_more.json" if only else "pace.json")).write_text(json.dumps(out))
             print("PACE " + json.dumps({r["signal"]: out[r["signal"]]}), flush=True)

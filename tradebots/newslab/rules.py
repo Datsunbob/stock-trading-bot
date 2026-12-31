@@ -1,4 +1,5 @@
-"""Turns the study's log into news_rules.json, the file the live bots read: python -m tradebots.newslab.rules LOG EVERYDAY_LOG"""
+"""Turns the study's log into news_rules.json, the file the live bots read:
+python -m tradebots.newslab.rules LOG EVERYDAY_LOG EVERY_LOG MORE_LOG"""
 import json
 import sys
 from pathlib import Path
@@ -23,19 +24,24 @@ def name(signal: str) -> str:
     return text if head == "exchange" else f"{text} ({'press release' if head == 'wire' else 'press'})"
 
 
-def build(log: str, words: str) -> dict:
+def build(log: str, words: str, every: str = "", more: str = "") -> dict:
     def lines(text, tag):
         return [json.loads(x[len(tag) + 1:]) for x in text.splitlines() if x.startswith(tag + " ")]
     rows, top = {r["signal"]: r for r in lines(log, "RESULT")}, lines(log, "CHOSEN")[-1]
-    speed = {k: v for x in lines(log, "PACE") for k, v in x.items()}
+    speed = {k: v for x in lines(log, "PACE") + lines(more, "PACE") for k, v in x.items()}
     small = lambda r: {k: r.get(k) for k in ("n", "trades", "net", "random", "right", "money", "spy", "edge", "edge_low", "p")}
-    full = {k: v for x in lines(log, "FULL") for k, v in x.items()}
+    full = {k: v for x in lines(log, "FULL") + lines(more, "FULL") for k, v in x.items()}
     # BOBBY's rule: no start unless the trades alone, idle money at 0%, made money after costs over the seven years
     seven = lambda k: {"full": full[k]} | ({} if full[k]["alone"] > 1000 else {"stopped": "lost money in the 7-year test"})
     out = [seven(s) | {k: rows[s].get(k) for k in KEEP} | {"name": name(s), "speed": speed.get(s, {}), "select": small(rows[s]["select"]), "exam": small(rows[s]["exam"])} for s in top["chosen"]]
+    # signals added after the seven-year test of all of them: each has its own bot but no vote, so the agreement bot stays as tested
+    end = next(iter(lines(every, "EVERY RESULT")), {})
+    seven_years = {k: v for x in every.splitlines() if x.startswith("EVERY {") for k, v in json.loads(x[6:]).items()}
+    for n, s in enumerate(sorted(end.get("passed", []), key=lambda s: -full[s]["alone"])):
+        out.append(seven(s) | {k: rows[s].get(k) for k in KEEP} | {"name": name(s), "speed": speed.get(s, {}), "select": small(rows[s]["select"]), "exam": small(rows[s]["exam"]), "added": "2027-01-04", "weight": None, "rank": 100 + n, "beats_random": seven_years[s]["beats_random"]})
     race = next((json.loads(x.split(": ", 1)[1]) for x in words.splitlines() if x.startswith("Source race")), {})
-    return {"tested": len([r for r in rows.values() if "select" in r]), "signals": out, "matrix": seven("matrix") | {k: small(v) for k, v in top["matrix"].items()}, "race": race, "everyday": lines(words, "EVERYDAY")[-1]}
+    return {"tested": len([r for r in rows.values() if "select" in r]), "luck": {k: v for k, v in end.items() if k != "passed"} | {"passed": len(end.get("passed", []))}, "signals": out, "matrix": seven("matrix") | {k: small(v) for k, v in top["matrix"].items()}, "race": race, "everyday": lines(words, "EVERYDAY")[-1]}
 
 
 if __name__ == "__main__":
-    OUT.write_text(json.dumps(build(Path(sys.argv[1]).read_text(), Path(sys.argv[2]).read_text()), indent=1))
+    OUT.write_text(json.dumps(build(*(Path(p).read_text() for p in sys.argv[1:])), indent=1))
