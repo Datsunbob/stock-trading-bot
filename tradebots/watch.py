@@ -40,6 +40,12 @@ def running(service, price) -> list:
     for r in service.stocks.page().get("rows", []):
         if r["live_trades"]:
             out.append(("stock", r["id"], r["name"], config.BOT_CASH + r["live_pnl"], (r.get("long") or {}).get("all", {}).get("drop")))
+    news = getattr(service, "signals", None)
+    if news is not None and news.rules:
+        for k, b in news.s.items():
+            tested = (news.by.get(k) or {}).get("full") or {}
+            if not b.get("hold"):  # they pause themselves at 67%
+                out.append(("news", k, f"News: {(news.by.get(k) or {}).get('name') or k}", news.equity(k), abs(tested.get("money_drop") or 0) or None))
     return out
 
 
