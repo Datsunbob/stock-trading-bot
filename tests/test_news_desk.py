@@ -118,3 +118,14 @@ def test_a_bot_that_failed_the_long_test_never_trades(desk):
     bot = desk.s["sec: insider_buy"]
     assert bot["spy"] is None and not bot["held"] and desk.equity("sec: insider_buy") == 1000
     assert desk.s["matrix"]["spy"] and desk.store.rows("select used from news_events")[0]["used"] == "read, this bot is stopped"
+
+
+def test_a_live_bot_goes_on_hold_only_after_a_67_percent_fall(desk):
+    b = desk.s["press: upgrade"]
+    b.update(spy=2.0, spy_start=600.0)
+    for price, held in ((600.0, False), (900.0, False), (300.0, False), (298.0, False), (296.0, True)):
+        desk.prices["SPY"] = price
+        desk.watch(DAY)
+        assert bool(b.get("hold")) == held, price
+    assert b["top"] == 1800 and not desk.buy("press: upgrade", "ABC", 1, 1, 100.0, 600.0, DAY, "x")
+    assert not desk.s["sec: insider_buy"].get("hold")
