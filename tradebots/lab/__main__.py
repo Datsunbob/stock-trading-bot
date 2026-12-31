@@ -8,7 +8,7 @@ import time
 import numpy as np
 
 from .. import config, data, filings
-from . import full, run, seconds, stocks
+from . import costs, full, old_news, run, sample, seconds, stocks
 
 logging.basicConfig(level=logging.INFO, format="%(message)s")
 logging.getLogger("httpx").setLevel(logging.WARNING)
@@ -72,6 +72,20 @@ if __name__ == "__main__":
             from ..stock_desk import VARIANTS
             d, f, folder = asyncio.run(collect())
             (folder / "full.json").write_text(json.dumps(full.record(d, f, VARIANTS.values())))
+        elif stage == "sample":
+            asyncio.run(sample.main())
+        elif stage == "news":
+            old_news.report(*asyncio.run(old_news.collect(config.DATA_DIR / "lab")))
+        elif stage == "costs":
+            asyncio.run(costs.study(config.DATA_DIR / "lab"))
+        elif stage == "history":  # the news test, then the cost test, while the trades download in the background
+            async def everything():
+                folder = config.DATA_DIR / "lab"
+                side = asyncio.create_task(seconds.prepare(folder / "seconds"))
+                old_news.report(*await old_news.collect(folder))
+                await costs.study(folder)
+                return await side
+            seconds.report(seconds.study(config.DATA_DIR / "lab" / "seconds", asyncio.run(everything())))
         elif stage == "seconds":
             folder = config.DATA_DIR / "lab" / "seconds"
             seconds.report(seconds.study(folder, asyncio.run(seconds.prepare(folder))))

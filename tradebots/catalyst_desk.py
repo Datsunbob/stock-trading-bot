@@ -220,6 +220,7 @@ class CatalystDesk:
         self.status, self.job = "Starting", ""
         self.pace = self.slow = Pace()
         self.weak = self.filings = None
+        self.archive = lambda start, end: []  # published headlines from before our own feed, [time, symbol, headline]
 
     # ---- information
 
@@ -592,7 +593,10 @@ class CatalystDesk:
             if (a, b) >= NEWS_FROM:
                 rows += read_rows(await self._news_file(client, a, b), names)
             else:
-                rows += filings.rows(self.filings, datetime(a, b, 1, tzinfo=NY), datetime(a + b // 12, b % 12 + 1, 1, tzinfo=NY))
+                span = datetime(a, b, 1, tzinfo=NY), datetime(a + b // 12, b % 12 + 1, 1, tzinfo=NY)
+                rows += filings.rows(self.filings, *span)
+                rows += read_rows(self.archive(*(x.timestamp() for x in span)), names)
+        rows.sort(key=lambda r: r[0])
         rows = [r for r in rows if not FUNDS.search(names[r[1]])]
         news = {}
         for ts, s, reading, _ in rows:

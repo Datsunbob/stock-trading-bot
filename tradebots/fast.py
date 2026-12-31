@@ -9,6 +9,7 @@ import json
 import logging
 import time
 from concurrent.futures import ProcessPoolExecutor
+from dataclasses import replace
 from datetime import date, datetime, timedelta
 from multiprocessing import get_context
 
@@ -220,8 +221,9 @@ def scramble(b: dict, day, slot, block, rng) -> dict:
 
 
 def test_symbol(job) -> list:
-    """All rules, books and candle sizes from one source file. A fourth item in the job is a seed for scrambled prices."""
-    symbol, path, sizes, seed = (*job, None)[:4]
+    """All rules, books and candle sizes from one source file. The job may also hold a seed for
+    scrambled prices and an extra cost per side."""
+    symbol, path, sizes, seed, extra = (*job, None, None)[:5]
     with np.load(path.with_name(path.name.replace(symbol + ".", "SPY.", 1))) as z:
         st, sc, so = (z[k].astype(np.float64) for k in "tco")
     sday, _ = session_seconds(st)
@@ -250,6 +252,7 @@ def test_symbol(job) -> list:
         if seed is not None:
             b = scramble(b, day, second.astype(int) // size, (day >= cut).astype(int), np.random.default_rng([seed, size, SYMBOLS.index(symbol)]))
         bars, tm = Bars(*(b[k] for k in "ohlcv")), terms(symbol)
+        tm = replace(tm, cost=tm.cost + (extra or 0.0))
         atr = bars.atr()
         for s in RULES:
             with np.errstate(all="ignore"):

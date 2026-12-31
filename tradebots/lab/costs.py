@@ -1,0 +1,117 @@
+"""What trading really costs the fast bots: quoted spreads at the times they trade, and the 7-year test with more cost added.
+
+Half the quoted spread is what a small market order pays per side. Quotes are the consolidated ones, kept by Alpaca for the
+whole test. For each stock: two ordinary sessions a year, twelve times of day, the first minute of quotes at each."""
+import asyncio
+import json
+import logging
+from concurrent.futures import ProcessPoolExecutor
+from datetime import date, datetime, timedelta
+from multiprocessing import get_context
+
+import numpy as np
+import pandas as pd
+
+from .. import config, data, fast, market
+from ..config import NY
+
+log = logging.getLogger("lab")
+TIMES = [1, 5, 15, 30, 45, 75, 120, 180, 240, 300, 360, 385]  # minutes after the open
+
+
+def half_spread(quotes, a, z) -> float:
+    """Average half spread in basis points over [a, z), each quote weighted by how long it stood."""
+    t, h = [], []
+    for q in quotes:
+        if q["bp"] > 0 and q["ap"] >= q["bp"] and q["bs"] and q["as"]:
+            t.append(datetime.fromisoformat(q["t"][:26].rstrip("Z") + "+00:00").timestamp())
+            h.append(1e4 * (q["ap"] - q["bp"]) / (q["ap"] + q["bp"]))
+    if not t:
+        return np.nan
+    stood = np.diff(np.append(t, max(t[-1] + .001, min(z, t[-1] + 1))))  # a page can end before the minute does
+    return float(np.average(h, weights=np.maximum(stood, 1e-6)))
+
+
+def sessions(last) -> list:
+    out = []
+    for y in range(last.year - 6, last.year + 1):
+        for m, d in ((3, 10), (9, 20)):
+            x = date(y, m, d)
+            while not market.is_session(x) or x in market.HALF_DAYS:
+                x += timedelta(days=1)
+            out.append(x)
+    return [x for x in out if x < last] + [last]
+
+
+async def spreads(folder) -> pd.DataFrame:
+    path = folder / "spreads.csv"
+    if path.exists():
+        return pd.read_csv(path)
+    last, rows, gate = market.previous_session(datetime.now(NY).date()), [], asyncio.Semaphore(12)
+    async with data.new_client(60) as client:
+        async def one(s, d, m):
+            a = market.hours(d)[0] + timedelta(minutes=m)
+            async with gate:
+                pages = fast._pages(client, f"{data._ALPACA}/{s}/quotes", {"start": a.isoformat(), "end": (a + timedelta(minutes=1)).isoformat(), "limit": 2000, "feed": "sip"})
+                body = await anext(pages)
+            q = body.get("quotes") or []
+            if q:
+                rows.append((s, d.isoformat(), m, half_spread(q, a.timestamp(), a.timestamp() + 60), len(q)))
+        await asyncio.gather(*(one(s, d, m) for s in fast.SYMBOLS for d in sessions(last) for m in TIMES))
+    df = pd.DataFrame(rows, columns=["ticker", "day", "minute", "half_bp", "quotes"])
+    df.to_csv(path, index=False)
+    return df
+
+
+async def minutes(folder):
+    folder.mkdir(parents=True, exist_ok=True)
+    last, gate = market.previous_session(datetime.now(NY).date()), asyncio.Semaphore(5)
+    async with data.new_client(90) as client:
+        async def one(s):
+            path = folder / f"{s}.{fast.MINUTE_FILE}.npz"
+            if path.exists():
+                return
+            async with gate:
+                rows = []
+                start = datetime.now(NY) - timedelta(days=int(365.25 * config.YEARS))
+                async for body in fast._pages(client, f"{data._ALPACA}/{s}/bars", {"timeframe": "1Min", "start": start.isoformat(), "end": market.hours(last)[1].isoformat(), "limit": 10000, "adjustment": "all", "feed": "sip"}):
+                    rows += body.get("bars") or []
+                await asyncio.to_thread(lambda: np.savez(path, **fast._minutes(rows)))
+        await asyncio.gather(*(one(s) for s in fast.SYMBOLS))
+
+
+def test(folder, extra, workers=4) -> pd.DataFrame:
+    """The live service's own test with `extra` added to the cost of each side. extra: a number, or one per stock."""
+    jobs = [(s, folder / f"{s}.{fast.MINUTE_FILE}.npz", [60 * m for m in fast.MINUTES], None, extra[s] if isinstance(extra, dict) else extra) for s in fast.SYMBOLS]
+    with ProcessPoolExecutor(workers, get_context("spawn")) as pool:
+        df = fast.judge([r for part in pool.map(fast.test_symbol, jobs) for r in part])
+    df["full_ret"] = (1 + df.prior_ret) * (1 + df.recent_ret) - 1
+    return df
+
+
+async def study(root):
+    folder = root / "costs"
+    await minutes(folder)
+    q = await spreads(folder)
+    now = q[q.day == q.day.max()]
+    base = {s: 1e4 * fast.terms(s).cost for s in fast.SYMBOLS}
+    m = q.groupby("ticker").half_bp.agg(["median", "mean", "size"])
+    typical = q.groupby("ticker").half_bp.mean()
+    for s in fast.SYMBOLS:
+        if s in m.index:
+            log.info("COSTS spread %s", json.dumps({"t": s, "assumed": round(base[s], 2), "median": round(m["median"][s], 2), "mean": round(m["mean"][s], 2), "latest": round(float(now[now.ticker == s].half_bp.mean()), 2), "first_5m": round(float(q[(q.ticker == s) & (q.minute <= 5)].half_bp.mean()), 2), "n": int(m["size"][s])}))
+    log.info("COSTS by minute %s", json.dumps(q.groupby("minute").half_bp.mean().round(2).to_dict()))
+    log.info("COSTS by year %s", json.dumps(q.assign(y=q.day.str[:4]).groupby("y").half_bp.mean().round(2).to_dict()))
+    measured = {s: (float(typical.get(s, base[s])) - base[s]) / 1e4 for s in fast.SYMBOLS}  # replaces the assumed cost
+    out = {}
+    for name, extra in (("0", 0.0), ("1", .0001), ("2", .0002), ("measured", measured)):
+        out[name] = (await asyncio.to_thread(test, folder, extra)).set_index(["ticker", "size", "book", "strategy"])
+        d = out[name].reset_index()
+        for z, g in d.groupby("size"):
+            log.info("COSTS all %s %s", name, json.dumps({"size": int(z), "pairs": len(g), "both": int(g.profitable.sum()), "full_profit": int((g.full_ret > 0).sum())}))
+    keep = out["0"]
+    keep = keep[keep.profitable]
+    lines = ["|".join(map(str, (*k, *(round(1000 * float(out[n].full_ret.get(k, np.nan)), 1) for n in out)))) for k in keep.index]
+    for i in range(0, len(lines), 150):
+        log.info("COSTBOT %s", ";".join(lines[i:i + 150]))
+        await asyncio.sleep(.1)
