@@ -70,6 +70,7 @@ class NewsDesk:
         if self.rules:
             self.by = {r["signal"]: r for r in self.rules["signals"]}
             self.vote = dict(zip(self.by, votes([r["weight"] for r in self.by.values()])))
+            self.stopped = {n for n, r in [*self.by.items(), ("matrix", self.rules.get("matrix", {}))] if r.get("stopped")}  # failed the seven-year test: never trades, still a voice in the matrix
             for k in [*self.by, "matrix", "random"]:
                 self.s.setdefault(k, {"spy": None, "held": {}, "trades": 0, "start": None, "spy_start": None})
 
@@ -239,7 +240,7 @@ class NewsDesk:
     def buy(self, k, sym, side, hold, price, m, at, why) -> bool:
         """`price` is what the five minutes after the order cost, `m` what SPY stood at when it was sent."""
         b = self.s[k]
-        if b["spy"] is None or sym in b["held"] or len(b["held"]) >= SLOTS:
+        if k in self.stopped or b["spy"] is None or sym in b["held"] or len(b["held"]) >= SLOTS:
             return False
         equity = b["spy"] * m + sum(self._worth(p, p["last"]) for p in b["held"].values())
         put = min(SHARE * equity, b["spy"] * m * (1 - SPY_COST))
@@ -385,8 +386,8 @@ class NewsDesk:
         if m is None or fill("SPY") is None:
             raise RuntimeError("no SPY price for this order time")
         self.prices["SPY"] = m
-        for b in self.s.values():
-            if b["spy"] is None:
+        for k, b in self.s.items():
+            if b["spy"] is None and k not in self.stopped:
                 b.update(spy=config.BOT_CASH / m, spy_start=m, start=at.isoformat(timespec="minutes"))
         for e in todo:
             self._trade(e, at, end, before, fill, m)
@@ -419,7 +420,7 @@ class NewsDesk:
         why, took = e["title"] or e["signal"], False
         if react != 0 and side and (r["hold"] or (end - at).total_seconds() >= 1800):
             took = self.buy(e["signal"], sym, side, r["hold"], price, m, at, why)
-        used("traded" if took else "no free slot" if react else "price had not moved", side, react, int(stale))
+        used("traded" if took else "read, this bot is stopped" if e["signal"] in self.stopped else "no free slot" if react else "price had not moved", side, react, int(stale))
         self.prices[sym] = price
         near = []
         for v in self.store.rows("select * from news_events where sym=? and side is not null and t between ? and ?", sym, t - AGREE_HOURS * 3600, t):
@@ -472,6 +473,6 @@ class NewsDesk:
             r, w = self.by.get(k, {}), won.get(k, {"n": 0, "won": 0})
             pnl = self.equity(k) - config.BOT_CASH
             out.append({"id": k, "pnl": round(pnl, 2), "over_spy": round(pnl - config.BOT_CASH * (spy / b["spy_start"] - 1), 2) if spy and b["spy_start"] else None, "closed": w["n"], "won": w["won"], "holds": [{"ticker": s, "side": p["side"], "until": p["until"]} for s, p in b["held"].items()],
-                        "rule": {x: r.get(x) for x in ("name", "sign", "mode", "hold", "weight", "family", "qualifies", "proven", "speed", "select", "exam", "rank", "fresh", "right")} if r else self.rules.get(k, {})})
+                        "rule": {x: r.get(x) for x in ("name", "sign", "mode", "hold", "weight", "family", "qualifies", "proven", "speed", "select", "exam", "rank", "fresh", "right", "full", "stopped")} if r else self.rules.get(k, {})})
         events = self.store.rows("select t, sym, signal, title, side, react, stale, used from news_events order by id desc limit 60")
         return {"status": self.status, "feeds": self.feeds, "bots": out, "events": events, "race": self.rules.get("race"), "tested": self.rules.get("tested")}

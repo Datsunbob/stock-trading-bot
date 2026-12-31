@@ -20,7 +20,7 @@ GRID = np.array([1, 7, 13, 25, 37, 49, 61, 73])  # orders go in at 9:35, 10:05, 
 WALL = (5, 10, 15, 30, 60, 120, 240)      # minutes after the news
 COST = 0.0006                             # per side: spread, slippage and fees in liquid stocks
 BORROW = 0.03                             # a year, on shorts
-SPLITS = {"train": (date(2019, 10, 1), date(2023, 1, 1)), "select": (date(2023, 1, 1), date(2025, 1, 1)), "exam": (date(2025, 1, 1), date(2027, 1, 1))}
+SPLITS = {"train": (date(2019, 10, 1), date(2023, 1, 1)), "select": (date(2023, 1, 1), date(2025, 1, 1)), "exam": (date(2025, 1, 1), date(2027, 1, 1)), "full": (date(2019, 10, 1), date(2027, 1, 1))}
 MODES = ("fixed", "follow")               # one direction for every event, or the direction of the first reaction
 MIN_TRADES, MIN_DAYS = 100, 50
 

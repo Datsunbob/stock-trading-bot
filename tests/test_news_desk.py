@@ -109,3 +109,12 @@ def test_the_sec_feed_and_form_4_are_read():
     assert (acc, form, cik, items) == ("0001234-26-000001", "8-K", 1234, "2.02,9.01") and datetime.fromtimestamp(at, NY).hour == 16 and link.endswith("-index.htm")
     x = "<isOfficer>1</isOfficer><nonDerivativeTransaction><transactionCode>P</transactionCode><transactionShares><value>1000</value></transactionShares><transactionPricePerShare><value>50.5</value></transactionPricePerShare></nonDerivativeTransaction>"
     assert news_desk.read_form4(x) == [50500.0, 0.0, True, False]
+
+
+def test_a_bot_that_failed_the_long_test_never_trades(desk):
+    desk.stopped = {"sec: insider_buy"}
+    desk.add(DAY.timestamp() - 60, "ABC", "sec: insider_buy", "a")
+    asyncio.run(desk._order_time(None, DAY + timedelta(minutes=6), DAY, DAY.replace(hour=16, minute=0)))
+    bot = desk.s["sec: insider_buy"]
+    assert bot["spy"] is None and not bot["held"] and desk.equity("sec: insider_buy") == 1000
+    assert desk.s["matrix"]["spy"] and desk.store.rows("select used from news_events")[0]["used"] == "read, this bot is stopped"
