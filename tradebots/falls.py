@@ -21,20 +21,20 @@ def judge(day, eq, spy=None, limit=LIMIT) -> dict:
     spy: (ordinals, closes with dividends) of the S&P 500 fund, for BOBBY's exception.
 
     A fall ends when the account is back at its old high. It passes if that took at most 365 days from the 50% mark. If it took
-    longer it still passes when (a) from the old high to the end of the fall, its worst drop was at most 30 points deeper than the
-    S&P 500's, and (b) 365 days after the 50% mark the account was ahead of the S&P 500, both counted from the old high.
+    longer it still passes when (a) from the old high to the account's lowest point, it dropped at most 30 points more than the S&P 500's
+    largest fall, and (b) 365 days after the 50% mark the account was ahead of the S&P 500, both counted from the old high.
     hold: some fall did not pass. early: only because the test ends less than a year after its last 50% mark."""
     day, eq = np.asarray(day), np.asarray(eq, float)
-    peak, top, hit, low, falls, worst = eq[0], 0, None, eq[0], [], 0.0
+    peak, top, hit, low, bottom, falls, worst = eq[0], 0, None, eq[0], 0, [], 0.0
     def close(end, back):
-        r = {"hit": int(day[hit]), "back": int(day[end]) if back else None, "days": int(day[end] - day[hit]), "fall": 1 - low / peak, "spy_fall": None, "year": None, "spy_year": None, "year_hit": None, "spy_year_hit": None}
+        r = {"hit": int(day[hit]), "back": int(day[end]) if back else None, "days": int(day[end] - day[hit]), "fall": 1 - low / peak, "spy_fall": None, "year": None, "spy_year": None, "year_hit": None, "spy_year_hit": None, "briefly": False}
         r["early"] = not back and r["days"] < 365
         r["passes"] = back and r["days"] <= 365
         if spy is not None and not r["passes"]:
             a = np.searchsorted(spy[0], day[top], "right") - 1
             at = lambda d: np.searchsorted(spy[0], d, "right") - 1
             if a >= 0:
-                p = spy[1][a:at(day[end]) + 1]
+                p = spy[1][a:at(day[bottom]) + 1]
                 r["spy_fall"] = float((1 - p / np.maximum.accumulate(p)).max())
                 if not r["early"]:
                     mark = day[hit] + 365
@@ -42,6 +42,8 @@ def judge(day, eq, spy=None, limit=LIMIT) -> dict:
                     r["year"], r["year_hit"] = float(then / peak - 1), float(then / eq[hit] - 1) if eq[hit] > 0 else -1.0
                     r["spy_year"] = float(spy[1][at(mark)] / spy[1][a] - 1)
                     r["spy_year_hit"] = float(spy[1][at(mark)] / spy[1][at(day[hit])] - 1)
+                    span = np.arange(hit, np.searchsorted(day, mark, "right"))
+                    r["briefly"] = bool(r["year"] <= r["spy_year"] and (eq[span] / peak > spy[1][at(day[span])] / spy[1][a]).any())
                     r["passes"] = bool(r["fall"] < WIPED and r["fall"] <= r["spy_fall"] + DEEPER + 1e-9 and r["year"] > r["spy_year"])
         falls.append(r)
     for k, x in enumerate(eq):
@@ -49,8 +51,10 @@ def judge(day, eq, spy=None, limit=LIMIT) -> dict:
             if hit is not None:
                 close(k, True)
                 hit = None
-            peak, top, low = x, k, x
-        low, worst = min(low, x), max(worst, 1 - x / peak)
+            peak, top, low, bottom = x, k, x, k
+        if x < low:
+            low, bottom = x, k
+        worst = max(worst, 1 - x / peak)
         if hit is None and x <= peak * (1 - limit) + 1e-12:
             hit = k
     if hit is not None:
