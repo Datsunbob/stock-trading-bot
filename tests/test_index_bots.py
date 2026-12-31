@@ -118,6 +118,18 @@ def test_live_desk_follows_the_rules(world, tmp_path, monkeypatch):
     assert again.s["hold-SPY"]["shares"]["SPY"] == pytest.approx(2 * before) and len(again.page()["rows"]) == 33 and "later-ladder" not in again.s
     asyncio.run(again.step(Client(), clock[0]))
     assert again.s["hold-SPY"]["shares"]["SPY"] == pytest.approx(2 * before)
+    from tradebots import stops
+    again.store.db.executescript(stops.SCHEMA)
+    with again.store.write() as db:
+        db.execute("insert into stops values('fund','hold-QQQ','test','now',0)")
+    was = again.value(again.s["hold-QQQ"])
+    for _ in range(2):  # a paused fund bot sells once, keeps the cash, and ignores new instructions
+        asyncio.run(again.step(Client(), clock[0]))
+        again.s["hold-QQQ"]["want"] = {"QQQ": 1.0}
+    b = again.s["hold-QQQ"]
+    assert not b["shares"] and b["trades"] == 2 and was * .998 < b["cash"] < was
+    row = next(r for r in again.page()["rows"] if r["id"] == "hold-QQQ")
+    assert row["stopped"] == "test" and row["live_pnl"] == pytest.approx(b["cash"] - 1000, abs=.01)
 
 
 def test_crash_exit_and_ladder_match_a_plain_retelling(world):

@@ -90,6 +90,12 @@ if __name__ == "__main__":
             folder = config.DATA_DIR / "lab"
             d = asyncio.run(stocks.download(folder, path=folder / "stocks_whole.npz"))  # saved by "whole"
             full.exits(d, asyncio.run(dates_of_results(folder)), list(VARIANTS.values()))
+        elif stage == "falls":
+            from ..stock_desk import VARIANTS
+            from . import portfolio_falls
+            folder = config.DATA_DIR / "lab"
+            d = asyncio.run(stocks.download(folder, path=folder / "stocks_whole.npz"))  # saved by "whole"
+            portfolio_falls.check(d, asyncio.run(dates_of_results(folder)), VARIANTS.values())
         elif stage == "rest":
             async def rest():
                 folder = config.DATA_DIR / "lab"

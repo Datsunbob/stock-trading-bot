@@ -28,8 +28,9 @@ def judge(day, eq, spy=None, limit=LIMIT) -> dict:
     peak, top, hit, low, bottom, falls, worst = eq[0], 0, None, eq[0], 0, [], 0.0
     def close(end, back):
         r = {"hit": int(day[hit]), "back": int(day[end]) if back else None, "days": int(day[end] - day[hit]), "fall": 1 - low / peak, "spy_fall": None, "year": None, "spy_year": None, "year_hit": None, "spy_year_hit": None, "briefly": False}
-        r["early"] = not back and r["days"] < 365
-        r["passes"] = back and r["days"] <= 365
+        wiped = r["fall"] >= WIPED  # fails, whatever came later
+        r["early"] = not back and r["days"] < 365 and not wiped
+        r["passes"] = back and r["days"] <= 365 and not wiped
         if spy is not None and not r["passes"]:
             a = np.searchsorted(spy[0], day[top], "right") - 1
             at = lambda d: np.searchsorted(spy[0], d, "right") - 1
@@ -44,7 +45,7 @@ def judge(day, eq, spy=None, limit=LIMIT) -> dict:
                     r["spy_year_hit"] = float(spy[1][at(mark)] / spy[1][at(day[hit])] - 1)
                     span = np.arange(hit, np.searchsorted(day, mark, "right"))
                     r["briefly"] = bool(r["year"] <= r["spy_year"] and (eq[span] / peak > spy[1][at(day[span])] / spy[1][a]).any())
-                    r["passes"] = bool(r["fall"] < WIPED and r["fall"] <= r["spy_fall"] + DEEPER + 1e-9 and r["year"] > r["spy_year"])
+                    r["passes"] = bool(not wiped and r["fall"] <= r["spy_fall"] + DEEPER + 1e-9 and r["year"] > r["spy_year"])
         falls.append(r)
     for k, x in enumerate(eq):
         if x >= peak:
@@ -136,3 +137,25 @@ def run(service, ids=None, workers=2) -> dict:
         for kind, f in [(k, pool.submit(fn, job)) for k, fn, job in jobs]:
             out |= {f"{kind}:{i}": r for i, r in f.result()}
     return out
+
+
+def save(service, out) -> list:
+    """Keep the results. Returns the bots whose year ran out since the last check without a pass."""
+    st, new = service.store, {k: {x: v[x] for x in ("hold", "early", "excepted", "worst", "pnl", "spy_pnl")} | {"falls": len(v["falls"]), "slowest": key(v)} for k, v in out.items()}
+    old = st.get("falls", {})
+    due = [k for k, v in new.items() if v["hold"] and not v["early"] and old.get(k, {}).get("early")]
+    st.set("falls", new)
+    return due
+
+
+def nightly(service):
+    """Once per session, after the evening tests: check every bot again, so one that was too early to judge is judged when its year is up."""
+    st, spy = service.store, service.daily.get("SPY")
+    day = date.fromordinal(_ordinal(spy["date"][-1])).isoformat() if spy is not None else ""
+    if not day or (st.get("falls_day") or "") >= day or (st.get("fast_day") or "") < day:
+        return
+    due = save(service, run(service))
+    st.set("falls_day", day)
+    if due:
+        st.set("falls_due", sorted({*st.get("falls_due", []), *due}))
+        st.event("Risk", f"{len(due):,} bots did not make good a 50% fall in their long test within the year. Nothing is paused")

@@ -14,13 +14,14 @@ import httpx
 import numpy as np
 import pandas as pd
 
-from . import catalyst as cat, filings
+from . import catalyst as cat, falls, filings
 from . import config, data, market
 from .config import NY
 
 log = logging.getLogger("catalyst")
 VERSION = 2
 NEWS_FROM = (2026, 5)  # the first full month our news feed covers; before it, earnings dates come from the SEC
+IEX_FROM = (2020, 9)  # the live feed has no complete month before this
 MONTHS = 84
 NEWS = "https://data.alpaca.markets/v1beta1/news"
 FUNDS = re.compile(r"\b(ETF|ETN|ETNs|ProShares|Direxion|2X|3X|1\.5X|Leveraged|iShares|SPDR|Fund|Warrants?|Preferred|Units?|Rights?|Notes|Bitcoin Trust|Ethereum Trust|Grayscale|Tradr|GraniteShares|Defiance|YieldMax|T-Rex)\b", re.I)
@@ -121,20 +122,25 @@ def _load(files):
 
 
 def _test(job):
-    files, plans, this_year, seed = job
+    files, plans, this_year, seed, spy = job
     days = _load(files)
     setups = {d["day"]: d["setups"] for d in days}
     if seed is not None:
         setups = cat.random_entries(days, setups, seed)
-    out = []
+    when, out = np.array([falls._ordinal(d["day"]) for d in days]), []
     for p in plans:
         plan, row = cat.BY_ID[p], {"plan": p}
         for name, part in (("full", days), ("prior", [d for d in days if d["day"] < this_year]), ("recent", [d for d in days if d["day"] >= this_year])):
             r = cat.run(plan, part, setups)
             c = np.concatenate([[cat.CASH], r["curve"]])
+            if name == "full":
+                whole = c
             rs = [x[9] for x in r["log"]]
             row |= {f"{name}_pnl": c[-1] - cat.CASH, f"{name}_trades": len(rs), f"{name}_win": float(np.mean([x[6] > 0 for x in r["log"]])) if rs else 0.0, f"{name}_r": float(np.mean(rs)) if rs else 0.0,
                     f"{name}_rsd": float(np.std(rs)) if rs else 0.0, f"{name}_mdd": float((1 - c / np.maximum.accumulate(c)).max()), f"{name}_halted": r["halted"]}
+        if spy is not None and row["full_trades"]:
+            r = falls.judge(np.append(when[0] - 1, when), whole, spy)
+            row |= {"rule": "too early to say" if r["early"] else "on hold" if r["hold"] else "passes", "slowest": falls.key(r)}
         out.append(row)
     return out
 
@@ -179,10 +185,12 @@ def trade_quality(real: pd.DataFrame, luck: list) -> list:
 def test_plans(files, workers=4) -> tuple:
     this_year = int(sorted(f.name for f in files)[-1][5:9]) * 10000
     ids = [p.id for p in cat.PLANS]
+    spy = data.load_daily()["SPY"]
+    index_line = np.array([falls._ordinal(d) for d in spy["date"]]), np.asarray(spy["c"], float)
     with ProcessPoolExecutor(workers, get_context("spawn")) as pool:
-        df = pd.DataFrame([r for part in pool.map(_test, [(files, ids[i::workers * 2], this_year, None) for i in range(workers * 2)]) for r in part])
+        df = pd.DataFrame([r for part in pool.map(_test, [(files, ids[i::workers * 2], this_year, None, index_line) for i in range(workers * 2)]) for r in part])
         few = [p.id for p in cat.PLANS if p.entry == "both" and p.catalyst == "any" and p.size == 1.0]
-        luck = [pd.DataFrame(r) for r in pool.map(_test, [(files, few, this_year, seed) for seed in range(20)])]
+        luck = [pd.DataFrame(r) for r in pool.map(_test, [(files, few, this_year, seed, None) for seed in range(20)])]
         cols = ["plan", "year", "day", "r"]
         whole = pd.DataFrame([r for part in pool.map(_every_trade, [(files, ids[i::workers * 2], None) for i in range(workers * 2)]) for r in part], columns=cols)
         chance = [pd.DataFrame(r, columns=cols) for r in pool.map(_every_trade, [(files, few, seed) for seed in range(20)])]
@@ -220,6 +228,7 @@ class CatalystDesk:
         self.status, self.job = "Starting", ""
         self.pace = self.slow = Pace()
         self.weak = self.filings = None
+        self.test_feed, self.curves = "sip", {}  # the research run uses the live feed (iex) and the volume pattern of the year before
         self.archive = lambda start, end: []  # published headlines from before our own feed, [time, symbol, headline]
 
     # ---- information
@@ -612,6 +621,10 @@ class CatalystDesk:
         for adj in ("raw", "split"):
             for s, r in (await fetch_bars(self.slow, client, symbols, "1Day", first - timedelta(days=45), last, adj)).items():
                 daily.setdefault(s, {})[adj] = {datetime.fromisoformat(x["t"].replace("Z", "+00:00")).astimezone(NY).date(): x for x in r}
+        feed = self.test_feed if (y, m) >= IEX_FROM else "sip"
+        if feed == "iex":
+            for s, r in (await fetch_bars(self.slow, client, symbols, "1Day", first - timedelta(days=45), last, "split", "iex")).items():
+                daily.setdefault(s, {})["iex"] = {datetime.fromisoformat(x["t"].replace("Z", "+00:00")).astimezone(NY).date(): x["v"] for x in r}
 
         async def one(d):
             i = sessions.index(d)
@@ -634,8 +647,14 @@ class CatalystDesk:
                 if prev < cat.MIN_PRICE or adv < cat.MIN_VOLUME or raw[d]["h"] <= sma:
                     continue
                 reports = [ts for ts, r in news[s] if "report" in r and ts < since.timestamp()]
-                picks[s] = ({"prev": prev, "sma20": sma, "adv": adv, "last_report": (start.timestamp() - reports[-1]) / 86400 if reports else 999}, x, k)
-            got = await fetch_bars(self.slow, client, ["SPY", "QQQ", *picks], "5Min", start, end - timedelta(seconds=1))
+                own = {"curve": self.curves[y]} if y in self.curves else {}
+                if feed == "iex":  # volume is compared with this feed's own, as live
+                    e = [daily[s].get("iex", {})[p] for p in past if p in daily[s].get("iex", {})]
+                    if len(e) < 15:
+                        continue
+                    own["feed_adv"] = float(np.mean(e)) / k
+                picks[s] = (own | {"prev": prev, "sma20": sma, "adv": adv, "last_report": (start.timestamp() - reports[-1]) / 86400 if reports else 999}, x, k)
+            got = await fetch_bars(self.slow, client, ["SPY", "QQQ", *picks], "5Min", start, end - timedelta(seconds=1), feed=feed)
             index = []
             for t in ("SPY", "QQQ"):
                 b, prev = bars_by_slot(got[t], n), {datetime.fromisoformat(x["t"].replace("Z", "+00:00")).astimezone(NY).date(): x["c"] for x in spy[t]}
@@ -652,7 +671,7 @@ class CatalystDesk:
             # the next three sessions, in case a winner is held
             stay = sorted({x.symbol for x in setups if x.can_hold})
             if stay:
-                later = await fetch_bars(self.slow, client, stay, "5Min", end, min(end + timedelta(days=7), now - timedelta(minutes=16)), "split")
+                later = await fetch_bars(self.slow, client, stay, "5Min", end, min(end + timedelta(days=7), now - timedelta(minutes=16)), "split", feed)
                 for s, r in later.items():
                     by = {}
                     for q in r:

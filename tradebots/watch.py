@@ -35,10 +35,10 @@ def running(service, price) -> list:
         if not b.stopped and not b.s["halted"]:
             out.append(("catalyst", k, b.plan.name, b.equity(service.catalyst.prices), tested.get(k, {}).get("full_mdd") or None))
     for r in service.index.page().get("rows", []):
-        if r["group"] != "control" and r["live_trades"]:
+        if r["group"] != "control" and r["live_trades"] and not r["stopped"]:
             out.append(("fund", r["id"], r["name"], config.BOT_CASH + r["live_pnl"], r["all"]["mdd"]))
     for r in service.stocks.page().get("rows", []):
-        if r["live_trades"]:
+        if r["live_trades"] and not r["stopped"]:
             out.append(("stock", r["id"], r["name"], config.BOT_CASH + r["live_pnl"], (r.get("long") or {}).get("all", {}).get("drop")))
     news = getattr(service, "signals", None)
     if news is not None and news.rules:
@@ -76,7 +76,7 @@ def check(service, price) -> int:
         if worst and fell > worst and (kind, bot, "drop") not in told:
             new.append((kind, bot, name, "drop", now.isoformat(timespec="seconds"), float(value), float(fell), float(worst), now.date().isoformat(), None))
         if fell >= LIMIT:
-            if kind in ("daily", "fast"):  # the catalyst bots have their own floor, and funds and stock portfolios are looked at by hand
+            if kind in ("daily", "fast", "fund", "stock"):  # catalyst and news bots pause themselves
                 pause.append((kind, bot, PAUSED, now.isoformat(timespec="seconds"), float(value) - config.BOT_CASH))
             if (kind, bot, "limit") not in told:
                 new.append((kind, bot, name, "limit", now.isoformat(timespec="seconds"), float(value), float(fell), float(worst or 0), now.date().isoformat(), None))

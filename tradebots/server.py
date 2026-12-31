@@ -299,6 +299,7 @@ async def watch_losses(s):
                 await asyncio.to_thread(watch.check, s, _price)
             else:
                 await asyncio.to_thread(watch.retest, s)
+                await asyncio.to_thread(falls.nightly, s)
         except Exception:
             log.exception("loss watch failed")
         await asyncio.sleep(60 if s._in_session(datetime.now(NY)) else 600)
@@ -656,7 +657,7 @@ async def fifty_percent_rule(stopped: str = "", all: bool = False):
     ids = None if all else {f"{r['kind']}:{r['bot']}" for r in service.store.rows("select kind, bot from stops where reason=?", stopped)}
     out = await asyncio.to_thread(falls.run, service, ids)
     if all:
-        await asyncio.to_thread(service.store.set, "falls", {k: {x: v[x] for x in ("hold", "early", "excepted", "worst", "pnl", "spy_pnl")} | {"falls": len(v["falls"]), "slowest": falls.key(v)} for k, v in out.items()})
+        falls.save(service, out)
         return {"checked": len(out)}
     names = {f"daily:{b.id}": f"{b.ticker} {b.rule.name} {b.book}" for b in service.desk.bots} | {f"fast:{b.id}": f"{b.ticker} {fast.label(b.size)} {b.rule.name} {b.book}" for b in service.fast.bots}
     return _plain({k: v | {"name": names[k]} for k, v in out.items()})

@@ -8,13 +8,14 @@ import gzip
 import json
 import logging
 import os
-from datetime import datetime
+from datetime import datetime, timedelta
 
 import httpx
+import numpy as np
 
 from .. import data, filings
 from ..catalyst import BY_ID
-from ..catalyst_desk import FUNDS, MONTHS, CatalystDesk, test_plans
+from ..catalyst_desk import FUNDS, MONTHS, CatalystDesk, bars_by_slot, fetch_bars, test_plans
 from ..config import NY
 from ..newslab.press import LATENCY
 from ..trader import Store
@@ -51,7 +52,7 @@ def parse(path) -> list:
 
 
 async def collect(root) -> tuple:
-    folder = root / "catalyst"
+    folder = root / "catalyst2"  # the second run: live feed, each year's own volume pattern, 67% limit
     folder.mkdir(parents=True, exist_ok=True)
     rows = await headlines(root / "headlines.tsv.gz")
     times = [r[0] for r in rows]
@@ -63,7 +64,9 @@ async def collect(root) -> tuple:
     for _ in range(MONTHS):
         months.append((y, m))
         y, m = (y, m - 1) if m > 1 else (y - 1, 12)
+    desk.test_feed = "iex"
     async with data.new_client(60) as client:
+        desk.curves = await curves(desk, client, folder / "curves.json", range(min(y for y, _ in months), last.year + 1))
         names = await desk._asset_names(client)
         desk.filings = await filings.fetch({s: x for s, x in names.items() if not FUNDS.search(x)}, folder / "filings.json.gz", progress=log.info)
         gate = asyncio.Semaphore(3)
@@ -79,6 +82,31 @@ async def collect(root) -> tuple:
     df, summary = await asyncio.to_thread(test_plans, [desk._days_file(*x) for x in months])
     df.to_csv(folder / "results.csv.gz", index=False)
     return df, summary
+
+
+async def curves(desk, client, path, years) -> dict:
+    """{year: share of a day's volume traded by the end of each 5-minute bar}, from the year before, so nothing is known early."""
+    if not path.exists():
+        names, out = "AAPL AMD NVDA TSLA PFE BAC XOM F CSCO KO DIS INTC MRNA UBER SNAP NFLX CCL OXY MU GM".split(), {}
+        for y in years:
+            shares, totals = [], []
+            for m in range(1, 13):
+                d = market.next_open(datetime(y - 1, m, 10, 17, tzinfo=NY)).date()
+                a, z = market.hours(d)
+                if d in market.HALF_DAYS:
+                    continue
+                feed = "iex" if y >= 2022 else "sip"  # the live feed has no whole year before 2021
+                whole = await fetch_bars(desk.slow, client, names, "1Day", a.replace(hour=0, minute=0), z + timedelta(hours=7), feed=feed)
+                for s, r in (await fetch_bars(desk.slow, client, names, "5Min", a, z - timedelta(seconds=1), feed=feed)).items():
+                    b = bars_by_slot(r, 78)
+                    if b and b["v"].sum() > 0 and whole.get(s):
+                        shares.append(b["v"])
+                        totals.append(max(whole[s][0]["v"], b["v"].sum()))
+            shares = np.array(shares)
+            out[str(y)] = np.median(np.cumsum(shares, 1) / np.array(totals)[:, None], 0).round(4).tolist()
+            log.info("NEWS volume pattern for %d from %d stock-days: %s", y, len(shares), out[str(y)][::13])
+        path.write_text(json.dumps(out))
+    return {int(k): np.array(v) for k, v in json.loads(path.read_text()).items()}
 
 
 def report(df, summary):

@@ -168,7 +168,7 @@ def find_setups(symbol: str, b: dict, news: list, weak: np.ndarray, day_start: f
     if n < FIRST_ENTRY or b["v"][:3].min() <= 0 or b["prev"] < MIN_PRICE or b["adv"] < MIN_VOLUME or not news:
         return []
     o, h, l, c, v = (b[k][:n] for k in "ohlcv")
-    vw, rel = vwap(b)[:n], np.cumsum(v) / (b.get("feed_adv", b["adv"]) * CURVE[:n])
+    vw, rel = vwap(b)[:n], np.cumsum(v) / (b.get("feed_adv", b["adv"]) * b.get("curve", CURVE)[:n])
     top, bottom = h[:3].max(), l[:3].min()
     out, crossed = [], False
     for i in range(FIRST_ENTRY - 1, n):
@@ -382,7 +382,7 @@ def run(plan: Plan, days: list, setups: dict, refill=False) -> dict:
     for d in days:
         a.new_day(2 if d["day"] < 20240528 else 1)  # US trades settled in two days until then
         if refill:
-            a.s.update(halted=False, unsettled=[], settled=CASH - sum(p["qty"] * p["mark"] for p in a.s["open"].values()), day_start=CASH)
+            a.s.update(halted=False, unsettled=[], settled=CASH - sum(p["qty"] * p["mark"] for p in a.s["open"].values()), day_start=CASH, best=CASH)
         n, todo, k = d["n"], setups[d["day"]], 0
         for i in range(n):
             held = list(a.s["open"])
@@ -409,6 +409,11 @@ def run(plan: Plan, days: list, setups: dict, refill=False) -> dict:
                     continue
                 if b["v"][i] > 0:
                     a.touch(t, b["o"][i], b["h"][i], b["l"][i], (d["day"], i))
+                    p = a.s["open"].get(t)
+                    if p and p["stop"] <= p["entry"] and p["high"] >= p["entry"] + p["risk"] and b["c"][i] <= p["entry"]:
+                        # up by the risk and back at the entry within one bar: the stop had moved to the entry by then
+                        p["stop"] = p["entry"]
+                        a._stop_out(t, p["entry"], (d["day"], i))
                 a.manage(t, b["l"][max(i - 2, 0):i + 1], b["c"][i])
             if held:
                 a.check_limits()

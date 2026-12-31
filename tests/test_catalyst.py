@@ -212,3 +212,31 @@ def test_anatomy_adds_up():
     assert t["all", "all", "net"]["n"] == sum(r["n"] for r in out["trades"] if r["by"] == "exit" and r["side"] == "net")
     assert t["all", "all", "gross"]["mean"] > t["all", "all", "net"]["mean"] and 0 < out["share_of_money_at_work"] < 1
     assert {r["value"] for r in out["after_basis_points"] if r["by"] == "after"} == {"15 min", "30 min", "1 hour", "2 hours", "close"}
+
+
+def test_breakeven_inside_one_bar():
+    """Up by the risk and back at the entry within the same 5 minutes: live, the stop has moved, so the test must sell too."""
+    n = 78
+    flat = np.full(n, 100.0)
+    h, l, c = flat + .1, flat - .1, flat.copy()
+    h[20], c[20], l[20] = 102.5, 99.9, 99.5
+    b = {"o": flat, "h": h, "l": l, "c": c, "v": np.full(n, 1000.0), "w": flat}
+    x = setup("AAA")
+    r = cat.run(cat.BY_ID["both-any-vwap-2R-day-100"], [{"day": 20260105, "start": 0, "n": n, "bars": {"AAA": b}, "follow": {}}], {20260105: [x]})
+    assert [(q[5], q[7]) for q in r["log"]] == [((20260105, 20), "breakeven stop")]
+
+
+def test_history_test_applies_the_fifty_percent_rule(tmp_path):
+    import gzip
+    import pickle
+
+    from tradebots import catalyst_desk as desk
+    n = 78
+    flat = np.full(n, 100.0)
+    b = {"o": flat, "h": flat + .1, "l": flat - .1, "c": flat, "v": np.full(n, 1000.0), "w": flat}
+    f = tmp_path / "days_2026-01.pkl.gz"
+    with gzip.open(f, "wb") as z:
+        pickle.dump([{"day": 20260105, "start": 0, "n": n, "bars": {"AAA": b}, "follow": {}, "follow_out": {}, "setups": [setup("AAA")]}], z)
+    spy = np.array([739000, 740000]), np.array([1.0, 1.1])
+    a, = desk._test(([f], ["both-any-vwap-2R-day-100"], 20260000, None, spy))
+    assert a["rule"] == "passes" and a["full_trades"] == 1 and a["slowest"] is None

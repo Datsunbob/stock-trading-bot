@@ -281,7 +281,7 @@ def study(raw: dict, following: int) -> dict:
 class IndexDesk:
     """Paper copies of every rule. A new one buys the rule's current holdings, then trades whenever the rule does."""
 
-    KEY = "index"
+    KEY, KIND = "index", "fund"  # KIND: its name in the list of stopped bots
 
     def __init__(self, store):
         self.store, self.prices, self.status = store, store.get(f"{self.KEY}_prices", {}), "Starting"
@@ -360,6 +360,10 @@ class IndexDesk:
                     b["adjusted"] = now
             self.store.set(f"{self.KEY}_bots", self.s)
 
+    def paused(self) -> dict:
+        """{bot: reason}. A paused bot sells everything, keeps the cash and follows no instruction until it is let go again."""
+        return {r["bot"]: r["reason"] for r in self.store.rows("select bot, reason from stops where kind=?", self.KIND)}
+
     def traded(self, name, b, before, now):
         """Called after every trade, with the shares held before it."""
 
@@ -385,12 +389,17 @@ class IndexDesk:
         if (now - market.hours(now.date())[0]).total_seconds() < 60:
             return
         await self._adjust(client, now.date())
-        changed = False
+        changed, off = False, self.paused()
         for i, b in self.s.items():
             w = b.get("want")
-            w = w and self.reachable(w, b, fresh, now)
-            if not w:
-                continue
+            if i in off:
+                w = self.reachable({}, b, fresh, now) if b["shares"] else None
+                if w is None or w and set(w) == set(b["shares"]):  # nothing that can be sold now
+                    continue
+            else:
+                w = w and self.reachable(w, b, fresh, now)
+                if not w:
+                    continue
             value = self.value(b)
             old = {f: n * self.prices[f] for f, n in b["shares"].items()}
             fee = 0.0
@@ -400,7 +409,7 @@ class IndexDesk:
             if not b["start"] and i in BY_ID and BY_ID[i].group == "later":  # measured against the index from its own first day
                 b["spy_from"] = self.value(self.s["hold-SPY"])
             before = dict(b["shares"])
-            b.update(shares={f: x * (value - fee) / self.prices[f] for f, x in w.items() if x > 0}, cash=0.0, want=None, trades=b["trades"] + (traded > 0.01), adjusted=now.date().isoformat(), start=b["start"] or now.isoformat(timespec="minutes"), paid={f: self.prices[f] for f in w})
+            b.update(shares={f: x * (value - fee) / self.prices[f] for f, x in w.items() if x > 0}, cash=(value - fee) * max(0.0, 1 - sum(w.values())) if i in off else 0.0, want=None, trades=b["trades"] + (traded > 0.01), adjusted=now.date().isoformat(), start=b["start"] or now.isoformat(timespec="minutes"), paid={f: self.prices[f] for f in w})
             b["late"] = {f: x for f, x in b.get("late", {}).items() if f in b["shares"] and f in before}
             self.traded(i, b, before, now)
             changed = True
@@ -428,10 +437,10 @@ class IndexDesk:
     def page(self):
         if not self.study:
             return {"status": self.status, "rows": []}
-        rows = []
+        rows, off = [], self.paused()
         for r in self.study["rows"]:
             b = self.s.get(r["id"])
-            rows.append(r | {"live_pnl": round(self.value(b) - config.BOT_CASH, 2) if b and b["shares"] else 0.0, "live_trades": b["trades"] if b else 0, "holding": sorted(b["shares"]) if b else [], "next": b.get("want") if b else None})
+            rows.append(r | {"live_pnl": round(self.value(b) - config.BOT_CASH, 2) if b and b["start"] else 0.0, "stopped": off.get(r["id"], ""), "live_trades": b["trades"] if b else 0, "holding": sorted(b["shares"]) if b else [], "next": b.get("want") if b else None})
         spy = next(r["live_pnl"] for r in rows if r["id"] == "hold-SPY")
         for r in rows:
             since = (self.s.get(r["id"]) or {}).get("spy_from")

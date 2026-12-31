@@ -69,7 +69,7 @@ def weights(d, v, picks=None) -> tuple:
 
 
 class StockDesk(IndexDesk):
-    KEY = "stocks"
+    KEY, KIND = "stocks", "stock"
 
     def __init__(self, store, folder):
         super().__init__(store)
@@ -224,10 +224,10 @@ class StockDesk(IndexDesk):
     def page(self):
         value = {i: round(self.value(b) - config.BOT_CASH, 2) for i, b in self.s.items() if b["start"]}
         luck = np.array([x for i, x in value.items() if i.startswith("random-")])
-        rows = []
+        rows, off = [], self.paused()
         for i, v in VARIANTS.items():
             b = self.s.get(i, {})
-            rows.append({"id": i, "name": v.name, "candidate": i == CANDIDATE, "tested": RESULTS[i], "long": FULL.get(i), "live_pnl": value.get(i, 0.0), "live_over_spy": round(value[i] - value.get(MARK, 0.0), 2) if i in value else None, "live_trades": b.get("trades", 0),
+            rows.append({"id": i, "name": v.name, "candidate": i == CANDIDATE, "stopped": off.get(i, ""), "tested": RESULTS[i], "long": FULL.get(i), "live_pnl": value.get(i, 0.0), "live_over_spy": round(value[i] - value.get(MARK, 0.0), 2) if i in value else None, "live_trades": b.get("trades", 0),
                          "holding": sorted(b.get("shares", {}), key=lambda f: -b["shares"][f] * self.prices.get(f, 0)), "next": b.get("want")})
         mine = value.get(CANDIDATE)
         return {"status": self.status, "rows": rows, "spy": RESULTS["SPY"], "live_spy": value.get(MARK), "started": self.s.get(MARK, {}).get("start"), "first_day": FIRST_DAY,
