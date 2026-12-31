@@ -285,9 +285,10 @@ class NewsDesk:
 
     async def _closes(self, client, names, day, adjustment="raw"):
         a, out = datetime.combine(day, datetime.min.time(), NY), {}
+        z = min(a + timedelta(hours=20), datetime.now(NY) - timedelta(minutes=16))  # the free plan refuses anything newer
         names = sorted(names)
         for i in range(0, len(names), 300):
-            r = await client.get(f"{data._ALPACA}/bars", params={"symbols": ",".join(names[i:i + 300]), "timeframe": "1Day", "start": a.isoformat(), "end": (a + timedelta(hours=20)).isoformat(), "adjustment": adjustment, "feed": "sip", "limit": 1000}, headers=data._alpaca_headers())
+            r = await client.get(f"{data._ALPACA}/bars", params={"symbols": ",".join(names[i:i + 300]), "timeframe": "1Day", "start": a.isoformat(), "end": z.isoformat(), "adjustment": adjustment, "feed": "sip", "limit": 1000}, headers=data._alpaca_headers())
             r.raise_for_status()
             out |= {s: x[0]["c"] for s, x in (r.json().get("bars") or {}).items() if x}
         return out
