@@ -655,6 +655,9 @@ class CatalystDesk:
                     own["feed_adv"] = float(np.mean(e)) / k
                 picks[s] = (own | {"prev": prev, "sma20": sma, "adv": adv, "last_report": (start.timestamp() - reports[-1]) / 86400 if reports else 999}, x, k)
             got = await fetch_bars(self.slow, client, ["SPY", "QQQ", *picks], "5Min", start, end - timedelta(seconds=1), feed=feed)
+            if not (got.get("SPY") and got.get("QQQ")):  # a gap in the live exchange's own history
+                got |= await fetch_bars(self.slow, client, ["SPY", "QQQ"], "5Min", start, end - timedelta(seconds=1), feed="sip")
+                log.info("%s: no index prices on the live feed, whole-market ones used", d)
             index = []
             for t in ("SPY", "QQQ"):
                 b, prev = bars_by_slot(got[t], n), {datetime.fromisoformat(x["t"].replace("Z", "+00:00")).astimezone(NY).date(): x["c"] for x in spy[t]}

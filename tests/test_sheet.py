@@ -27,3 +27,16 @@ def test_sheet_reports_each_bot(tmp_path, monkeypatch, caplog):
     costs.sheet(tmp_path, {s: 0.0 for s in fast.SYMBOLS}, keep)
     row = caplog.messages[-1].removeprefix("SHEET ").split("|")
     assert row[:2] == ["NVDA", "1800"] and row[-1].startswith("26:") and row[-2] in ("ok", "hold", "early")
+
+
+def test_quick_when_the_first_day_has_one_candle(tmp_path):
+    from datetime import datetime
+
+    from tradebots import falls
+    from tradebots.config import NY
+    open_ = [datetime(2026, 1, d, 9, 30, tzinfo=NY).timestamp() for d in range(5, 10)]
+    t = np.concatenate([[open_[0] + 60 * 380], *(a + 60 * np.arange(390) for a in open_[1:])])
+    c = np.full(len(t), 100.0)
+    np.savez(tmp_path / "NVDA.npz", t=t, o=c, h=c, l=c, c=c, v=c)
+    (_, r), = falls.quick(("NVDA", tmp_path / "NVDA.npz", [(1, 14400, fast.RULES[0].id, fast.LONG_BOOK)], None))
+    assert r["years"] == {"2026": 0.0} and not r["hold"]

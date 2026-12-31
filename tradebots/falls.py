@@ -125,7 +125,7 @@ def quick(job) -> list:
                 with np.errstate(all="ignore"):
                     signals[rule] = s.rule(bars)
             (stats, eq), (_, twice) = (fast.run_curve(day, bars.o, bars.h, bars.l, bars.c, bars.v, atr, *signals[rule], s.stop_atr, s.target_atr, s.max_hold, lev[1], lev[-1], k * tm.cost, k * tm.slip, tm.maint_long, tm.maint_short, 0, size >= fast.HOLD) for k in (1, 2))
-            eq = np.append(1.0, eq)
+            eq = np.concatenate([np.ones(1 + len(days) - len(eq)), eq])  # a first day with a single candle has no value of its own
             when = np.append(days[0] - 1, days) + 719163
             out.append((i, judge(when, eq, spy) | {"years": by_year(when, eq), "pnl_double_cost": round(1000 * float(twice[-1] - 1), 1), "trades": int(stats[:, 3].sum()), "won": int(stats[:, 4].sum())}))
     return out

@@ -8,6 +8,7 @@ import logging
 from concurrent.futures import ProcessPoolExecutor
 from datetime import date, datetime, timedelta
 from multiprocessing import get_context
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -94,7 +95,7 @@ def sheet(folder, measured, keep):
     with np.load(folder / f"SPY.{fast.MINUTE_FILE}.npz") as z:
         day = fast.session_seconds(z["t"])[0]
         last = np.append(day[1:] != day[:-1], True)
-        spy = day[last] + 719163, z["c"][last].astype(float)
+        spy = np.append(day[0] - 1, day[last]) + 719163, np.append(z["o"][0], z["c"][last]).astype(float)  # starts at the first open
     ids = {n: k for n, k in enumerate(keep)}  # ticker, size, book, rule id
     jobs = [(s, folder / f"{s}.{fast.MINUTE_FILE}.npz", b, spy, measured[s]) for s in fast.SYMBOLS
             if (b := [(n, int(k[1]), k[3], k[2]) for n, k in ids.items() if k[0] == s])]
@@ -113,8 +114,7 @@ async def sheets(root):
     await minutes(folder)
     half = (await spreads(folder)).groupby("ticker").half_bp.mean()
     measured = {s: max(float(half.get(s, 0)) / 1e4 - fast.terms(s).cost, 0.0) for s in fast.SYMBOLS}  # never cheaper than assumed
-    d = await asyncio.to_thread(test, folder, 0.0)
-    keep = [tuple(k) for k in d[d.profitable][["ticker", "size", "book", "strategy"]].itertuples(index=False)]
+    keep = [(t, int(z), b, r) for t, z, b, r in pd.read_csv(Path(__file__).with_name("fast_bots.csv")).itertuples(index=False)]  # every bot, running or stopped
     log.info("SHEET bots %d, measured cost above the assumed one, in basis points %s", len(keep), json.dumps({s: round(1e4 * x, 2) for s, x in measured.items()}))
     await asyncio.to_thread(sheet, folder, measured, keep)
 
