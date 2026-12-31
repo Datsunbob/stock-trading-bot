@@ -236,7 +236,7 @@ def test_symbol(job) -> list:
             continue
         day, second = session_seconds(b["t"])
         days = np.unique(day)
-        if size < 60:
+        if len(days) < 250:  # too short to split by year
             cut = days[int(len(days) * 0.75)]
         else:
             year = datetime.fromtimestamp(float(b["t"][-1]), NY).year
