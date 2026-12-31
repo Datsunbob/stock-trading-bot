@@ -25,6 +25,7 @@ from .newslab.study import BORROW, COST, GRID, prepare
 
 log = logging.getLogger("news")
 RULES = Path(__file__).parent / "news_rules.json"
+LIVE_LIMIT = 0.67  # BOBBY, 2026-12-31: a live bot goes on hold for evaluation once it is this far below its highest value
 CURRENT = "https://www.sec.gov/cgi-bin/browse-edgar?action=getcurrent&owner=include&count=100&output=atom&start={}"
 AGENT = {"User-Agent": "stock-paper-bots/1.0"}
 SCHEMA = """
@@ -240,7 +241,7 @@ class NewsDesk:
     def buy(self, k, sym, side, hold, price, m, at, why) -> bool:
         """`price` is what the five minutes after the order cost, `m` what SPY stood at when it was sent."""
         b = self.s[k]
-        if k in self.stopped or b["spy"] is None or sym in b["held"] or len(b["held"]) >= SLOTS:
+        if k in self.stopped or b.get("hold") or b["spy"] is None or sym in b["held"] or len(b["held"]) >= SLOTS:
             return False
         equity = b["spy"] * m + sum(self._worth(p, p["last"]) for p in b["held"].values())
         put = min(SHARE * equity, b["spy"] * m * (1 - SPY_COST))
@@ -257,6 +258,17 @@ class NewsDesk:
         b["spy"] += got * (1 - SPY_COST) / m
         b["trades"] += 1
         self.sql.append(("insert into news_trades(bot,sym,side,entry,exit,opened,closed,pnl,over_spy,why) values(?,?,?,?,?,?,?,?,?,?)", (k, sym, p["side"], p["price"], price, p["opened"], at.isoformat(timespec="minutes"), got - p["paid"], got / p["paid"] - m / p["m"], p["why"])))
+
+    def watch(self, at, live=True):
+        """Highest value so far, and a hold on new trades after a 67% fall from it. Open positions still end on their day."""
+        for k, b in self.s.items():
+            if b["spy"] is None:
+                continue
+            e = self.equity(k, live)
+            b["top"] = max(b.get("top", config.BOT_CASH), e)
+            if not b.get("hold") and e <= (1 - LIVE_LIMIT) * b["top"]:
+                b["hold"] = at.isoformat(timespec="minutes")
+                self.sql.append(("insert into events(ts,kind,text) values(?,?,?)", (b["hold"], "News", f"{k} is on hold: down {1 - e / b['top']:.0%} from its highest value")))
 
     def save(self):
         """Money, orders and used events change together or not at all."""
@@ -296,6 +308,7 @@ class NewsDesk:
                     if day.isoformat() >= p["until"]:  # a stock that stopped trading goes at its last price
                         self.sell(k, s, p["last"], m, at)
             self.prices |= raw
+            self.watch(at)
             self.state["closed"] = day.isoformat()
             self.save()
             day = self.after(day, 1)
@@ -386,6 +399,7 @@ class NewsDesk:
         if m is None or fill("SPY") is None:
             raise RuntimeError("no SPY price for this order time")
         self.prices["SPY"] = m
+        self.watch(at)
         for k, b in self.s.items():
             if b["spy"] is None and k not in self.stopped:
                 b.update(spy=config.BOT_CASH / m, spy_start=m, start=at.isoformat(timespec="minutes"))
@@ -472,7 +486,7 @@ class NewsDesk:
         for k, b in self.s.items():
             r, w = self.by.get(k, {}), won.get(k, {"n": 0, "won": 0})
             pnl = self.equity(k) - config.BOT_CASH
-            out.append({"id": k, "pnl": round(pnl, 2), "over_spy": round(pnl - config.BOT_CASH * (spy / b["spy_start"] - 1), 2) if spy and b["spy_start"] else None, "closed": w["n"], "won": w["won"], "holds": [{"ticker": s, "side": p["side"], "until": p["until"]} for s, p in b["held"].items()],
+            out.append({"id": k, "hold": b.get("hold"), "top": round(b.get("top", config.BOT_CASH), 2), "pnl": round(pnl, 2), "over_spy": round(pnl - config.BOT_CASH * (spy / b["spy_start"] - 1), 2) if spy and b["spy_start"] else None, "closed": w["n"], "won": w["won"], "holds": [{"ticker": s, "side": p["side"], "until": p["until"]} for s, p in b["held"].items()],
                         "rule": {x: r.get(x) for x in ("name", "sign", "mode", "hold", "weight", "family", "qualifies", "proven", "speed", "select", "exam", "rank", "fresh", "right", "full", "stopped")} if r else self.rules.get(k, {})})
         events = self.store.rows("select t, sym, signal, title, side, react, stale, used from news_events order by id desc limit 60")
         return {"status": self.status, "feeds": self.feeds, "bots": out, "events": events, "race": self.rules.get("race"), "tested": self.rules.get("tested")}
