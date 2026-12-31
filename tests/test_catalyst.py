@@ -61,7 +61,9 @@ def test_two_positions_four_trades_no_reentry():
 def test_daily_loss_and_floor():
     b = bot(); b.enter(setup(), 100, 0); b.check_limits({"AAA": 92}); assert b.s["halted_day"] and not b.wants(setup("B"))
     b.new_day(); assert b.s["day_start"] and not b.s["halted_day"]
-    b = bot({"settled": 799.0}); b.check_limits(); b.new_day(); assert b.s["halted"] and not b.wants(setup())
+    b = bot({"settled": 799.0}); b.check_limits(); assert not b.s["halted"]
+    b.s["best"] = 2000.0; b.s["settled"] = 661.0; b.check_limits(); assert not b.s["halted"]
+    b.s["settled"] = 659.0; b.check_limits(); b.new_day(); assert b.s["halted"] and not b.wants(setup())
 
 
 def test_breakeven_half_and_trail():

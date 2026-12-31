@@ -656,7 +656,7 @@ async def fifty_percent_rule(stopped: str = "", all: bool = False):
     ids = None if all else {f"{r['kind']}:{r['bot']}" for r in service.store.rows("select kind, bot from stops where reason=?", stopped)}
     out = await asyncio.to_thread(falls.run, service, ids)
     if all:
-        await asyncio.to_thread(service.store.set, "falls", {k: {x: v[x] for x in ("hold", "open", "worst", "pnl")} | {"falls": len(v["falls"])} for k, v in out.items()})
+        await asyncio.to_thread(service.store.set, "falls", {k: {x: v[x] for x in ("hold", "early", "excepted", "worst", "pnl", "spy_pnl")} | {"falls": len(v["falls"]), "slowest": falls.key(v)} for k, v in out.items()})
         return {"checked": len(out)}
     names = {f"daily:{b.id}": f"{b.ticker} {b.rule.name} {b.book}" for b in service.desk.bots} | {f"fast:{b.id}": f"{b.ticker} {fast.label(b.size)} {b.rule.name} {b.book}" for b in service.fast.bots}
     return _plain({k: v | {"name": names[k]} for k, v in out.items()})
@@ -665,6 +665,20 @@ async def fifty_percent_rule(stopped: str = "", all: bool = False):
 @app.get("/api/falls")
 def falls_kept():
     return service.store.get("falls", {})
+
+
+@app.get("/api/falls.csv")
+def falls_list():
+    """Every daily and fast bot against the 50% rule, with its slowest recovery."""
+    kept, out, pc = service.store.get("falls", {}), [], lambda x: None if x is None else round(100 * x, 1)
+    for kind, bots in (("daily", service.desk.bots), ("fast", service.fast.bots)):
+        for b in bots:
+            r = kept.get(f"{kind}:{b.id}")
+            if r:
+                p, f = _price(b.ticker) if kind == "daily" else service.fast.last.get(b.ticker, (None,))[0], r.get("slowest") or {}
+                out.append({"group": kind, "id": b.id, "ticker": b.ticker, "candle": "daily" if kind == "daily" else fast.label(b.size), "strategy": b.rule.name, "book": b.book, "result": "on hold, too early to say" if r["early"] else "on hold" if r["hold"] else "passes by the S&P 500 exception" if r["excepted"] else "passes",
+                            "worst_fall_pct": round(100 * r["worst"], 1), "times_down_50": r["falls"], "slowest_fell_50_on": f.get("hit"), "back_at_high_on": f.get("back"), "days_to_recover": f.get("days") if f.get("back") else None, "that_fall_pct": pc(f.get("fall")), "sp500_fall_pct": pc(f.get("spy_fall")), "return_at_one_year_pct": pc(f.get("year")), "sp500_return_at_one_year_pct": pc(f.get("spy_year")), "return_a_year_after_50_mark_pct": pc(f.get("year_hit")), "sp500_same_year_pct": pc(f.get("spy_year_hit")), "test_pnl": r["pnl"], "sp500_pnl_same_dates": r.get("spy_pnl"), "live_pnl": round(b.equity(p) - config.BOT_CASH, 2), "holding": bool(b.s["side"]), "stopped": b.stopped})
+    return Response(pd.DataFrame(out).to_csv(index=False), media_type="text/csv", headers={"Content-Disposition": 'attachment; filename="fifty-percent-rule.csv"'})
 
 
 @app.get("/api/stops")
@@ -689,7 +703,7 @@ def undo_stop(reason: str = "", kind: str = "", bot: str = ""):
 
 @app.post("/api/catalyst/resume/{plan}")
 def catalyst_resume(plan: str):
-    """The manual green light after a bot falls under its $800 floor."""
+    """The manual green light after a bot is down 67% from its best value."""
     if plan not in service.catalyst.bots:
         raise HTTPException(404)
     service.catalyst.resume(plan)

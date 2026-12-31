@@ -1,5 +1,5 @@
 """BOBBY's 50% rule for long tests (2026-12-31): a test that falls 50% from its highest value puts the bot on hold for
-evaluation, unless it is back at that high within a year of reaching the 50% mark."""
+evaluation, unless it is back at that high within a year of reaching the 50% mark. A slower one still passes if it kept up with the S&P 500."""
 from concurrent.futures import ProcessPoolExecutor
 from datetime import date
 from multiprocessing import get_context
@@ -12,26 +12,63 @@ from .research import periods
 from .strategies import BY_ID, Bars
 
 LIMIT = .5
+DEEPER = .30
+WIPED = .98  # below 2% of its high a bot can no longer open a position
 
 
-def judge(day, eq, limit=LIMIT) -> dict:
+def judge(day, eq, spy=None, limit=LIMIT) -> dict:
     """day: ordinals. eq: the account's value at each close, starting value first (day[0] is the day before the test).
-    hold is True when a fall was not made good within 365 days, or the test ended before that happened."""
-    peak, hit, falls, worst = eq[0], None, [], 0.0
-    for d, x in zip(day, eq):
+    spy: (ordinals, closes with dividends) of the S&P 500 fund, for BOBBY's exception.
+
+    A fall ends when the account is back at its old high. It passes if that took at most 365 days from the 50% mark. If it took
+    longer it still passes when (a) from the old high to the end of the fall, its worst drop was at most 30 points deeper than the
+    S&P 500's, and (b) 365 days after the 50% mark the account was ahead of the S&P 500, both counted from the old high.
+    hold: some fall did not pass. early: only because the test ends less than a year after its last 50% mark."""
+    day, eq = np.asarray(day), np.asarray(eq, float)
+    peak, top, hit, low, falls, worst = eq[0], 0, None, eq[0], [], 0.0
+    def close(end, back):
+        r = {"hit": int(day[hit]), "back": int(day[end]) if back else None, "days": int(day[end] - day[hit]), "fall": 1 - low / peak, "spy_fall": None, "year": None, "spy_year": None, "year_hit": None, "spy_year_hit": None}
+        r["early"] = not back and r["days"] < 365
+        r["passes"] = back and r["days"] <= 365
+        if spy is not None and not r["passes"]:
+            a = np.searchsorted(spy[0], day[top], "right") - 1
+            at = lambda d: np.searchsorted(spy[0], d, "right") - 1
+            if a >= 0:
+                p = spy[1][a:at(day[end]) + 1]
+                r["spy_fall"] = float((1 - p / np.maximum.accumulate(p)).max())
+                if not r["early"]:
+                    mark = day[hit] + 365
+                    then = eq[np.searchsorted(day, mark, "right") - 1]
+                    r["year"], r["year_hit"] = float(then / peak - 1), float(then / eq[hit] - 1) if eq[hit] > 0 else -1.0
+                    r["spy_year"] = float(spy[1][at(mark)] / spy[1][a] - 1)
+                    r["spy_year_hit"] = float(spy[1][at(mark)] / spy[1][at(day[hit])] - 1)
+                    r["passes"] = bool(r["fall"] < WIPED and r["fall"] <= r["spy_fall"] + DEEPER + 1e-9 and r["year"] > r["spy_year"])
+        falls.append(r)
+    for k, x in enumerate(eq):
         if x >= peak:
             if hit is not None:
-                falls.append((hit, int(d)))
+                close(k, True)
                 hit = None
-            peak = x
-        worst = max(worst, 1 - x / peak)
+            peak, top, low = x, k, x
+        low, worst = min(low, x), max(worst, 1 - x / peak)
         if hit is None and x <= peak * (1 - limit) + 1e-12:
-            hit = int(d)
+            hit = k
     if hit is not None:
-        falls.append((hit, None))
-    out = [{"hit": date.fromordinal(a).isoformat(), "back": date.fromordinal(b).isoformat() if b else None, "days": (b or int(day[-1])) - a} for a, b in falls]
-    return {"hold": any(b is None or b - a > 365 for a, b in falls), "open": bool(falls and falls[-1][1] is None and int(day[-1]) - falls[-1][0] <= 365),
-            "worst": round(float(worst), 4), "pnl": round(1000 * float(eq[-1] / eq[0] - 1), 1), "falls": out}
+        close(len(eq) - 1, False)
+    bad = [f for f in falls if not f["passes"]]
+    whole = None
+    if spy is not None:
+        a, b = np.searchsorted(spy[0], [day[0], day[-1]], "right") - 1
+        whole = round(1000 * float(spy[1][b] / spy[1][a] - 1), 1) if a >= 0 else None
+    iso = lambda d: date.fromordinal(d).isoformat() if d else None
+    return {"hold": bool(bad), "early": bool(bad) and all(f["early"] for f in bad), "excepted": not bad and any(f["back"] is None or f["days"] > 365 for f in falls),
+            "worst": round(float(worst), 4), "pnl": round(1000 * float(eq[-1] / eq[0] - 1), 1), "spy_pnl": whole,
+            "falls": [{k: round(v, 4) if isinstance(v, float) else v for k, v in f.items()} | {"hit": iso(f["hit"]), "back": iso(f["back"])} for f in falls]}
+
+
+def key(r: dict) -> dict:
+    """The fall that decides a bot's result: a failed one first, then the slowest."""
+    return max(r["falls"], key=lambda f: (not f["passes"], not f["early"], f["back"] is None, f["days"]), default=None)
 
 
 def _ordinal(d):
@@ -40,19 +77,19 @@ def _ordinal(d):
 
 
 def daily(job) -> list:
-    """job: one stock's bars and its bots, [(id, rule, book, terms)]."""
-    b, bots = job
+    """job: one stock's bars, its bots, [(id, rule, book, terms)], and the S&P 500."""
+    b, bots, spy = job
     first, _ = periods(b["date"], config.YEARS)
     bars, day, out = Bars(*(b[k] for k in "ohlcv")), np.array([_ordinal(d) for d in b["date"][first - 1:]]), []
     for i, rule, book, terms in bots:
         eq = simulate(BY_ID[rule], book, bars, terms, first)[0]
-        out.append((i, judge(day, eq[first - 1:])))
+        out.append((i, judge(day, eq[first - 1:], spy)))
     return out
 
 
 def quick(job) -> list:
-    """job: a symbol, its candle file and its bots, [(id, size, rule, book)]."""
-    symbol, path, bots = job
+    """job: a symbol, its candle file and its bots, [(id, size, rule, book)], and the S&P 500."""
+    symbol, path, bots, spy = job
     with np.load(path) as z:
         raw = {k: z[k].astype(np.float64) for k in z.files}
     out, tm = [], fast.terms(symbol)
@@ -69,12 +106,14 @@ def quick(job) -> list:
                 with np.errstate(all="ignore"):
                     signals[rule] = s.rule(bars)
             eq = fast.run_curve(day, bars.o, bars.h, bars.l, bars.c, bars.v, atr, *signals[rule], s.stop_atr, s.target_atr, s.max_hold, lev[1], lev[-1], tm.cost, tm.slip, tm.maint_long, tm.maint_short, 0, size >= fast.HOLD)[1]
-            out.append((i, judge(np.append(days[0] - 1, days) + 719163, np.append(1.0, eq))))
+            out.append((i, judge(np.append(days[0] - 1, days) + 719163, np.append(1.0, eq), spy)))
     return out
 
 
 def run(service, ids=None, workers=2) -> dict:
     """{"daily:7": result, ...} for the given bots, or for all of them."""
+    s = service.daily["SPY"]
+    spy = np.array([_ordinal(d) for d in s["date"]]), np.asarray(s["c"], float)
     want, jobs = (lambda kind, b: ids is None or f"{kind}:{b.id}" in ids), []
     for kind, bots in (("daily", service.desk.bots), ("fast", service.fast.bots)):
         by = {}
@@ -83,11 +122,11 @@ def run(service, ids=None, workers=2) -> dict:
                 by.setdefault(b.ticker, []).append(b)
         for t, x in by.items():
             if kind == "daily" and t in service.daily:
-                jobs.append((kind, daily, (service.daily[t], [(b.id, b.rule.id, b.book, b.terms) for b in x])))
+                jobs.append((kind, daily, (service.daily[t], [(b.id, b.rule.id, b.book, b.terms) for b in x], spy)))
             path = service.fast.folder / f"{t}.{fast.MINUTE_FILE}.npz"
             slow = [(b.id, b.size, b.rule.id, b.book) for b in x if kind == "fast" and b.size >= 60]
             if slow and path.exists():
-                jobs.append((kind, quick, (t, path, slow)))
+                jobs.append((kind, quick, (t, path, slow, spy)))
     out = {}
     with ProcessPoolExecutor(workers, get_context("spawn")) as pool:
         for kind, f in [(k, pool.submit(fn, job)) for k, fn, job in jobs]:

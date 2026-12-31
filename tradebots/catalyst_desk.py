@@ -476,6 +476,7 @@ class CatalystDesk:
     def resume(self, plan):
         s = self.bots[plan].s
         s["halted"] = False
+        s["best"] = self.bots[plan].equity(self.prices)  # the 67% counts afresh, or the bot would stop again at once
         self.save()
 
     async def news_loop(self):

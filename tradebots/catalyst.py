@@ -13,7 +13,7 @@ from itertools import product
 import numpy as np
 
 CASH = 1000.0
-FLOOR = 800.0                  # below this a bot stops until someone turns it back on
+LIMIT = 0.67                   # a bot this far below its best value stops until someone turns it back on (replaced the $800 floor, BOBBY 2026-12-31)
 DAY_LOSS = 0.05
 MAX_OPEN, MAX_TRADES = 2, 4
 MIN_PRICE, MIN_VOLUME = 5.0, 2_000_000
@@ -251,7 +251,7 @@ def take_profit(entry: float, risk: float, k: float) -> float:
 
 
 class Account:
-    FRESH = {"settled": CASH, "unsettled": [], "open": {}, "trades_today": 0, "banned": [], "day_start": CASH, "halted_day": False, "halted": False, "trades": 0, "won": 0}
+    FRESH = {"settled": CASH, "unsettled": [], "open": {}, "trades_today": 0, "banned": [], "day_start": CASH, "halted_day": False, "halted": False, "best": CASH, "trades": 0, "won": 0}
 
     def __init__(self, plan: Plan, state: dict | None = None):
         self.lag, self.stopped = 1, ""
@@ -350,9 +350,10 @@ class Account:
         e = self.equity(prices)
         s, was = self.s, (self.s["halted_day"], self.s["halted"])
         s["halted_day"] = bool(s["halted_day"] or e <= s["day_start"] * (1 - DAY_LOSS))
-        s["halted"] = bool(s["halted"] or e < FLOOR)
+        s["best"] = max(s["best"], e)
+        s["halted"] = bool(s["halted"] or e <= (1 - LIMIT) * s["best"])
         if s["halted"] and not was[1]:
-            self.notes.append(("", "fell under the $800 floor and wait for your restart", 0, 0))
+            self.notes.append(("", "fell 67% from their best value and wait for your restart", 0, 0))
         elif s["halted_day"] and not was[0]:
             self.notes.append(("", "hit the 5% daily loss limit and stop until tomorrow", 0, 0))
 
@@ -372,7 +373,7 @@ class Account:
 def run(plan: Plan, days: list, setups: dict, refill=False) -> dict:
     """days: [{day, start, bars: {symbol: bars}, follow: {(first day, symbol): bars}}]; setups: {day: [Setup]} in time order.
     A held stock is priced from `follow`, on the price scale of the day it was bought. `refill` starts every day with $1,000
-    again and clears the $800 stop, to measure the rules themselves in every year. It says nothing about account results."""
+    again and clears the 67% stop, to measure the rules themselves in every year. It says nothing about account results."""
     a, curve, bought = Account(plan), [], {}
 
     def candles(d, t):

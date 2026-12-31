@@ -1,6 +1,6 @@
 """Watches how far each running bot has fallen from its own best value. BOBBY's choice of 2026-12-31: when a bot falls past
 the worst drop of its long test, raise an alert, run that test again and let it keep trading. A live bot may lose up to 67%
-from its best value, then it is paused for evaluation. The $800 floor of the catalyst bots is BOBBY's own rule and stays."""
+from its best value, then it is paused for evaluation. """
 import json
 import logging
 from datetime import datetime
@@ -43,7 +43,7 @@ def running(service, price) -> list:
     news = getattr(service, "signals", None)
     if news is not None and news.rules:
         for k, b in news.s.items():
-            tested = (news.by.get(k) or {}).get("full") or {}
+            tested = (news.by.get(k) or news.rules.get(k) or {}).get("full") or {}
             if not b.get("hold"):  # they pause themselves at 67%
                 out.append(("news", k, f"News: {(news.by.get(k) or {}).get('name') or k}", news.equity(k), abs(tested.get("money_drop") or 0) or None))
     return out

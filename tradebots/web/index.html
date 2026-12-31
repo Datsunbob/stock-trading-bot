@@ -234,7 +234,7 @@ async function stockBots(){try{var d=await get('/api/stocks')}catch{return}
 setInterval(()=>{if(!document.hidden)stockBots()},60000)
 async function lossAlerts(){try{var d=await get('/api/alerts')}catch{return}
  $('acount').textContent=d.total?d.total.toLocaleString()+' so far':'none so far';$('abox').hidden=!d.total
- $('anote').textContent='A bot shows up here when it falls further from its best value than it ever did in its long test. It keeps trading, and its long test is run again that evening. A bot is paused for evaluation once it is down 67% from its best value. The catalyst bots keep their $800 floor.'
+ $('anote').textContent='A bot shows up here when it falls further from its best value than it ever did in its long test. It keeps trading, and its long test is run again that evening. A bot is paused for evaluation once it is down 67% from its best value.'
  $('alerts').innerHTML=d.rows.map(r=>`<tr><td class="t">${new Date(r.at).toLocaleString([],{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}<td class="t" style="min-width:200px;white-space:normal">${esc(r.name)}<td class="t">${r.why=='limit'?'Down 67%, paused':'Past its worst drop, still trading'}<td>${money(r.equity)}<td>−${Math.round(100*r.fell)}%<td>${r.tested?'−'+Math.round(100*r.tested)+'%':'–'}<td class="t">${r.again?(r.again.pnl>0?'Still profitable: ':'Now loses: ')+money(r.again.pnl):'<span class="dim">Tonight</span>'}</tr>`).join('')}
 setInterval(()=>{if(!document.hidden)lossAlerts()},60000)
 async function stopList(){try{var d=await get('/api/stops')}catch{return}
