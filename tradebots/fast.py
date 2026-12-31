@@ -122,9 +122,13 @@ def candles(raw: dict, size: int) -> dict:
 # ---------------------------------------------------------------- backtest
 
 @njit(cache=True)
-def run_curve(day, o, h, l, c, v, atr, el, xl, es, xs, k_stop, k_target, max_hold, lev_l, lev_s, cost, slip, ml, ms, cut, hold=False, warmup=WARMUP):
+def _curve(day, o, h, l, c, v, ok, limit, h_new, l_new, h_pre, l_pre, o_pre, atr, el, xl, es, xs, k_stop, k_target, max_hold, lev_l, lev_s, cost, slip, ml, ms, cut, hold=False, warmup=WARMUP):
     """Signals at a candle's close fill at the next candle's open the same day. Flat by the last candle,
     unless `hold`.
+    ok: whether an order could fill at this candle's open. limit: the furthest an entry may be from the last close.
+    cost and slip: per candle. h_new and l_new: high and low from the moment an order at the open fills, for new positions.
+    h_pre and l_pre: high and low before that moment, for positions already open (-inf and inf if there is no wait).
+    o_pre: the first price then.
     Returns stats for the days before `cut` and from it on (return, Sharpe, drawdown, trades, wins) and the account's
     value at each close."""
     n = len(c)
@@ -152,39 +156,50 @@ def run_curve(day, o, h, l, c, v, atr, el, xl, es, xs, k_stop, k_target, max_hol
             blocked = 0
         trade = v[t] > 0  # no trade in this candle, nothing can fill
         fill = 0.0
-        if side != 0 and trade:
+        if side != 0 and trade:  # a stop or target reached before a delayed order comes first
+            liq = liquidation_price(entry, side, qty, cash, ml, ms)
+            level = max(stop, liq) if side > 0 else min(stop, liq)
+            worst, best = (l_pre[t], h_pre[t]) if side > 0 else (h_pre[t], l_pre[t])
+            if side * (worst - level) <= 0:
+                fill, blocked = (o_pre[t] if side * (o_pre[t] - level) < 0 else level) * (1 - side * slip[t]), side
+            elif target > 0 and side * (best - target) >= 0:
+                fill, blocked = target, side
+        if side != 0 and fill == 0 and trade and ok[t]:
             liq = liquidation_price(entry, side, qty, cash, ml, ms)
             level = max(stop, liq) if side > 0 else min(stop, liq)
             if side * (o[t] - level) <= 0:  # opened through the stop
-                fill, blocked = o[t] * (1 - side * slip), side
+                fill, blocked = o[t] * (1 - side * slip[t]), side
             elif target > 0 and side * (o[t] - target) >= 0:
                 fill, blocked = o[t] if fresh else target, side
             elif (xl[t - 1] if side > 0 else xs[t - 1]) or (max_hold > 0 and held >= max_hold):
                 fill = o[t]
         for phase in range(2):
             if fill > 0:
-                cash = max(cash + side * qty * (fill - entry) - qty * fill * cost, 0.0)
+                cash = max(cash + side * qty * (fill - entry) - qty * fill * cost[t], 0.0)
                 out[w, 3] += 1
                 out[w, 4] += cash > base
                 side, fill = 0, 0.0
             if phase == 1:
                 break
-            if side == 0 and ready and trade and (hold or not (fresh or final)) and cash > 0.02 and atr[t - 1] > 0:
+            if side == 0 and ready and trade and ok[t] and (hold or not (fresh or final)) and cash > 0.02 and atr[t - 1] > 0:
                 want = 1 if (lev_l > 0 and el[t - 1] and blocked != 1) else -1 if (lev_s > 0 and es[t - 1] and blocked != -1) else 0
-                if want != 0:
+                if want != 0 and want * (o[t] - c[t - 1]) <= limit[t] * c[t - 1]:
                     side, entry, base, held = want, o[t], cash, 0
                     lev = lev_l if side > 0 else lev_s
-                    qty = lev * cash / (entry * (1 + lev * cost))
-                    cash -= qty * entry * cost
+                    qty = lev * cash / (entry * (1 + lev * cost[t]))
+                    cash -= qty * entry * cost[t]
                     stop = entry - side * k_stop * atr[t - 1]
                     target = entry + side * k_target * atr[t - 1] if k_target > 0 else 0.0
             if side != 0:
                 held += 1
                 liq = liquidation_price(entry, side, qty, cash, ml, ms)
                 level = max(stop, liq) if side > 0 else min(stop, liq)
-                worst, best = (l[t], h[t]) if side > 0 else (h[t], l[t])
+                hi, lo = (h_new[t], l_new[t]) if held == 1 else (h[t], l[t])
+                worst, best = (lo, hi) if side > 0 else (hi, lo)
                 if trade and side * (worst - level) <= 0:  # the order inside a candle is unknown, so assume the worse one
-                    fill, blocked = level * (1 - side * slip), side
+                    if not ok[t] and side * (o[t] - level) <= 0:
+                        level = worst  # it opened beyond the stop at a time when nothing could be sold
+                    fill, blocked = level * (1 - side * slip[t]), side
                 elif trade and target > 0 and side * (best - target) >= 0:
                     fill, blocked = target, side
                 elif flat:
@@ -208,6 +223,12 @@ def run_curve(day, o, h, l, c, v, atr, el, xl, es, xs, k_stop, k_target, max_hol
             out[w, 0] = ends[w] / start[w] - 1
             out[w, 1] = mean / sd * np.sqrt(252.0) if sd > 1e-12 else 0.0
     return out, path[:k]
+
+
+def run_curve(day, o, h, l, c, v, atr, el, xl, es, xs, k_stop, k_target, max_hold, lev_l, lev_s, cost, slip, *rest):
+    """The regular session: every candle with a trade can fill, and the cost is the same all day."""
+    n = len(c)
+    return _curve(day, o, h, l, c, v, np.ones(n, np.bool_), np.full(n, np.inf), h, l, np.full(n, -np.inf), np.full(n, np.inf), o, atr, el, xl, es, xs, k_stop, k_target, max_hold, lev_l, lev_s, np.full(n, float(cost)), np.full(n, float(slip)), *rest)
 
 
 def run_intraday(*a):
@@ -696,7 +717,7 @@ class FastDesk:
         for b in self.bots:
             p = self.last.get(b.ticker, (None,))[0]
             i = b.info
-            out.append({"ticker": b.ticker, "candle": label(b.size), "size": b.size, "strategy": b.rule.name, "book": b.book, "stopped": b.stopped, "live_pnl": round(b.equity(p) - config.BOT_CASH, 2), "live_trades": b.s["trades"], "live_won": b.s["won"],
+            out.append({"ticker": b.ticker, "candle": label(b.size), "size": b.size, "strategy": b.rule.name.replace("-day", "-candle"), "book": b.book, "stopped": b.stopped, "live_pnl": round(b.equity(p) - config.BOT_CASH, 2), "live_trades": b.s["trades"], "live_won": b.s["won"],
                         "in_trade": {1: "long", -1: "short", 0: ""}[b.s["side"]], "earlier_pnl": round(i["prior_ret"] * config.BOT_CASH, 2), "recent_pnl": round(i["recent_ret"] * config.BOT_CASH, 2),
                         "beats_spy": bool(i.get("beats_spy")), "over_spy_earlier": round((i["prior_ret"] - i.get("spy_prior", 0)) * config.BOT_CASH, 2), "over_spy_recent": round((i["recent_ret"] - i.get("spy_recent", 0)) * config.BOT_CASH, 2), "spy_max_drop_pct": round(100 * i.get("spy_mdd", 0), 1),
                         "recent_sharpe": i["recent_sharpe"], "max_drop_pct": round(100 * max(i["recent_mdd"], i["prior_mdd"]), 1), "backtest_trades": int(i["prior_trades"] + i["recent_trades"]), "days_tested": int(i["days"])})

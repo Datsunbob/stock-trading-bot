@@ -383,13 +383,18 @@ class IndexDesk:
     async def step(self, client, now):
         q = await data.fetch_quotes(client, self.names())
         opened = market.hours(now.date())[0].timestamp()
+        seen = {f for f, x in q.items() if x["time"] >= opened + 60}
+        off = self.paused()
+        need = {f for i, b in self.s.items() if b.get("want") or i in off and b["shares"] for f in (*(b.get("want") or {}), *b["shares"])} - seen
+        if need and now.timestamp() >= opened + 1080:  # no trade on the live feed yet: use all exchanges, 16 minutes late
+            q |= {f: x for f, x in (await data.late_quotes(client, sorted(need), now)).items() if x["time"] >= opened + 60}
         self.prices |= {f: x["price"] for f, x in q.items()}
         self.store.set(f"{self.KEY}_prices", self.prices)
         fresh = {f for f, x in q.items() if x["time"] >= opened + 60}
         if (now - market.hours(now.date())[0]).total_seconds() < 60:
             return
         await self._adjust(client, now.date())
-        changed, off = False, self.paused()
+        changed = False
         for i, b in self.s.items():
             w = b.get("want")
             if i in off:

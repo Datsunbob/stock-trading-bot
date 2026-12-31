@@ -44,3 +44,10 @@ def test_a_bot_is_judged_when_its_year_is_up(tmp_path):
     early, late, fine = run([1, 2, 1, 1.9]), run([1, 2, 1] + [1.5] * 20), run([1, 2, 3])
     assert falls.save(s, {"daily:1": early, "daily:2": late, "daily:3": early}) == []
     assert falls.save(s, {"daily:1": late, "daily:2": late, "daily:3": fine}) == ["daily:1"]
+
+
+def test_by_year():
+    from tradebots.falls import by_year
+    from datetime import date
+    day = [date(2024, 12, 30).toordinal(), date(2024, 12, 31).toordinal(), date(2025, 6, 1).toordinal(), date(2025, 12, 31).toordinal(), date(2026, 3, 1).toordinal()]
+    assert by_year(day, np.array([1, 1.1, 5, 2.2, 1.1])) == {"2024": 10.0, "2025": 100.0, "2026": -50.0}

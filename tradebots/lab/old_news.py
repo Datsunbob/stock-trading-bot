@@ -8,7 +8,7 @@ import gzip
 import json
 import logging
 import os
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 
 import httpx
 import numpy as np
@@ -88,10 +88,12 @@ async def curves(desk, client, path, years) -> dict:
     """{year: share of a day's volume traded by the end of each 5-minute bar}, from the year before, so nothing is known early."""
     if not path.exists():
         names, out = "AAPL AMD NVDA TSLA PFE BAC XOM F CSCO KO DIS INTC MRNA UBER SNAP NFLX CCL OXY MU GM".split(), {}
+        spy = (await fetch_bars(desk.slow, client, ["SPY"], "1Day", datetime(min(years) - 1, 1, 1, tzinfo=NY), datetime.now(NY) - timedelta(minutes=16)))["SPY"]
+        days = [date.fromisoformat(x["t"][:10]) for x in spy]  # our calendar starts in 2026
         for y in years:
             shares, totals = [], []
             for m in range(1, 13):
-                d = market.next_open(datetime(y - 1, m, 10, 17, tzinfo=NY)).date()
+                d = next(x for x in days if x >= date(y - 1, m, 11))
                 a, z = market.hours(d)
                 if d in market.HALF_DAYS:
                     continue

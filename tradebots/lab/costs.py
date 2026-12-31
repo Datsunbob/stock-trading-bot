@@ -12,7 +12,7 @@ from multiprocessing import get_context
 import numpy as np
 import pandas as pd
 
-from .. import config, data, fast, market
+from .. import config, data, falls, fast, market
 from ..config import NY
 
 log = logging.getLogger("lab")
@@ -87,6 +87,36 @@ def test(folder, extra, workers=4) -> pd.DataFrame:
         df = fast.judge([r for part in pool.map(fast.test_symbol, jobs) for r in part])
     df["full_ret"] = (1 + df.prior_ret) * (1 + df.recent_ret) - 1
     return df
+
+
+def sheet(folder, measured, keep):
+    """One line for each bot in `keep` at the measured cost: what ChatGPT judges it on."""
+    with np.load(folder / f"SPY.{fast.MINUTE_FILE}.npz") as z:
+        day = fast.session_seconds(z["t"])[0]
+        last = np.append(day[1:] != day[:-1], True)
+        spy = day[last] + 719163, z["c"][last].astype(float)
+    ids = {n: k for n, k in enumerate(keep)}  # ticker, size, book, rule id
+    jobs = [(s, folder / f"{s}.{fast.MINUTE_FILE}.npz", b, spy, measured[s]) for s in fast.SYMBOLS
+            if (b := [(n, int(k[1]), k[3], k[2]) for n, k in ids.items() if k[0] == s])]
+    lines = []
+    with ProcessPoolExecutor(4, get_context("spawn")) as pool:
+        for part in pool.map(falls.quick, jobs):
+            for n, r in part:
+                verdict = "early" if r["early"] else "hold" if r["hold"] else "ok"
+                lines.append("|".join(map(str, (*ids[n], r["pnl"], r["spy_pnl"], r["pnl_double_cost"], r["trades"], r["won"], round(100 * r["worst"], 1), verdict, ",".join(f"{y[2:]}:{v}" for y, v in r["years"].items())))))
+    for i in range(0, len(lines), 60):
+        log.info("SHEET %s", ";".join(lines[i:i + 60]))
+
+
+async def sheets(root):
+    folder = root / "costs"
+    await minutes(folder)
+    half = (await spreads(folder)).groupby("ticker").half_bp.mean()
+    measured = {s: max(float(half.get(s, 0)) / 1e4 - fast.terms(s).cost, 0.0) for s in fast.SYMBOLS}  # never cheaper than assumed
+    d = await asyncio.to_thread(test, folder, 0.0)
+    keep = [tuple(k) for k in d[d.profitable][["ticker", "size", "book", "strategy"]].itertuples(index=False)]
+    log.info("SHEET bots %d, measured cost above the assumed one, in basis points %s", len(keep), json.dumps({s: round(1e4 * x, 2) for s, x in measured.items()}))
+    await asyncio.to_thread(sheet, folder, measured, keep)
 
 
 async def study(root):
