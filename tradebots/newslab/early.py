@@ -122,7 +122,7 @@ async def main(root):
         flat = full | {"c": np.ones(len(full["c"])), "w": np.ones(len(full["w"]))}
 
         def result(orders):
-            orders = sorted(orders)
+            orders = sorted(orders, key=lambda o: o[0])  # equal times keep the order the news came in
             alone, _, t = portfolio.account(orders, clock, flat, closes, a, z)
             money, index, _ = portfolio.account(orders, clock, full, closes, a, z)
             top = lambda v: float((np.insert(v, 0, 1000.0) / np.maximum.accumulate(np.insert(v, 0, 1000.0)) - 1).min())
