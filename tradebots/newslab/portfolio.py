@@ -69,7 +69,7 @@ def excess_low(curve, index, cash=1000.0, seed=3, block=40, n=2000) -> tuple[flo
     rng, m = np.random.default_rng(seed), len(g)
     at = (rng.integers(0, m, (n, m // block + 1))[:, :, None] + np.arange(block)) % m
     means = g[at.reshape(n, -1)[:, :m]].mean(axis=1)
-    p = float((means - g.mean() >= g.mean()).mean()) if g.any() else 1.0  # no trades, no evidence
+    p = float((means - g.mean() >= g.mean()).mean()) if np.abs(g).max() > 1e-9 else 1.0  # no trades, no evidence
     return 252 * float(g.mean()), 252 * float(np.quantile(means, 0.10)), max(p, 1 / n)
 
 
