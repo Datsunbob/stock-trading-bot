@@ -114,9 +114,11 @@ def votes(weights) -> list:
     return [0.5 / n + 0.5 * w if sum(weights) else 1 / n for w in weights]
 
 
-def matrix_trades(x, chosen: dict, family, origin):
+def matrix_trades(x, chosen: dict, family, origin, early=False):
     """Trades only when independent families agree. chosen: {signal number: rule with weight}; family(signal) names who
-    is speaking; origin(event) names the piece of information, so a filing and the articles about it count once."""
+    is speaking; origin(event) names the piece of information, so a filing and the articles about it count once. With
+    `early`, votes count from the minute the news is out, so one that waits for a first reaction joins only once that is known,
+    and each order comes with its event's number."""
     mine = np.flatnonzero((x["fake"] == 0) & np.isin(x["sig"], list(chosen)))
     mine = mine[np.lexsort((x["t"][mine], x["sym"][mine]))]
     out, near = [], []
@@ -128,10 +130,10 @@ def matrix_trades(x, chosen: dict, family, origin):
             continue
         now = float(x["t"][i])
         near = [e for e in near if e["sym"] == x["sym"][i] and now - e["t"] <= AGREE_HOURS * 3600 and x["k"][i] <= e["until"]]
-        near.append({"sym": x["sym"][i], "t": now, "until": x["k"][i] + r["hold"], "side": side, "w": vote[int(x["sig"][i])], "family": family(int(x["sig"][i])), "origin": origin(i), "stale": bool(x["stale"][i])})
-        score = 0 if near[-1]["stale"] else agree(near)
+        near.append({"sym": x["sym"][i], "t": now, "until": x["k"][i] + r["hold"], "side": side, "w": vote[int(x["sig"][i])], "family": family(int(x["sig"][i])), "origin": origin(i), "stale": bool(x["stale"][i]), "from": now if r["mode"] == "fixed" else float(x["entry"][i]) * 300})
+        score = 0 if near[-1]["stale"] else agree([e for e in near if e["from"] <= now] if early else near)
         if score:
-            out.append((int(x["entry"][i]), int(x["k"][i]), int(x["sym"][i]), int(np.sign(score)), MATRIX_HOLD, float(x["price"][i])))
+            out.append((int(x["entry"][i]), int(x["k"][i]), int(x["sym"][i]), int(np.sign(score)), MATRIX_HOLD, float(x["price"][i]), *([int(i)] if early else [])))
     return sorted(out)
 
 

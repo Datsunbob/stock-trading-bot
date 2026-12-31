@@ -25,6 +25,7 @@ from .newslab.study import BORROW, COST, GRID, prepare
 
 log = logging.getLogger("news")
 RULES = Path(__file__).parent / "news_rules.json"
+WAIT = timedelta(minutes=21, seconds=30)  # an order is booked once the whole market's price for its five minutes can be read
 LIVE_LIMIT = 0.67  # BOBBY, 2026-12-31: a live bot goes on hold for evaluation once it is this far below its highest value
 CURRENT = "https://www.sec.gov/cgi-bin/browse-edgar?action=getcurrent&owner=include&count=100&output=atom&start={}"
 AGENT = {"User-Agent": "stock-paper-bots/1.0"}
@@ -335,30 +336,29 @@ class NewsDesk:
         self.save()
 
     async def _candles(self, client, names, now):
-        """{stock: [(start, close, average)]}: the regular-hours candles the test looked at, and each day's last one. Whole-market
-        prices up to 16 minutes ago, then IEX."""
+        """{stock: [(start, close, average)]}: the regular-hours candles the test looked at, and each day's last one, from
+        the whole market. Those are free once 15 minutes old, so nothing newer than 16 minutes is here."""
         out, spots = {}, {5 * int(x) for g in GRID for x in (g - 1, g)}
         names = sorted(names | {"SPY"})
-        for feed, since in (("sip", now - timedelta(days=6)), ("iex", now - timedelta(minutes=30))):
-            for i in range(0, len(names), 100):
-                a, end = since.astimezone(timezone.utc), (now if feed == "iex" else now - timedelta(minutes=16)).astimezone(timezone.utc)
-                token, params = None, {"symbols": ",".join(names[i:i + 100]), "timeframe": "5Min", "start": a.strftime("%Y-%m-%dT%H:%M:%SZ"), "end": end.strftime("%Y-%m-%dT%H:%M:%SZ"), "limit": 10000, "adjustment": "all", "feed": feed}
-                while True:
-                    r = await client.get(f"{data._ALPACA}/bars", params=params | ({"page_token": token} if token else {}), headers=data._alpaca_headers())
-                    if r.status_code == 429:
-                        await asyncio.sleep(3)
-                        continue
-                    r.raise_for_status()
-                    for s, rows in (r.json().get("bars") or {}).items():
-                        have = out.setdefault(s, {})
-                        for b in rows:
-                            t = datetime.fromisoformat(b["t"].replace("Z", "+00:00")).astimezone(NY)
-                            minute, n = t.hour * 60 + t.minute - 570, 210 if t.date() in market.HALF_DAYS else 390
-                            if 0 <= minute < n and (minute in spots or minute == n - 5) and t.timestamp() + 300 <= now.timestamp():
-                                have.setdefault(t.timestamp(), (b["c"], b["vw"]))
-                    token = r.json().get("next_page_token")
-                    if not token:
-                        break
+        for i in range(0, len(names), 100):
+            a, end = (now - timedelta(days=6)).astimezone(timezone.utc), (now - timedelta(minutes=16)).astimezone(timezone.utc)
+            token, params = None, {"symbols": ",".join(names[i:i + 100]), "timeframe": "5Min", "start": a.strftime("%Y-%m-%dT%H:%M:%SZ"), "end": end.strftime("%Y-%m-%dT%H:%M:%SZ"), "limit": 10000, "adjustment": "all", "feed": "sip"}
+            while True:
+                r = await client.get(f"{data._ALPACA}/bars", params=params | ({"page_token": token} if token else {}), headers=data._alpaca_headers())
+                if r.status_code == 429:
+                    await asyncio.sleep(3)
+                    continue
+                r.raise_for_status()
+                for s, rows in (r.json().get("bars") or {}).items():
+                    have = out.setdefault(s, {})
+                    for b in rows:
+                        t = datetime.fromisoformat(b["t"].replace("Z", "+00:00")).astimezone(NY)
+                        minute, n = t.hour * 60 + t.minute - 570, 210 if t.date() in market.HALF_DAYS else 390
+                        if 0 <= minute < n and (minute in spots or minute == n - 5) and t.timestamp() + 300 <= now.timestamp() - 960:
+                            have.setdefault(t.timestamp(), (b["c"], b["vw"]))
+                token = r.json().get("next_page_token")
+                if not token:
+                    break
         return {s: sorted((t, *x) for t, x in v.items()) for s, v in out.items()}
 
     async def step(self, client, now):
@@ -367,16 +367,16 @@ class NewsDesk:
             return
         await self._finish(client, now)
         start, end = market.hours(now.date())
-        if now >= end:
+        if now >= end + timedelta(minutes=15):
             return
         await self._adjust(client, now.date())
         self.status = "Trading"
         for g in GRID:
             at = start + timedelta(minutes=5 * int(g))
             slot = at.isoformat()
-            if at > end - timedelta(minutes=25) or slot <= self.state["slot"] or now < at + timedelta(seconds=310):
+            if at > end - timedelta(minutes=25) or slot <= self.state["slot"] or now < at + WAIT:
                 continue
-            if now < at + timedelta(minutes=20):  # an order time missed by more than that is gone
+            if now < at + WAIT + timedelta(minutes=15):  # an order time missed by more than that is gone
                 await self._order_time(client, now, at, end)
             self.state["slot"] = slot
             self.save()
@@ -384,7 +384,7 @@ class NewsDesk:
     async def _order_time(self, client, now, at, end):
         t0 = at.timestamp()
         since = market.hours(market.previous_session(at.date()))[1].timestamp() - 1500  # after yesterday's last order time
-        todo = self.store.rows("select * from news_events where used is null and t<=? and t>? order by t, id", t0, since)
+        todo = self.store.rows("select * from news_events where used is null and t<=? and seen<=? and t>? order by t, id", t0, t0 + 300, since)  # what was read later waits for the next order time
         todo = [e for e in todo if e["sym"] in self.stats and e["signal"] in self.by]
         due = [q for q in self.state["random"] if q["at"] <= t0]
         bars = await self._candles(client, {e["sym"] for e in todo} | {q["sym"] for q in due}, now)

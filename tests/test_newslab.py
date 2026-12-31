@@ -153,3 +153,18 @@ def test_a_ruined_short_account_stays_at_zero():
     curve, index, done = portfolio.account(trades, clock, spy5, lambda s, k: 10.0 if k < 12 else 100.0, 5, 40)
     assert len(curve) == len(index) == 35 and curve[-1] == 0 and curve[6] > 990
     assert portfolio.excess_low(curve, index)[2] == 1.0
+
+
+def test_every_signal_test_ranks_the_planted_one_first(world, monkeypatch):
+    from tradebots.newslab import every
+    x, spy5, closes = world
+    x = x | {"react": np.where(x["react"] == 0, 1e-6, x["react"])}
+    clock = x["clock"]
+    a, z = portfolio.bounds(clock, "full")
+    monkeypatch.setattr(every, "ROUNDS", 6)
+    every.G.update(x=x, spy=spy5, closes=closes, clock=clock, a=a, z=z, first=study.once_a_day(x), flat=spy5 | {"c": np.ones(len(spy5["c"])), "w": np.ones(len(spy5["w"]))},
+                   days=[date.fromordinal(int(d)) for d in clock.day[a:z]], late=int(np.searchsorted(clock.day, date(2023, 1, 1).toordinal())))
+    rows = [every.one({"signal": n, "code": c, "mode": "fixed", "sign": 1, "hold": 1}) for c, n in enumerate(x["names"])]
+    assert rows[0][1]["fails"] == [] and rows[0][1]["beats_random"] == 1
+    # these made-up stocks all rise, so the empty signal can pass too: that is why random rounds are counted beside the real ones
+    assert rows[0][1]["alone"] > 2 * rows[1][1]["alone"] and len(rows[1][2]) == 6
