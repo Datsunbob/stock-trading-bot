@@ -232,3 +232,29 @@ def test_the_extended_hours_twin_buys_at_the_first_quote_that_fits(tmp_path, des
     asyncio.run(d.step(Web(), step_to))
     assert not d.s["sec: insider_buy"]["held"] and d.s["insider_buy, extended hours"]["held"]["ABC"]["opened"].startswith("2026-12-30T18")
     assert "insider_buy, extended hours" not in d.vote
+
+
+def test_the_extended_hours_matrix_votes_when_the_news_is_out(desk):
+    rules = json.loads(news_desk.RULES.read_text())
+    rules["signals"] += [RULE | {"signal": "sec: 13d", "mode": "follow"}, RULE | {"signal": "matrix, extended hours", "of": "matrix", "weight": None}]
+    news_desk.RULES.write_text(json.dumps(rules))
+    d = news_desk.NewsDesk(desk.store)
+    d.stats, d.px, d._candles, d._closes, d.adjusted = desk.stats, desk.px, desk._candles, desk._closes, {}
+    step(d, datetime(2026, 12, 29, 9, 58, tzinfo=NY))
+    asked = []
+
+    async def first(client, sym, rule, readable, marks):
+        asked.append((sym, rule["sign"], readable))
+        return marks[0], rule["sign"], 97.0, 598.0
+    d._first_fill = first
+    t = datetime(2026, 12, 29, 18, 2, tzinfo=NY).timestamp()
+    d.add(t, "ABC", "sec: insider_buy", "a")
+    d.add(t + 60, "ABC", "press: upgrade", "b")
+    d.add(t, "XYZ", "sec: 13d", "c")  # waits for a first reaction, so it has no voice that evening
+    d.add(t + 60, "XYZ", "press: upgrade", "d")
+    with d.store.write() as db:
+        db.execute("update news_events set seen=t")
+    step(d, datetime(2026, 12, 30, 9, 58, tzinfo=NY))
+    twin = d.s["matrix, extended hours"]["held"]
+    assert twin["ABC"]["price"] == 97.0 and twin["ABC"]["opened"].startswith("2026-12-29T18") and "XYZ" not in twin
+    assert set(d.s["matrix"]["held"]) >= {"ABC"} and asked == [("ABC", 1, t + 60)]

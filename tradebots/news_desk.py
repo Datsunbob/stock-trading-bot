@@ -67,6 +67,8 @@ class NewsDesk:
         self.rules = json.loads(RULES.read_text()) if RULES.exists() else None
         with store.write() as db:
             db.executescript(SCHEMA)
+            if "placed" not in {c[1] for c in db.execute("pragma table_info(news_events)")}:
+                db.execute("alter table news_events add column placed real")  # when its order time was: a first reaction is known only from then on
         self.state = store.get("news_state", {"bots": {}, "adjusted": None, "closed": None, "slot": "", "random": []})
         self.s = self.state["bots"]
         self.prices, self.stats, self.stats_day, self.names, self.index, self.ciks = {}, {}, None, {}, {}, {}
@@ -413,6 +415,9 @@ class NewsDesk:
             side = self._trade(e, at, end, before, fill, m)  # None: not a new story. 0: no usual order
             if side is not None and e["signal"] in self.early:
                 tries.append((e, side))
+            vote = self._early_vote(e, at) if "matrix" in self.early and side is not None else 0
+            if vote:
+                tries.append((e | {"signal": "matrix"}, vote if side else 0, vote))
         await self._early(client, tries, at, fill, m)
         for q in due:
             price = fill(q["sym"])
@@ -424,9 +429,9 @@ class NewsDesk:
         r, sym, t, session = self.by[e["signal"]], e["sym"], e["t"], at.date().isoformat()
 
         def used(text, side=None, react=None, stale=None):
-            args = (text, side, react, stale, session, e["id"])
+            args = (text, side, react, stale, session, at.timestamp(), e["id"])
             with self.store.write() as db:  # read again below, so it is written at once; money is saved at the end of the order time
-                db.execute("update news_events set used=?, side=?, react=?, stale=?, session=? where id=?", args)
+                db.execute("update news_events set used=?, side=?, react=?, stale=?, session=?, placed=? where id=?", args)
         if self.store.rows("select 1 from news_events where sym=? and signal=? and session=? and side is not null", sym, e["signal"], session):
             return used("second story of the day")
         price, x = fill(sym), self.stats[sym]
@@ -465,13 +470,30 @@ class NewsDesk:
                 self.state["random"].append({"sym": sym, "side": side, "hold": max(r["hold"], 1), "at": market.hours(day)[0].timestamp() + 300 * int(random.choice(GRID))})
         return offer
 
+    def _early_vote(self, e, at):
+        """Which way the sources agree the moment this story is out. A source that waits for a first reaction has a voice only
+        once that is known. Same rule as in the test."""
+        if e["signal"] not in self.vote:
+            return 0
+        me = self.store.rows("select * from news_events where id=?", e["id"])[0]
+        if me["stale"]:
+            return 0
+        near = []
+        for v in self.store.rows("select * from news_events where sym=? and session is not null and t between ? and ?", e["sym"], e["t"] - AGREE_HOURS * 3600, e["t"]):
+            q = self.by.get(v["signal"])
+            if not q or v["signal"] not in self.vote or (v["side"] is None and v["id"] != e["id"]) or self.after(datetime.fromisoformat(v["session"]).date(), q["hold"]) < at.date():
+                continue
+            if q["mode"] == "fixed" or (v["placed"] and v["placed"] <= e["t"]):
+                near.append({"side": q["sign"] if q["mode"] == "fixed" else v["side"], "w": self.vote[v["signal"]], "family": family(v["signal"]), "origin": v["origin"], "stale": bool(v["stale"])})
+        return int(np.sign(agree(near)))
+
     async def _early(self, client, tries, at, fill, m):
         """The bots that may also open trades outside regular hours. Whole-market quotes are free only once 15 minutes old, so
         each trade is booked afterwards, at the price a limit order would have paid at the first moment the rules allowed."""
         done, days = [], {at.date().toordinal(), market.previous_session(at.date()).toordinal()}
-        for e, side in tries:
+        for e, side, *vote in tries:
             k, sym = self.early[e["signal"]], e["sym"]
-            rule, when = self.by[k], (at.timestamp(), side, fill(sym), m) if side else None
+            rule, when = self.by[k] | ({"sign": vote[0]} if vote else {}), (at.timestamp(), side, fill(sym), m) if side else None
             if k in self.stopped or self.s[k].get("hold") or self.s[k]["spy"] is None:
                 continue
             marks = [t for t in moments(max(e["t"], e["seen"]), at.timestamp(), days) if t >= datetime.fromisoformat(self.s[k]["start"]).timestamp()]  # nothing from before the bot existed
