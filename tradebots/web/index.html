@@ -61,6 +61,12 @@ th:first-child,td:first-child,.t{text-align:left}tbody tr[data-t]{cursor:pointer
 <section class="card wide"><h2>Fund bots that trade in the evening <small>Unproven</small></h2>
   <p class="dim" id="enote" style="margin:0 0 8px"></p>
   <div class="scroll"><table><thead><tr><th class="t">Strategy<th>Live PnL<th>7-year PnL<th>S&amp;P 500, same years<th>Worst drop<th class="t">Holds</tr></thead><tbody id="evening"></tbody></table></div></section>
+<section class="card wide"><h2>Stock portfolios that trade in the evening <small>Unproven</small></h2>
+  <p class="dim" id="esnote" style="margin:0 0 8px"></p>
+  <div class="scroll"><table><thead><tr><th class="t">Strategy<th>Live PnL<th>7-year PnL<th>S&amp;P 500, same years<th>Worst drop<th class="t">Holds</tr></thead><tbody id="estocks"></tbody></table></div></section>
+<section class="card wide"><h2>Fast bots with early and after hours <small>Unproven</small></h2>
+  <p class="dim" id="lnote" style="margin:0 0 8px"></p>
+  <div class="scroll" style="max-height:420px"><table><thead><tr><th class="t">Bot<th>Live PnL<th>Trades<th>7-year PnL<th>In regular hours only<th>S&amp;P 500, same years<th>Worst drop<th class="t">Position</tr></thead><tbody id="longer"></tbody></table></div></section>
 <section class="card wide"><h2>Big-loss alerts <small id="acount"></small></h2>
   <p class="dim" id="anote" style="margin:0 0 8px"></p>
   <div class="scroll" id="abox" style="max-height:320px" hidden><table><thead><tr><th class="t">When<th class="t">Bot<th class="t">What happened<th>Worth now<th>Fell from its best<th>Worst in testing<th class="t">Long test, run again</tr></thead><tbody id="alerts"></tbody></table></div></section>
@@ -202,6 +208,12 @@ setInterval(()=>{if(!document.hidden&&S?.open&&tier.endsWith('s'))candles()},200
 async function eveningBots(){try{var d=await get('/api/evening')}catch{return}
  $('enote').textContent=`${d.rows.length} copies of the fund strategies that trade at the 1:30 PM Pacific quote on the day they decide, not at the next open. In the long test, evening trading helped 6 of 33 fund rules and hurt 20. Our quotes arrive 15 minutes late, so trades show up here from about 1:51 PM.`
  $('evening').innerHTML=d.rows.sort((a,b)=>b.live_pnl-a.live_pnl||b.test.pnl-a.test.pnl).map(r=>`<tr><td class="t" style="min-width:230px;white-space:normal">${esc(r.name)} ${r.stopped?`<span class="tag" title="${esc(r.stopped)}">Paused</span>`:''}<td>${colored(r.live_pnl)}<td>${colored(r.test.pnl,x=>signed(x,0))}<td>${colored(r.test.spy,x=>signed(x,0))}<td>${Math.round(r.test.worst)}%<td class="t">${esc(r.holding.join(', ')||(r.next?'Waiting for the next open':'Starts on the next trading evening'))}`).join('')}
+async function eveningStocks(){try{var d=await get('/api/evening-stocks')}catch{return}
+ $('esnote').textContent=`${d.rows.length} copies of the stock portfolios. They buy the same stocks, but trade what they can at the 1:30 PM Pacific quote on the day they decide. In the long test only about 12% of the trading could be done then, so results are close to the regular versions.`
+ $('estocks').innerHTML=d.rows.sort((a,b)=>b.live_pnl-a.live_pnl||b.test.pnl-a.test.pnl).map(r=>`<tr><td class="t" style="min-width:230px;white-space:normal">${esc(r.name)} ${r.stopped?`<span class="tag" title="${esc(r.stopped)}">Paused</span>`:''}<td>${colored(r.live_pnl)}<td>${colored(r.test.pnl,x=>signed(x,0))}<td>${colored(r.test.spy,x=>signed(x,0))}<td>${Math.round(r.test.worst)}%<td class="t">${r.holding.length?esc(r.holding.slice(0,6).join(', '))+(r.holding.length>6?` and ${r.holding.length-6} more`:''):r.next?'Waiting for the next open':'Nothing yet'}`).join('')}
+async function longerBots(){try{var d=await get('/api/longer')}catch{return}
+ $('lnote').textContent=`${d.rows.length} bots on 1 to 4-hour candles that trade from 1 AM to 5 PM Pacific. ChatGPT approved each one, but they were picked from 15,000 tests, so luck is a real explanation. Trades show up here about 16 minutes late. ${d.status}.`
+ $('longer').innerHTML=d.rows.sort((a,b)=>b.live_pnl-a.live_pnl||b.test.pnl-a.test.pnl).map(r=>`<tr><td class="t" style="min-width:200px;white-space:normal">${esc(r.name.replace('-day','-candle'))}, ${r.book=='long'?'long only':'leveraged'} ${r.stopped?`<span class="tag" title="${esc(r.stopped)}">Paused</span>`:''}<td>${colored(r.live_pnl)}<td>${r.trades}<td>${colored(r.test.pnl,x=>signed(x,0))}<td>${colored(r.test.regular,x=>signed(x,0))}<td>${colored(r.test.spy,x=>signed(x,0))}<td>${Math.round(100*r.test.worst)}%<td class="t">${r.side?(r.side>0?'Long':'Short')+' from $'+r.entry.toFixed(2):r.started?'No position':'No trade yet'}`).join('')}
 let igroup='all';async function indexBots(){try{var d=await get('/api/index')}catch{return}
  if(!d.rows.length){$('inote').textContent=d.status;return}
  let R=d.rows,own=R.filter(r=>r.group!='control'),c={all:R.length,profitable:own.filter(r=>r.profitable).length,beats_spy:own.filter(r=>r.beats_spy).length,no_more_risk:own.filter(r=>r.no_more_risk).length},ahead=(r,p)=>colored(r[p].ret-d.spy[p].ret,x=>pct(x,0))
@@ -248,7 +260,7 @@ async function stopList(){try{var d=await get('/api/stops')}catch{return}
  $('stops').innerHTML=d.groups.sort((a,b)=>!!b.stopped-!!a.stopped||b.bots-a.bots).map(g=>`<tr><td class="t">${esc(g.group)}<td class="t" style="min-width:220px;white-space:normal">${g.stopped?esc(g.stopped):'<span class="dim">Running</span>'}<td>${g.bots.toLocaleString()}<td>${colored(g.live)}<td>${colored(g.average)}<td>${g.closed.toLocaleString()}<td>${g.closed?Math.round(100*g.won/g.closed)+'%':'–'}<td>${g.cost?money(g.cost):'–'}<td>${g.open}<td>${g.stopped?`<button data-undo="${esc(g.stopped)}">Restart</button>`:''}</tr>`).join('')}
 $('stops').onclick=async e=>{let r=e.target.dataset.undo;if(r){e.target.disabled=true;await fetch('/api/stops/undo?'+new URLSearchParams({reason:r}),{method:'POST'});stopList();live();fastBots();cat()}};setInterval(()=>{if(!document.hidden)stopList()},60000)
 let had=false;async function tick(){try{S=await get('/api/state');paint();if(!had&&S.summary){had=true;rank();live();fastBots();stopList();stockBots();newsBots();lossAlerts()}}catch(e){$('notice').hidden=false;$('notice').textContent='Lost contact with the bots. Retrying.'}setTimeout(tick,document.hidden?60000:S?.open?5000:20000)}
-tick();cat();indexBots();eveningBots();setInterval(()=>{if(!document.hidden){indexBots();eveningBots()}},60000);setInterval(()=>{if(!document.hidden&&S?.open)candles()},20000)
+tick();cat();indexBots();eveningBots();eveningStocks();longerBots();setInterval(()=>{if(!document.hidden){indexBots();eveningBots();eveningStocks();longerBots()}},60000);setInterval(()=>{if(!document.hidden&&S?.open)candles()},20000)
 </script>
 </body>
 </html>

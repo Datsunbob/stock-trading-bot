@@ -47,6 +47,8 @@ def test_a_month_from_decision_to_trade(raw, tmp_path, monkeypatch):
     month, week = desk.due(a)
     assert month == a and week is None
     desk.decide(raw, a, month, week)
+    order = desk.store.get("stocks_decision")                 # what the evening copies follow
+    assert order["seen"] == order["day"] == 20260930 and order["want"][sd.CANDIDATE] == desk.s[sd.CANDIDATE]["want"] and len(order["want"]) == len(sd.VARIANTS)
     assert desk.due(a) == (None, None) and desk.due(date(2026, 10, 2)) == (None, date(2026, 10, 2)) and desk.due(date(2026, 11, 4)) == (b, b)
     one = desk.s[sd.CANDIDATE]
     assert sum(one["want"].values()) == pytest.approx(1) and len([i for i in desk.s if i.startswith("random-")]) == 20

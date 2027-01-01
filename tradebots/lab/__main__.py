@@ -116,6 +116,36 @@ def main(stage):
         seconds.report(seconds.study(config.DATA_DIR / "lab" / "seconds", asyncio.run(rest())))
     elif stage == "extended2":
         asyncio.run(extended2.study(config.DATA_DIR / "lab"))
+    elif stage == "late_volume":   # does a decision day's volume from after 16:30 change what the evening portfolios buy?
+        from ..feed import KNOWN
+        from ..stock_desk import VARIANTS
+
+        async def given():
+            folder = config.DATA_DIR / "lab"
+            return await stocks.download(folder, path=folder / "stocks_whole.npz"), await dates_of_results(folder)
+        d, first = run.load(*asyncio.run(given()))
+        full_day, g = d["dollars"].copy(), np.random.default_rng(1)
+        mine = {i: VARIANTS[i] for i in KNOWN["evening_stocks"]}
+        base, cache = {}, {}
+        for i, v in mine.items():
+            base[i] = run.held(v, d, first, cache=cache)
+        days = sorted({int(t) for when, _, _ in base.values() for t in when if t + 1 < len(d["dates"])})
+        same = total = moved = 0
+        for t in days[::4]:        # without up to a fifth of that day's dollars, another share for each stock
+            d["dollars"][t] = full_day[t] * g.uniform(.8, 1, full_day.shape[1])
+            cache = {}
+            for i, v in mine.items():
+                when, idx, w = run.held(v, d, first, cache=cache)
+                k, k0 = np.flatnonzero(when == t), np.flatnonzero(base[i][0] == t)
+                if len(k) and len(k0):
+                    a, b = ({int(j): float(x) for j, x in zip(ix[n], ww[n]) if j >= 0} for ix, ww, n in ((idx, w, k[0]), (base[i][1], base[i][2], k0[0])))
+                    change = sum(abs(a.get(j, 0) - b.get(j, 0)) for j in {*a, *b}) / 2
+                    total, same, moved = total + 1, same + (change < 1e-9), moved + change
+            d["dollars"][t] = full_day[t]
+        log.info("LATEVOL %d decisions, %d unchanged, average share of the account bought differently %.4f", total, same, moved / max(total, 1))
+    elif stage == "cost_tables":
+        for symbol, (at, cost) in extended2.cost_table(config.DATA_DIR / "lab").items():
+            log.info("COSTTABLE %s", json.dumps({"s": symbol, "at": at.tolist(), "cost": [round(x, 8) for x in cost.tolist()]}))
     elif stage == "extended":
         asyncio.run(extended.study(config.DATA_DIR / "lab"))
     elif stage == "catalyst_hours":

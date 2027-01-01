@@ -177,6 +177,7 @@ class StockDesk(IndexDesk):
         self.alive = {symbol(s) for s in raw["ids"][np.isfinite(raw["c"][-5:]).any(0)]}
         new = json.loads(json.dumps(self.s))
         blank = lambda: {"cash": config.BOT_CASH, "shares": {}, "trades": 0, "start": None}
+        orders, newest = {}, None             # for the evening copies (evening_stocks.py)
         for day in sorted({x for x in (month, week) if x}):
             d = prepare(cut(raw, market.as_int(day)))
             bad, col = bool(round2.crashing(d, len(d["dates"]))[-1]), {symbol(d["ids"][j]): j for j in np.flatnonzero(np.isfinite(d["c"][-1]))}
@@ -191,10 +192,12 @@ class StockDesk(IndexDesk):
                     b["month"], chosen, pool = weights(d, replace(v, crash=False) if crashes(v) else v)
                     b["picks"] = [symbol(d["ids"][j]) for j in chosen]
                     b["want"] = {"BIL": 1.0} if crashes(v) and shut else b["month"]
+                    orders[i], newest = b["want"], day
                     if i == CANDIDATE:
                         self._random(new, d, v, chosen, pool, col, market.as_int(day), blank)
                 elif crashes(v) and shut != b.get("shut", shut):
                     b["want"] = {"BIL": 1.0} if shut else b["month"]
+                    orders[i], newest = b["want"], day
                 b["shut"] = shut
             if day == month and MARK not in new:
                 new[MARK] = blank() | {"want": {"SPY": 1.0}}
@@ -202,6 +205,8 @@ class StockDesk(IndexDesk):
         self.store.set("stocks_bots", self.s)
         self.store.set("stocks_alive", sorted(self.alive))
         self.store.set("stocks_seen", market.as_int(last))
+        if orders:
+            self.store.set("stocks_decision", {"seen": market.as_int(last), "day": market.as_int(newest), "want": orders})
         c = new.get(CANDIDATE, {})
         self.store.event("Stocks", f"Stock portfolios decided at the {last} close. The candidate wants {', '.join(f'{f} {p:.0%}' for f, p in (c.get('want') or {}).items()) or 'no change'}")
 

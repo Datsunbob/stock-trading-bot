@@ -22,6 +22,8 @@ from . import catalyst, config, data, falls, fast, feed, market, stops, watch
 from .audit import audit
 from .catalyst_desk import CatalystDesk
 from .evening_desk import EveningDesk
+from .evening_stocks import EveningStocks
+from .longer_desk import LongerDesk
 from .index_bots import IndexDesk
 from .stock_desk import StockDesk
 from .data import NY
@@ -45,7 +47,9 @@ class Service:
         self.desk = Desk(self.store)
         self.index = IndexDesk(self.store)
         self.evening = EveningDesk(self.store, self.index)
+        self.longer = LongerDesk(self.store)
         self.stocks = StockDesk(self.store, config.DATA_DIR / "stocks")
+        self.evening_stocks = EveningStocks(self.store, self.stocks)
         self.signals = NewsDesk(self.store)
         self.catalyst = CatalystDesk(self.store, config.DATA_DIR / "catalyst")
         self.fast = fast.FastDesk(self.store, config.DATA_DIR / "fast")
@@ -291,7 +295,7 @@ async def lifespan(_):
     stops.mark(service)
     tasks = [asyncio.create_task(service.research_loop()), asyncio.create_task(service.live_loop()), asyncio.create_task(service.fast.clock())]
     if config.ALPACA_KEY:
-        tasks += [asyncio.create_task(service.fast.stream()), asyncio.create_task(service.catalyst.loop()), asyncio.create_task(service.index.loop()), asyncio.create_task(service.evening.loop()), asyncio.create_task(service.stocks.loop()), asyncio.create_task(watch_losses(service)), asyncio.create_task(service.signals.feed_loop()), asyncio.create_task(service.signals.loop()), asyncio.create_task(service.catalyst.news_loop()), asyncio.create_task(history(service))]
+        tasks += [asyncio.create_task(service.fast.stream()), asyncio.create_task(service.catalyst.loop()), asyncio.create_task(service.index.loop()), asyncio.create_task(service.evening.loop()), asyncio.create_task(service.longer.loop()), asyncio.create_task(service.stocks.loop()), asyncio.create_task(service.evening_stocks.loop()), asyncio.create_task(watch_losses(service)), asyncio.create_task(service.signals.feed_loop()), asyncio.create_task(service.signals.loop()), asyncio.create_task(service.catalyst.news_loop()), asyncio.create_task(history(service))]
     yield
     for t in tasks:
         t.cancel()
@@ -624,6 +628,18 @@ def requests():
 def index_bots():
     """The fixed set of fund strategies meant to beat the S&P 500."""
     return service.index.page()
+
+
+@app.get("/api/evening-stocks")
+def evening_portfolios():
+    """Stock portfolios that trade the evening they decide."""
+    return _plain(service.evening_stocks.page())
+
+
+@app.get("/api/longer")
+def longer_bots():
+    """Fast bots that also trade early and after hours."""
+    return _plain(service.longer.page())
 
 
 @app.get("/api/evening")

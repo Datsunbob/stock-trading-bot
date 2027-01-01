@@ -58,8 +58,9 @@ def known_at(end, sec_end, shut):
 
 
 @njit(cache=True)
-def simulate(t, day, o, h, l, c, regular, known, cost, money, final_call, sig_at, sig_close, sig_atr, sig_first, sig_last, el, xl, es, xs, k_stop, k_target, max_hold, lev_l, lev_s, slip, ml, ms, hold, begins, cut):
-    """One account over every minute. Returns (trades, wins) before and from `cut`, and the account's value at each day's end."""
+def simulate(t, day, o, h, l, c, regular, known, cost, money, final_call, sig_at, sig_close, sig_atr, sig_first, sig_last, el, xl, es, xs, k_stop, k_target, max_hold, lev_l, lev_s, slip, ml, ms, hold, begins, cut, off):
+    """One account over every minute. Returns (trades, wins) before and from `cut`, the account's value at each day's end, and
+    where it stands now: side, entry, shares, cash, first fill, last fill. off: minutes in which the bot is paused."""
     n, m = len(t), len(sig_at)
     out, path, days = np.zeros((2, 2)), np.ones(n), 0
     cash, side, entry, qty, base, stop, target, held, blocked = 1.0, 0, 0.0, 0.0, 1.0, 0.0, 0.0, 0, 0
@@ -67,7 +68,7 @@ def simulate(t, day, o, h, l, c, regular, known, cost, money, final_call, sig_at
     touched = np.inf                       # when a stop or target touched outside regular hours becomes known
     want, want_at, want_from, want_j = 0, 0.0, -1.0, 0
     free_at = own_at = 0.0                 # when the bot knows its last exit, and its last entry, filled
-    j = 0
+    j, began, latest = 0, 0.0, 0.0
     for i in range(n):
         w = 1 if day[i] >= cut else 0
         if i and day[i] != day[i - 1] and side != 0:
@@ -100,6 +101,10 @@ def simulate(t, day, o, h, l, c, regular, known, cost, money, final_call, sig_at
             leave_at, leave_from = max(t[i], own_at), -1.0
         if not hold and final_call[i]:
             want = 0
+        if off[i]:
+            want = 0
+            if side != 0 and leave_at == np.inf:
+                leave_at, leave_from = max(t[i], own_at), -1.0
         fill = 0.0
         if side != 0 and leave_at <= t[i]:
             if leave_from < 0:
@@ -111,6 +116,7 @@ def simulate(t, day, o, h, l, c, regular, known, cost, money, final_call, sig_at
             if fill > 0:
                 cash = max(cash + side * qty * (fill - entry) - qty * fill * cost[i], 0.0)
                 out[w, 0] += 1
+                latest = t[i]
                 out[w, 1] += cash > base
                 side, fill, leave_at, leave_from, touched = 0, 0.0, np.inf, -1.0, np.inf
                 free_at = 0.0 if regular[i] else known[i]
@@ -130,6 +136,8 @@ def simulate(t, day, o, h, l, c, regular, known, cost, money, final_call, sig_at
                         cash -= qty * entry * cost[i]
                         stop = entry - side * k_stop * sig_atr[want_j]
                         target = entry + side * k_target * sig_atr[want_j] if k_target > 0 else 0.0
+                        latest = t[i]
+                        began = began or latest
                         want = 0                          # beyond its limit an order goes on resting until it expires
             if side != 0:
                 liq = liquidation_price(entry, side, qty, cash, ml, ms)
@@ -149,7 +157,7 @@ def simulate(t, day, o, h, l, c, regular, known, cost, money, final_call, sig_at
         if i == n - 1 or day[i + 1] != day[i]:
             path[days] = max(cash + side * qty * (c[i] - entry), 0.0) if side != 0 else cash
             days += 1
-    return out, path[:days]
+    return out, path[:days], np.array([side, entry, qty, cash, began, latest])
 
 
 def prepare(raw, longer: bool) -> dict:
@@ -183,6 +191,12 @@ def signals_at(b, size, m, longer) -> tuple:
     start = np.array([m["t"][zero[d]] - m["sec"][zero[d]] for d in days] + [np.inf])[k] + first
     at = np.where(over, start, at)
     return at, over, ~over & (close + size >= end)
+
+
+def play(m, closes, atr, when, sig, rule, lev, tm, size, begins, cut, cost, off=None) -> tuple:
+    """simulate for one bot. The live bots (longer_desk.py) call this too."""
+    at, first, last = when
+    return simulate(m["t"], m["day"], m["o"], m["h"], m["l"], m["c"], m["regular"], m["known"], cost, m["money"], m["final_call"], at, closes, atr, first, last, *sig, float(rule.stop_atr), float(rule.target_atr), int(rule.max_hold), float(lev[1]), float(lev[-1]), float(max(tm.slip, IMPACT)), tm.maint_long, tm.maint_short, size >= fast.HOLD, begins, cut, np.zeros(len(m["t"]), bool) if off is None else off)
 
 
 def test_symbol(job) -> list:
@@ -222,7 +236,7 @@ def test_symbol(job) -> list:
                     sig = [np.asarray(y, bool) for y in rule.rule(x)]
                 for book in (LONG_BOOK, LEVERAGED_BOOK):
                     lev = fast.exposure(book, symbol, size)
-                    r, eq = simulate(m["t"], m["day"], m["o"], m["h"], m["l"], m["c"], m["regular"], m["known"], cost, m["money"], m["final_call"], at, b["c"], atr, first, last, *sig, float(rule.stop_atr), float(rule.target_atr), int(rule.max_hold), float(lev[1]), float(lev[-1]), float(max(tm.slip, IMPACT)), tm.maint_long, tm.maint_short, size >= fast.HOLD, begins[minutes], cut)
+                    r, eq, _ = play(m, b["c"], atr, (at, first, last), sig, rule, lev, tm, size, begins[minutes], cut, cost)
                     assert len(eq) == len(days)
                     a = int(np.searchsorted(days, cut))
                     before = eq[a - 1] if a else 1.0

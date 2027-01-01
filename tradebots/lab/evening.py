@@ -128,66 +128,82 @@ async def funds(folder, following):
         line("fund", r.id, r.name, day, a, after, spy, before)
 
 
+def at_open(qty, cash, want, done, price, dead, cost, spy) -> tuple:
+    """Finish at the open what the evening left: every name not in `done`. qty, price, cost: by name. dead: names that do not
+    trade today, which can only shrink, at their last price; money meant for them goes to the S&P 500 fund. Returns the new
+    shares, cash and dollars traded. The live bots (evening_stocks.py) call this and at_close too."""
+    held = [j for j, q in qty.items() if q]
+    value = cash + sum(qty[j] * price[j] for j in held)
+    left = {j: x for j, x in want.items() if j not in done}
+    done = set(done)
+    kept_ = {j: min(left.pop(j), qty.get(j, 0) * price[j] / value) for j in list(left) if j in dead}
+    spare = sum(want[j] - x for j, x in kept_.items())
+    if spare > 0:                                      # as in the regular test, it goes to the S&P 500 fund
+        left[spy] = (left.get(spy, 0) if spy not in done else qty.get(spy, 0) * price[spy] / value) + spare
+        done.discard(spy)
+    both, share, out, moved = {*left, *kept_, *(j for j in held if j not in done)}, sum(left.values()), dict(qty), 0.0
+    if both:
+        fixed = cash + sum(qty[j] * price[j] for j in held if j not in done)          # what the unfinished names may use
+        fee = 0.0
+        for _ in range(20):                            # all of them together take what the finished ones left
+            kept = {j: x * (value - fee) for j, x in kept_.items()}
+            size = max(fixed - fee - sum(kept.values()), 0) / share if share > 0 else 0.0
+            goal = kept | {j: x * size for j, x in left.items()}
+            fee = sum(cost[j] * abs(goal.get(j, 0) - qty.get(j, 0) * price[j]) for j in both)
+        cash = fixed - fee - sum(goal.values())
+        for j in both:
+            moved += abs(goal.get(j, 0) - qty.get(j, 0) * price[j])
+            out[j] = goal.get(j, 0) / price[j]
+    return {j: q for j, q in out.items() if q}, cash, moved
+
+
+def at_close(qty, cash, want, close, got) -> tuple:
+    """The evening's trades, sized on the account at the closing prices. got: {name: (price, cost)} for the names that can
+    trade now. Returns the new shares, cash, the names that are finished and the dollars traded."""
+    value, out, done, moved = cash + sum(q * close[j] for j, q in qty.items()), dict(qty), set(), 0.0
+    now = {*want, *qty}
+    need = {j: want.get(j, 0) * value / close[j] - qty.get(j, 0) for j in now if j in got}
+    for j, x in need.items():
+        if x <= 0:
+            p, c = got[j]
+            cash, out[j], moved = cash - x * p * (1 - c), max(out.get(j, 0) + x, 0.0) if want.get(j, 0) > 0 else 0.0, moved - x * p
+            done.add(j)
+    buys = {j: x for j, x in need.items() if x > 0}
+    bill = sum(x * got[j][0] * (1 + got[j][1]) for j, x in buys.items())
+    k = min(1.0, max(cash, 0.0) / bill) if bill > 0 else 0.0
+    for j, x in buys.items():
+        p, c = got[j]
+        cash, out[j], moved = cash - k * x * p * (1 + c), out.get(j, 0) + k * x, moved + k * x * p
+        if k == 1 or len(need) == len(now):            # complete, or short only by fees and price moves, not by a late sale
+            done.add(j)
+    return {j: q for j, q in out.items() if q}, cash, done, moved
+
+
 def split_rebalance(O, C, live, when, idx, w, cost, first, night) -> tuple:
     """portfolio.rebalance, but each name trades on the evening of the decision if it can. The evening's orders are sized on the
     account at the closing prices. Sales go first, and purchases share the cash there is: none waits on money the next morning
     brings. Names that could not trade, or not fully, are finished at the open. night(t, j): (price, cost) or None.
     Returns equity, dollars traded and dollars traded in the evening, both as shares of the account."""
     n, m = C.shape
-    eq, qty, cash, moved, late = np.ones(n), np.zeros(m), 1.0, 0.0, 0.0
+    eq, qty, cash, moved, late = np.ones(n), {}, 1.0, 0.0, 0.0
     plans, rest = {int(t): (i[i >= 0], x[i >= 0]) for t, i, x in zip(when, idx, w)}, None
     for t in range(first - 1, n):
         if rest is not None:
-            want, done = rest
-            held = np.flatnonzero(qty)
-            value = cash + qty[held] @ O[t, held]
-            left, spare = {j: x for j, x in want.items() if j not in done}, 0.0
-            dead = {j: min(left.pop(j), qty[j] * O[t, j] / value) for j in list(left) if not live[t, j]}  # can only shrink
-            spare = sum(want[j] - x for j, x in dead.items())
-            if spare > 0:                              # as in the regular test, it goes to the S&P 500 fund
-                left[0] = left.get(0, 0) if 0 not in done else qty[0] * O[t, 0] / value
-                left[0] += spare
-                done.discard(0)
-            both, share = {*left, *dead, *(int(j) for j in held if j not in done)}, sum(left.values())
-            if both:
-                fixed = cash + sum(qty[j] * O[t, j] for j in held if j not in done)   # what the unfinished names may use
-                fee = 0.0
-                for _ in range(20):                    # all of them together take what the finished ones left
-                    kept = {j: x * (value - fee) for j, x in dead.items()}
-                    size = max(fixed - fee - sum(kept.values()), 0) / share if share > 0 else 0.0
-                    goal = kept | {j: x * size for j, x in left.items()}
-                    fee = sum(cost[j] * abs(goal.get(j, 0) - qty[j] * O[t, j]) for j in both)
-                cash = fixed - fee - sum(goal.values())
-                for j in both:
-                    moved += abs(goal.get(j, 0) - qty[j] * O[t, j]) / value
-                    qty[j] = goal.get(j, 0) / O[t, j]
-            rest = None
-        held = np.flatnonzero(qty)
-        eq[t] = cash + qty[held] @ C[t, held] if t >= first else 1.0
+            names = {*rest[0], *qty, 0}
+            price = {j: O[t, j] for j in names}
+            value = cash + sum(q * price[j] for j, q in qty.items())
+            qty, cash, x = at_open(qty, cash, *rest, price, {j for j in names if not live[t, j]}, cost, 0)
+            moved, rest = moved + x / value, None
+        eq[t] = cash + sum(q * C[t, j] for j, q in qty.items()) if t >= first else 1.0
         if t not in plans or t + 1 >= n:
             continue
         want = {}
         for j, x in zip(*plans[t]):
             want[int(j)] = want.get(int(j), 0) + float(x)
-        now, done, value = {*want, *(int(j) for j in held)}, set(), eq[t]
-        got = {j: x for j in now if live[t, j] and (x := night(t, j))}
-        need = {j: want.get(j, 0) * value / C[t, j] - qty[j] for j in got}             # shares, from the closing prices
-        for j, x in need.items():
-            if x <= 0:
-                p, c = got[j]
-                cash, qty[j] = cash - x * p * (1 - c), max(qty[j] + x, 0.0) if want.get(j, 0) > 0 else 0.0
-                moved, late = moved - x * p / value, late - x * p / value
-                done.add(j)
-        buys = {j: x for j, x in need.items() if x > 0}
-        bill = sum(x * got[j][0] * (1 + got[j][1]) for j, x in buys.items())
-        k = min(1.0, max(cash, 0.0) / bill) if bill > 0 else 0.0
-        for j, x in buys.items():
-            p, c = got[j]
-            cash, qty[j] = cash - k * x * p * (1 + c), qty[j] + k * x
-            moved, late = moved + k * x * p / value, late + k * x * p / value
-            if k == 1 or len(got) == len(now):         # complete, or short only by fees and price moves, not by a late sale
-                done.add(j)
-        rest = want, done
+        names = {*want, *qty}
+        got = {j: x for j in names if live[t, j] and (x := night(t, j))}
+        qty, cash, done, x = at_close(qty, cash, want, {j: C[t, j] for j in names}, got)
+        moved, late, rest = moved + x / eq[t], late + x / eq[t], (want, done)
     return eq, moved, late
 
 

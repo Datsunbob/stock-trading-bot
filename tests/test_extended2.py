@@ -27,7 +27,7 @@ def play(raw, at, enter, leave=False, hold=True, stop=2.0, target=0.0, close=100
     n = len(at)
     b = lambda x: np.broadcast_to(np.asarray(x, bool), n).copy()
     return e2.simulate(m["t"], m["day"], m["o"], m["h"], m["l"], m["c"], m["regular"], m["known"], np.full(len(m["t"]), cost), m["money"], m["final_call"], D + 60.0 * np.array(at, float), np.full(n, close), np.full(n, atr), b(False), b(False),
-                       b(enter), b(leave), b(False), b(False), stop, target, 0, 1.0, 0.0, 0.0, .25, .3, hold, 0.0, DAY)
+                       b(enter), b(leave), b(False), b(False), stop, target, 0, 1.0, 0.0, 0.0, .25, .3, hold, 0.0, DAY, np.zeros(len(m["t"]), bool))[:2]
 
 
 def test_when_a_minute_is_known():
@@ -141,7 +141,7 @@ def reverse(at, rise):
         raw[k][rise + 330:] = 101.0
     m, f, yes = e2.prepare(raw, True), np.zeros(2, bool), np.array([True, False])
     return e2.simulate(m["t"], m["day"], m["o"], m["h"], m["l"], m["c"], m["regular"], m["known"], np.zeros(len(m["t"])), m["money"], m["final_call"], D + 60.0 * np.array([-320., at]), np.full(2, 100.), np.full(2, 1.), f, f,
-                       yes, ~yes, ~yes, f, 9.0, 0.0, 0, 1.0, 1.0, 0.0, .25, .3, True, 0.0, DAY)
+                       yes, ~yes, ~yes, f, 9.0, 0.0, 0, 1.0, 1.0, 0.0, .25, .3, True, 0.0, DAY, np.zeros(len(m["t"]), bool))[:2]
 
 
 def test_reversal_waits_until_the_exit_is_known():
