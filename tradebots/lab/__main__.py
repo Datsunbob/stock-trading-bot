@@ -10,7 +10,7 @@ from pathlib import Path
 import numpy as np
 
 from .. import config, data, filings
-from . import catalyst_hours, costs, evening, evening_daily, extended, full, old_news, run, sample, seconds, stocks
+from . import catalyst_hours, costs, evening, evening_daily, extended, extended2, full, old_news, run, sample, seconds, stocks
 
 logging.basicConfig(level=logging.INFO, format="%(message)s")
 logging.getLogger("httpx").setLevel(logging.WARNING)
@@ -114,6 +114,8 @@ def main(stage):
             await costs.study(folder)
             return await side
         seconds.report(seconds.study(config.DATA_DIR / "lab" / "seconds", asyncio.run(rest())))
+    elif stage == "extended2":
+        asyncio.run(extended2.study(config.DATA_DIR / "lab"))
     elif stage == "extended":
         asyncio.run(extended.study(config.DATA_DIR / "lab"))
     elif stage == "catalyst_hours":
