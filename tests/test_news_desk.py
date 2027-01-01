@@ -215,4 +215,20 @@ def test_the_extended_hours_twin_buys_at_the_first_quote_that_fits(tmp_path, des
     p, usual = d.s["insider_buy, extended hours"]["held"]["ABC"], d.s["sec: insider_buy"]["held"]["ABC"]
     assert p["price"] == pytest.approx(97.2) and p["opened"].startswith("2026-12-29T18:10") and p["m"] == 598.0
     assert usual["price"] == 100.0 and p["until"] == usual["until"] and len(asked) == 2
+
+    # a stock that does not trade next morning: no usual order, but the evening's order was filled all the same
+    d.s["insider_buy, extended hours"]["held"].clear(), d.s["sec: insider_buy"]["held"].clear()
+    real = d._candles
+
+    async def halted(client, names, now):
+        return {s: [r for r in rows if s == "SPY" or r[0] < at.timestamp()] for s, rows in (await real(client, names, now)).items()}
+    at = datetime(2026, 12, 31, 9, 35, tzinfo=NY)
+    d._candles, evening = halted, datetime(2026, 12, 30, 18, 2, tzinfo=NY)
+    d.add(evening.timestamp(), "ABC", "sec: insider_buy", "b")
+    with d.store.write() as db:
+        db.execute("update news_events set seen=t where used is null")
+    step_to = at.replace(minute=58)
+    d.stats_day = step_to.date()
+    asyncio.run(d.step(Web(), step_to))
+    assert not d.s["sec: insider_buy"]["held"] and d.s["insider_buy, extended hours"]["held"]["ABC"]["opened"].startswith("2026-12-30T18")
     assert "insider_buy, extended hours" not in d.vote

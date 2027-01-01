@@ -410,7 +410,7 @@ class NewsDesk:
                 b.update(spy=config.BOT_CASH / m, spy_start=m, start=at.isoformat(timespec="minutes"))
         tries = []
         for e in todo:
-            side = self._trade(e, at, end, before, fill, m)
+            side = self._trade(e, at, end, before, fill, m)  # None: not a new story. 0: no usual order
             if side is not None and e["signal"] in self.early:
                 tries.append((e, side))
         await self._early(client, tries, at, fill, m)
@@ -432,7 +432,8 @@ class NewsDesk:
         price, x = fill(sym), self.stats[sym]
         p0, m0, p1 = before(sym, t), before("SPY", t), before(sym, at.timestamp())
         if not price or not p0 or not m0 or not p1:
-            return used("no trades at the order time")
+            used("no trades at the order time")
+            return 0  # an order of the evening before could not have known that
         react = float(np.log(p1 / p0) - x["beta"] * np.log(m / m0))
         prior = market.previous_session(at.date())
         open_now, (a, z) = market.hours(at.date())[0], market.hours(prior)
@@ -440,7 +441,7 @@ class NewsDesk:
         pb, mb = before(sym, back.timestamp()), before("SPY", back.timestamp())
         stale = bool(pb and mb and abs(np.log(p0 / pb) - x["beta"] * np.log(m0 / mb)) > 3 * x["vol"])
         side = int(r["sign"] * (np.sign(react) if r["mode"] == "follow" else 1))
-        why, took, offer = e["title"] or e["signal"], False, None
+        why, took, offer = e["title"] or e["signal"], False, 0
         if react != 0 and side and (r["hold"] or (end - at).total_seconds() >= 1800):
             took = self.buy(e["signal"], sym, side, r["hold"], price, m, at, why)
             offer = side
@@ -470,7 +471,7 @@ class NewsDesk:
         done, days = [], {at.date().toordinal(), market.previous_session(at.date()).toordinal()}
         for e, side in tries:
             k, sym = self.early[e["signal"]], e["sym"]
-            rule, when = self.by[k], (at.timestamp(), side, fill(sym), m)
+            rule, when = self.by[k], (at.timestamp(), side, fill(sym), m) if side else None
             if k in self.stopped or self.s[k].get("hold") or self.s[k]["spy"] is None:
                 continue
             marks = [t for t in moments(max(e["t"], e["seen"]), at.timestamp(), days) if t >= datetime.fromisoformat(self.s[k]["start"]).timestamp()]  # nothing from before the bot existed
@@ -479,7 +480,8 @@ class NewsDesk:
                     when = await self._first_fill(client, sym, rule, max(e["t"], e["seen"]), marks) or when
                 except Exception as x:  # the usual order stands
                     log.warning("no quotes before the open for %s: %r", sym, x)
-            done.append((when, k, sym, rule, e["title"] or e["signal"]))
+            if when:
+                done.append((when, k, sym, rule, e["title"] or e["signal"]))
         for (t, side, price, spy), k, sym, rule, why in sorted(done, key=lambda d: d[0][0]):
             if self.buy(k, sym, side, rule["hold"], price, spy, at, why, datetime.fromtimestamp(t, NY)):
                 self.sql.append(("insert into events(ts,kind,text) values(?,?,?)", (at.isoformat(timespec="seconds"), "News", f"{sym} {'bought' if side > 0 else 'sold short'} at ${price:,.2f}, order of {datetime.fromtimestamp(t, NY):%b %d %H:%M} New York: {k}")))
@@ -507,10 +509,10 @@ class NewsDesk:
             q = ((await ask(f"{sym}/quotes", start=iso(t - MAX_AGE), end=iso(t + 1), limit=1, sort="desc")).get("quotes") or [None])[0]
             side = rule["sign"]
             if q and rule["mode"] == "follow":  # the first reaction up to this moment, against SPY's
-                p0, m0, m1 = last(sym, readable), last("SPY", readable), last("SPY", t)
+                p0, m0, m1 = last(sym, readable, "all"), last("SPY", readable, "all"), spy
                 if not p0 or not m0:
                     return None
-                side = int(rule["sign"] * np.sign(np.log((q["ap"] + q["bp"]) / 2 / p0) - np.log(m1 / m0)))
+                side = int(rule["sign"] * np.sign(np.log((q["ap"] + q["bp"]) / 2 * bars["all"][sym][t - 300]["c"] / bar["c"] / p0) - np.log(m1 / m0)))
             price = limit_fill(q, t, side, 1.0) if side else None
             if price:
                 return t, side, price * bars["all"][sym][t - 300]["c"] / bar["c"], spy  # allows for a split or dividend overnight
