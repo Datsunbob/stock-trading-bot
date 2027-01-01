@@ -12,6 +12,7 @@ from test_stops import service  # noqa: F401
 def whole(service):  # noqa: F811
     fund = {"id": "a", "name": "A fund", "group": "main", "stopped": "", "live_pnl": -3.0, "live_trades": 1, "holding": ["SPY"], "seven": {"ret": .5, "mdd": .2}}
     service.index = SimpleNamespace(s={"a": {"start": "2026-12-29T09:31"}}, page=lambda: {"rows": [fund, fund | {"id": "hold-SPY", "group": "control", "seven": {"ret": 1.4, "mdd": .3}}]})
+    service.evening = SimpleNamespace(page=lambda: {"rows": [{"id": "evening:a", "name": "A fund", "test": {"pnl": 500.0, "spy": 900.0, "worst": 20.0}, "live_pnl": 0.0, "stopped": "", "live_trades": 0, "holding": [], "next": None, "started": None}]})
     service.signals = SimpleNamespace(s={}, page=lambda: {"bots": [{"id": "matrix", "pnl": 0.0, "closed": 0, "holds": [], "rule": {}}]})
     service.stocks = SimpleNamespace(s={}, page=lambda: {"rows": []})
     with service.store.write() as db:

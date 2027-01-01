@@ -130,7 +130,7 @@ def simulate(t, day, o, h, l, c, regular, known, cost, money, final_call, sig_at
                         cash -= qty * entry * cost[i]
                         stop = entry - side * k_stop * sig_atr[want_j]
                         target = entry + side * k_target * sig_atr[want_j] if k_target > 0 else 0.0
-                    want = 0
+                        want = 0                          # beyond its limit an order goes on resting until it expires
             if side != 0:
                 liq = liquidation_price(entry, side, qty, cash, ml, ms)
                 level = max(stop, liq) if side > 0 else min(stop, liq)

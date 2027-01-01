@@ -170,3 +170,10 @@ def test_no_exit_before_the_entry_is_known():
     raw["o"][255:] = 94.0                                        # 8:15
     eq = play(raw, [-94], True)[1][-1]
     assert eq == pytest.approx(.95) and play(raw, [-320], True)[1][-1] == pytest.approx(1.0, abs=.001)
+
+
+def test_limit_order_rests():
+    raw = minutes(-330, 0)
+    raw["o"][11:13] = 101.0                                      # too dear for two minutes, then back at 100
+    raw["o"][14:] = raw["c"][14:] = raw["h"][14:] = 102.0
+    assert play(raw, [-320], True)[1][-1] == pytest.approx(1.02)

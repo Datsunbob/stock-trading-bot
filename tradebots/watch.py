@@ -40,6 +40,10 @@ def running(service, price) -> list:
     for r in service.stocks.page().get("rows", []):
         if r["live_trades"] and not r["stopped"]:
             out.append(("stock", r["id"], r["name"], config.BOT_CASH + r["live_pnl"], (r.get("long") or {}).get("all", {}).get("drop")))
+    evening = getattr(service, "evening", None)
+    for r in evening.page()["rows"] if evening else []:
+        if r["live_trades"] and not r["stopped"]:
+            out.append(("evening", r["id"], r["name"] + ", evening", config.BOT_CASH + r["live_pnl"], r["test"]["worst"] / 100))
     news = getattr(service, "signals", None)
     if news is not None and news.rules:
         for k, b in news.s.items():
@@ -76,7 +80,7 @@ def check(service, price) -> int:
         if worst and fell > worst and (kind, bot, "drop") not in told:
             new.append((kind, bot, name, "drop", now.isoformat(timespec="seconds"), float(value), float(fell), float(worst), now.date().isoformat(), None))
         if fell >= LIMIT:
-            if kind in ("daily", "fast", "fund", "stock"):  # catalyst and news bots pause themselves
+            if kind in ("daily", "fast", "fund", "stock", "evening"):  # catalyst and news bots pause themselves
                 pause.append((kind, bot, PAUSED, now.isoformat(timespec="seconds"), float(value) - config.BOT_CASH))
             if (kind, bot, "limit") not in told:
                 new.append((kind, bot, name, "limit", now.isoformat(timespec="seconds"), float(value), float(fell), float(worst or 0), now.date().isoformat(), None))

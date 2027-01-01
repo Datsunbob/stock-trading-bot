@@ -21,6 +21,7 @@ from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Redirect
 from . import catalyst, config, data, falls, fast, feed, market, stops, watch
 from .audit import audit
 from .catalyst_desk import CatalystDesk
+from .evening_desk import EveningDesk
 from .index_bots import IndexDesk
 from .stock_desk import StockDesk
 from .data import NY
@@ -43,6 +44,7 @@ class Service:
         self.store = Store(config.DATA_DIR / "bots.db")
         self.desk = Desk(self.store)
         self.index = IndexDesk(self.store)
+        self.evening = EveningDesk(self.store, self.index)
         self.stocks = StockDesk(self.store, config.DATA_DIR / "stocks")
         self.signals = NewsDesk(self.store)
         self.catalyst = CatalystDesk(self.store, config.DATA_DIR / "catalyst")
@@ -289,7 +291,7 @@ async def lifespan(_):
     stops.mark(service)
     tasks = [asyncio.create_task(service.research_loop()), asyncio.create_task(service.live_loop()), asyncio.create_task(service.fast.clock())]
     if config.ALPACA_KEY:
-        tasks += [asyncio.create_task(service.fast.stream()), asyncio.create_task(service.catalyst.loop()), asyncio.create_task(service.index.loop()), asyncio.create_task(service.stocks.loop()), asyncio.create_task(watch_losses(service)), asyncio.create_task(service.signals.feed_loop()), asyncio.create_task(service.signals.loop()), asyncio.create_task(service.catalyst.news_loop()), asyncio.create_task(history(service))]
+        tasks += [asyncio.create_task(service.fast.stream()), asyncio.create_task(service.catalyst.loop()), asyncio.create_task(service.index.loop()), asyncio.create_task(service.evening.loop()), asyncio.create_task(service.stocks.loop()), asyncio.create_task(watch_losses(service)), asyncio.create_task(service.signals.feed_loop()), asyncio.create_task(service.signals.loop()), asyncio.create_task(service.catalyst.news_loop()), asyncio.create_task(history(service))]
     yield
     for t in tasks:
         t.cancel()
@@ -622,6 +624,12 @@ def requests():
 def index_bots():
     """The fixed set of fund strategies meant to beat the S&P 500."""
     return service.index.page()
+
+
+@app.get("/api/evening")
+def evening_bots():
+    """Evening copies of the fund strategies ChatGPT approved on 2027-01-01."""
+    return _plain(service.evening.page())
 
 
 @app.get("/api/catalyst.csv")

@@ -69,7 +69,7 @@ def apply(service, price) -> int:
     return len(new)
 
 
-KINDS = ("daily", "fast", "catalyst", "fund", "stock")
+KINDS = ("daily", "fast", "catalyst", "fund", "stock", "evening")
 
 
 def hold(service, kind, bot, reason) -> int:

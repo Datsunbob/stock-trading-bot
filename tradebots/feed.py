@@ -16,8 +16,8 @@ from .engine import LONG_BOOK
 
 KNOWN = json.loads((Path(__file__).parent / "feed_static.json").read_text())
 TOP = 300
-DAILY, SECONDS, MINUTES, HOURS, CATALYST, FUNDS, NEWS, STOCKS = ("Daily bots", "Fast bots, under 1 minute", "Fast bots, 1 to 30 minutes", "Fast bots, 45 minutes to 4 hours", "Catalyst bots", "Fund bots", "News bots", "Stock portfolios")
-ORDER = [DAILY, HOURS, MINUTES, SECONDS, CATALYST, FUNDS, NEWS, STOCKS]
+DAILY, SECONDS, MINUTES, HOURS, CATALYST, FUNDS, EVENING, NEWS, STOCKS = ("Daily bots", "Fast bots, under 1 minute", "Fast bots, 1 to 30 minutes", "Fast bots, 45 minutes to 4 hours", "Catalyst bots", "Fund bots", "Fund bots, evening", "News bots", "Stock portfolios")
+ORDER = [DAILY, HOURS, MINUTES, SECONDS, CATALYST, FUNDS, EVENING, NEWS, STOCKS]
 
 
 def unix(x):
@@ -94,6 +94,9 @@ def bots(service, price) -> list:
         if r["group"] != "control":
             t = r["seven"]
             add(f"fund:{r['id']}", r["name"], FUNDS, r["stopped"], unix((service.index.s.get(r["id"]) or {}).get("start")), config.BOT_CASH + r["live_pnl"], r["live_trades"], r["holding"], None, _test(1000 * t["ret"], spy, round(100 * t["mdd"], 1), t["ret"] > 0 and (t["mdd"] < .5 or 1000 * t["ret"] > spy), config.YEARS, _verdict(f"fund:{r['id']}"), day))
+    for r in service.evening.page()["rows"]:
+        t = r["test"]
+        add(r["id"], r["name"] + ", evening", EVENING, r["stopped"], unix(r["started"]), config.BOT_CASH + r["live_pnl"], r["live_trades"], r["holding"], None, _test(t["pnl"], t["spy"], t["worst"], True, config.YEARS, "agree", day))
     page, (when, _) = service.signals.page(), _last(st, "news_trades", "bot")
     for r in page["bots"]:
         if r["id"] == "random":  # a comparison, not a bot to rank
