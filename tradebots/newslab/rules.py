@@ -49,7 +49,7 @@ def build(log: str, words: str, every: str = "", more: str = "", early: str = ""
         twin, usual, dear = (found[f"{s}, {t}"] for t in ("early bot, real spread", "usual bot", "early bot, same trades at double spread"))
         one = next((r for r in out if r["signal"] == s), {"sign": 1, "mode": "fixed", "hold": MATRIX_HOLD, "family": "matrix", "name": "Agreement bot", "rank": 0, "speed": {}})
         out.append({k: one.get(k) for k in KEEP} | {"signal": s + ", extended hours", "of": s, "name": one["name"] + ", early and after hours", "speed": one["speed"], "weight": None, "rank": one["rank"] + 0.5, "added": "2027-01-04",
-                    "full": {k: twin[k] for k in ("alone", "money", "spy", "trades", "average")} | {"alone_drop": twin["worst_alone"], "money_drop": twin["worst"], "usual_alone": usual["alone"], "double_cost_alone": dear["alone"], "from": "2019-10-01"}})
+                    "full": {k: twin[k] for k in ("alone", "money", "spy", "trades", "average")} | {"alone_drop": twin["worst_alone"], "money_drop": twin["worst"], "usual_alone": usual["alone"], "double_cost_alone": dear["alone"], "from": "2019-10-01", "to": "2026-12-30"}})
     race = next((json.loads(x.split(": ", 1)[1]) for x in words.splitlines() if x.startswith("Source race")), {})
     return {"tested": len([r for r in rows.values() if "select" in r]), "luck": {k: v for k, v in end.items() if k != "passed"} | {"passed": len(end.get("passed", []))}, "signals": out, "matrix": seven("matrix") | {k: small(v) for k, v in top["matrix"].items()}, "race": race, "everyday": lines(words, "EVERYDAY")[-1]}
 
