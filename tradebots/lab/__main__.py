@@ -4,12 +4,13 @@ import json
 import logging
 import os
 import time
+from datetime import datetime
 from pathlib import Path
 
 import numpy as np
 
 from .. import config, data, filings
-from . import costs, extended, full, old_news, run, sample, seconds, stocks
+from . import catalyst_hours, costs, evening, evening_daily, extended, full, old_news, run, sample, seconds, stocks
 
 logging.basicConfig(level=logging.INFO, format="%(message)s")
 logging.getLogger("httpx").setLevel(logging.WARNING)
@@ -76,65 +77,87 @@ def rounds(d, f, folder):
             run.look_inside(out["champion"], rnd)
 
 
+def main(stage):
+    if stage == "probe":
+        asyncio.run(probe_trades())
+    elif stage == "full":
+        from ..stock_desk import VARIANTS
+        d, f, folder = asyncio.run(collect())
+        (folder / "full.json").write_text(json.dumps(full.record(d, f, VARIANTS.values())))
+    elif stage == "sample":
+        asyncio.run(sample.main())
+    elif stage == "news":
+        old_news.report(*asyncio.run(old_news.collect(config.DATA_DIR / "lab")))
+    elif stage == "whole":  # the portfolios again, with the companies that Alpaca's own list leaves out
+        import pandas as pd
+        from ..stock_desk import VARIANTS
+        folder = config.DATA_DIR / "lab"
+        more = pd.read_csv(Path(__file__).parent / "missing.csv", keep_default_na=False).set_index("symbol").company.to_dict()
+        d = asyncio.run(stocks.download(folder, path=folder / "stocks_whole.npz", more=more))
+        log.info("WHOLE %d of %d missing companies were ever heavily traded: %s", sum(str(s) in more for s in d["ids"]), len(more), " ".join(str(s) for s in d["ids"] if str(s) in more))
+        full.record(d, asyncio.run(dates_of_results(folder)), VARIANTS.values(), "WHOLE")
+    elif stage == "exits":
+        from ..stock_desk import VARIANTS
+        folder = config.DATA_DIR / "lab"
+        d = asyncio.run(stocks.download(folder, path=folder / "stocks_whole.npz"))  # saved by "whole"
+        full.exits(d, asyncio.run(dates_of_results(folder)), list(VARIANTS.values()))
+    elif stage == "falls":
+        from ..stock_desk import VARIANTS
+        from . import portfolio_falls
+        folder = config.DATA_DIR / "lab"
+        d = asyncio.run(stocks.download(folder, path=folder / "stocks_whole.npz"))  # saved by "whole"
+        portfolio_falls.check(d, asyncio.run(dates_of_results(folder)), VARIANTS.values())
+    elif stage == "rest":
+        async def rest():
+            folder = config.DATA_DIR / "lab"
+            side = asyncio.create_task(seconds.prepare(folder / "seconds"))
+            await costs.study(folder)
+            return await side
+        seconds.report(seconds.study(config.DATA_DIR / "lab" / "seconds", asyncio.run(rest())))
+    elif stage == "extended":
+        asyncio.run(extended.study(config.DATA_DIR / "lab"))
+    elif stage == "catalyst_hours":
+        asyncio.run(catalyst_hours.study(config.DATA_DIR / "lab"))
+    elif stage == "evening_daily":
+        asyncio.run(evening_daily.study(config.DATA_DIR / "lab"))
+    elif stage == "overnight":
+        asyncio.run(probe_overnight())
+    elif stage == "evening":
+        from .. import market
+        from ..config import NY
+        from ..stock_desk import VARIANTS
+
+        async def evenings():
+            folder = config.DATA_DIR / "lab"
+            await evening.funds(folder, market.as_int(market.next_open(datetime.now(NY)).date()))
+            d = await stocks.download(folder, path=folder / "stocks_whole.npz")  # saved by "whole"
+            await evening.portfolios(folder, d, await dates_of_results(folder), list(VARIANTS.values()))
+        asyncio.run(evenings())
+    elif stage == "sheets":
+        asyncio.run(costs.sheets(config.DATA_DIR / "lab"))
+    elif stage == "costs":
+        asyncio.run(costs.study(config.DATA_DIR / "lab"))
+    elif stage == "history":  # the news test, then the cost test, while the trades download in the background
+        async def everything():
+            folder = config.DATA_DIR / "lab"
+            side = asyncio.create_task(seconds.prepare(folder / "seconds"))
+            old_news.report(*await old_news.collect(folder))
+            await costs.study(folder)
+            return await side
+        seconds.report(seconds.study(config.DATA_DIR / "lab" / "seconds", asyncio.run(everything())))
+    elif stage == "seconds":
+        folder = config.DATA_DIR / "lab" / "seconds"
+        seconds.report(seconds.study(folder, asyncio.run(seconds.prepare(folder))))
+    elif stage == "rounds":
+        rounds(*asyncio.run(collect()))
+
+
 if __name__ == "__main__":
     data.GATE.rate = float(os.environ.get("LAB_RATE", 120)) / 60  # the live bots share the account's limit
-    for stage in os.environ.get("STAGE", "rounds").split(","):
-        if stage == "probe":
-            asyncio.run(probe_trades())
-        elif stage == "full":
-            from ..stock_desk import VARIANTS
-            d, f, folder = asyncio.run(collect())
-            (folder / "full.json").write_text(json.dumps(full.record(d, f, VARIANTS.values())))
-        elif stage == "sample":
-            asyncio.run(sample.main())
-        elif stage == "news":
-            old_news.report(*asyncio.run(old_news.collect(config.DATA_DIR / "lab")))
-        elif stage == "whole":  # the portfolios again, with the companies that Alpaca's own list leaves out
-            import pandas as pd
-            from ..stock_desk import VARIANTS
-            folder = config.DATA_DIR / "lab"
-            more = pd.read_csv(Path(__file__).parent / "missing.csv", keep_default_na=False).set_index("symbol").company.to_dict()
-            d = asyncio.run(stocks.download(folder, path=folder / "stocks_whole.npz", more=more))
-            log.info("WHOLE %d of %d missing companies were ever heavily traded: %s", sum(str(s) in more for s in d["ids"]), len(more), " ".join(str(s) for s in d["ids"] if str(s) in more))
-            full.record(d, asyncio.run(dates_of_results(folder)), VARIANTS.values(), "WHOLE")
-        elif stage == "exits":
-            from ..stock_desk import VARIANTS
-            folder = config.DATA_DIR / "lab"
-            d = asyncio.run(stocks.download(folder, path=folder / "stocks_whole.npz"))  # saved by "whole"
-            full.exits(d, asyncio.run(dates_of_results(folder)), list(VARIANTS.values()))
-        elif stage == "falls":
-            from ..stock_desk import VARIANTS
-            from . import portfolio_falls
-            folder = config.DATA_DIR / "lab"
-            d = asyncio.run(stocks.download(folder, path=folder / "stocks_whole.npz"))  # saved by "whole"
-            portfolio_falls.check(d, asyncio.run(dates_of_results(folder)), VARIANTS.values())
-        elif stage == "rest":
-            async def rest():
-                folder = config.DATA_DIR / "lab"
-                side = asyncio.create_task(seconds.prepare(folder / "seconds"))
-                await costs.study(folder)
-                return await side
-            seconds.report(seconds.study(config.DATA_DIR / "lab" / "seconds", asyncio.run(rest())))
-        elif stage == "extended":
-            asyncio.run(extended.study(config.DATA_DIR / "lab"))
-        elif stage == "overnight":
-            asyncio.run(probe_overnight())
-        elif stage == "sheets":
-            asyncio.run(costs.sheets(config.DATA_DIR / "lab"))
-        elif stage == "costs":
-            asyncio.run(costs.study(config.DATA_DIR / "lab"))
-        elif stage == "history":  # the news test, then the cost test, while the trades download in the background
-            async def everything():
-                folder = config.DATA_DIR / "lab"
-                side = asyncio.create_task(seconds.prepare(folder / "seconds"))
-                old_news.report(*await old_news.collect(folder))
-                await costs.study(folder)
-                return await side
-            seconds.report(seconds.study(config.DATA_DIR / "lab" / "seconds", asyncio.run(everything())))
-        elif stage == "seconds":
-            folder = config.DATA_DIR / "lab" / "seconds"
-            seconds.report(seconds.study(folder, asyncio.run(seconds.prepare(folder))))
-        elif stage == "rounds":
-            rounds(*asyncio.run(collect()))
-        log.info("STAGE DONE %s", stage)
+    for name in os.environ.get("STAGE", "rounds").split(","):
+        try:
+            main(name)
+            log.info("STAGE DONE %s", name)
+        except Exception:  # the next stage does not depend on this one
+            log.exception("STAGE FAILED %s", name)
     time.sleep(10 ** 8)  # finished: stay idle instead of restarting

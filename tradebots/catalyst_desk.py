@@ -32,12 +32,12 @@ create table if not exists cat_days(day text primary key, pnl real, up integer, 
 """
 
 
-def bars_by_slot(rows, n, scale=1.0) -> dict | None:
-    """Alpaca 5-minute rows as n regular-hours slots. A slot without a trade repeats the last price with no volume."""
+def bars_by_slot(rows, n, scale=1.0, opens=570) -> dict | None:
+    """Alpaca 5-minute rows as n slots from `opens` (minutes after midnight, New York; 9:30 unless told otherwise). A slot without a trade repeats the last price with no volume."""
     x = {k: np.full(n, np.nan) for k in "ohlcw"} | {"v": np.zeros(n)}
     for r in rows:
         t = datetime.fromisoformat(r["t"].replace("Z", "+00:00")).astimezone(NY)
-        i = (t.hour * 60 + t.minute - 570) // 5
+        i = (t.hour * 60 + t.minute - opens) // 5
         if 0 <= i < n:
             for k, f in zip("ohlcw", ("o", "h", "l", "c", "vw")):
                 x[k][i] = r[f] * scale

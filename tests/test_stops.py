@@ -80,3 +80,14 @@ def test_stopped_catalyst_bot_wants_nothing():
     assert a.wants(x)
     a.stopped = "why"
     assert not a.wants(x)
+
+
+def test_one_bot_can_be_held_back_and_let_go(service):
+    from tradebots import stops
+    bot = str(service.fast.bots[0].id)
+    assert stops.hold(service, "fast", bot, "test") == 1 and service.fast.bots[0].stopped == "test"
+    assert stops.hold(service, "stock", "M126-25-bills", "fails the 50% rule") == 1
+    assert stops.current(service.store)["stock", "M126-25-bills"] == "fails the 50% rule"
+    assert stops.undo(service, kind="fast", bot=bot) == 1 and not service.fast.bots[0].stopped
+    with pytest.raises(ValueError):
+        stops.hold(service, "other", "1", "x")

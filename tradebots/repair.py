@@ -1,7 +1,10 @@
 """Fixes for known faults in daily price history, found by checking every instrument."""
+import asyncio
+import json
+
 import numpy as np
 
-from . import indicators as ta
+from . import config, data as prices, indicators as ta
 
 # Shares of a blank-check company before the real business merged into it.
 REAL_START = {"LUNR": 20230214, "OKLO": 20240510, "QBTS": 20220808, "RGTI": 20220302, "SMR": 20220503, "USAR": 20250314}
@@ -57,3 +60,32 @@ def repair(data: dict, open_ratio: dict) -> tuple[dict, list]:
                 b["l"][i] = min(b["o"][i], b["c"][i]) - usual[i]
             log.append([t, d, "high or low far from any other price"])
     return out, log
+
+
+async def open_ratios(client, daily, progress) -> dict:
+    """First-five-minute average over the recorded open, per ticker and day. Kept on disk, so a normal night
+    fetches one day. A ratio does not change when history is re-adjusted later."""
+    path = config.DATA_DIR / "opens.json"
+    known = json.loads(path.read_text()) if path.exists() else {}
+    want = {}
+    for t, b in daily.items():
+        have = known.setdefault(t, {})
+        for d in b["date"][-int(252 * config.YEARS + 260):]:
+            if str(int(d)) not in have:
+                want.setdefault(int(d), []).append(t)
+    gate, left = asyncio.Semaphore(4), [len(want)]
+
+    async def one(day, tickers):
+        async with gate:
+            got = await prices.fetch_open_averages(client, tickers, day)
+        for t in tickers:
+            i = np.searchsorted(daily[t]["date"], day)
+            known[t][str(day)] = round(got[t] / float(daily[t]["o"][i]), 6) if t in got else 1.0
+        left[0] -= 1
+        progress(f"Checking opening prices: {left[0]:,} days to go")
+        if left[0] % 50 == 0:  # a restart loses little
+            path.write_text(json.dumps(known))
+
+    await asyncio.gather(*(one(d, t) for d, t in want.items()))
+    await asyncio.to_thread(path.write_text, json.dumps(known))
+    return {t: {int(d): k for d, k in v.items()} for t, v in known.items()}

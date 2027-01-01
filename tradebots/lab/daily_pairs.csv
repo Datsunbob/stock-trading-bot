@@ -1,0 +1,6935 @@
+ticker,group,rule,book
+MSTR,Crypto stocks,S09,long
+GDXJ,Sector ETF,D34,leveraged
+S,Software,S15,leveraged
+CDE,Materials,S38,long
+VRT,Hardware,S50,long
+VRTX,Biotech,S38,leveraged
+DELL,Hardware,S50,long
+STX,Hardware,S33,long
+CLSK,Crypto stocks,D39,leveraged
+VRT,Hardware,S24,long
+MP,Materials,D49,leveraged
+VRTX,Biotech,S19,leveraged
+MPC,Energy,S27,long
+SMH,Sector ETF,S16,leveraged
+MPC,Energy,S42,long
+MPC,Energy,S09,long
+KR,Consumer,S19,leveraged
+STX,Hardware,S10,long
+MP,Materials,D35,leveraged
+UUUU,AI infra,S16,long
+MCHP,Semis,D21,leveraged
+VRTX,Biotech,S31,leveraged
+SE,Internet,S14,leveraged
+GOOGL,Internet,D36,leveraged
+FIX,Industrials,S14,leveraged
+QCOM,Semis,D32,leveraged
+FIX,Industrials,S16,long
+PANW,Software,S39,long
+GLW,Hardware,S15,leveraged
+TSLL,Leveraged ETF,S49,long
+MPC,Energy,S32,long
+ARM,Semis,D22,leveraged
+NUE,Materials,S32,long
+GOOGL,Internet,D35,leveraged
+SOXL,Leveraged ETF,S49,long
+NUE,Materials,S27,long
+MPC,Energy,S01,long
+BSX,Health,S30,leveraged
+ENPH,Solar and utilities,S18,long
+ENTG,Semis,S31,long
+PWR,Industrials,S16,long
+PBF,Energy,S37,long
+SOXX,Sector ETF,S16,leveraged
+MPC,Energy,S37,long
+NUE,Materials,S37,long
+MPC,Energy,S22,long
+EQT,Energy,S31,long
+TSM,Semis,S33,long
+NUE,Materials,S10,long
+AVGO,Semis,S15,leveraged
+CI,Health,S18,leveraged
+KR,Consumer,S20,leveraged
+V,Financials,S30,leveraged
+FIS,Financials,S14,leveraged
+EQT,Energy,S19,long
+CMCSA,Travel and media,D36,leveraged
+PWR,Industrials,S21,long
+GOOG,Internet,D35,leveraged
+PWR,Industrials,S33,long
+LNG,Energy,S14,leveraged
+VLO,Energy,S27,long
+VLO,Energy,S09,long
+SNOW,Software,D38,leveraged
+CLS,Hardware,S16,long
+DHR,Health,S45,leveraged
+AMD,Semis,D19,long
+MPC,Energy,S10,long
+TECL,Leveraged ETF,S49,long
+TER,Semis,S14,leveraged
+NET,Software,S30,long
+AVGO,Semis,S16,long
+NUE,Materials,S09,long
+PSX,Energy,S01,long
+IBM,Financials,S10,long
+MPC,Energy,S11,long
+VRTX,Biotech,S15,leveraged
+PSX,Energy,S09,long
+OKTA,Software,S30,long
+VLO,Energy,S42,long
+NEM,Materials,S21,long
+EQT,Energy,S38,long
+KLAC,Semis,S21,long
+BX,Financials,S09,long
+CAT,Industrials,S37,long
+CAT,Industrials,S32,long
+COST,Consumer,S33,long
+AVGO,Semis,S21,long
+AAPL,Hardware,S39,long
+TSLA,Autos,S49,long
+TSM,Semis,S01,long
+KKR,Financials,D49,leveraged
+CAT,Industrials,S22,long
+MPC,Energy,S41,long
+WELL,Real estate,S09,long
+AAPL,Hardware,S01,long
+GDXJ,Sector ETF,S38,long
+DE,Industrials,S38,long
+PSX,Energy,S39,long
+BLK,Financials,S01,long
+PLTR,Software,S21,long
+KKR,Financials,S33,long
+SOFI,Banks,S44,long
+MPWR,Semis,D34,long
+EWT,Global ETF,S32,long
+VRT,Hardware,S16,long
+CRL,Health,S14,leveraged
+WMB,Energy,S21,long
+CAT,Industrials,S50,long
+RTX,Industrials,D35,leveraged
+MELI,Internet,S31,long
+RCL,Travel and media,S44,long
+ROIV,Biotech,S16,long
+VRTX,Biotech,S18,leveraged
+FDX,Industrials,S21,long
+CF,Materials,S21,long
+KLAC,Semis,S38,long
+LLY,Biotech,S50,long
+BX,Financials,S33,long
+COST,Consumer,S06,long
+BLK,Financials,S33,long
+WELL,Real estate,S34,long
+HWM,Industrials,S15,leveraged
+AAOI,Hardware,S06,leveraged
+CVNA,Internet,S32,leveraged
+MSTR,Crypto stocks,S09,leveraged
+APP,Software,S34,leveraged
+CVNA,Internet,S32,long
+MU,Semis,D34,leveraged
+AAOI,Hardware,D20,leveraged
+RKLB,Industrials,S07,leveraged
+MSTR,Crypto stocks,S36,leveraged
+TENB,Software,S30,leveraged
+LEU,AI infra,D34,leveraged
+AAOI,Hardware,S50,leveraged
+FIX,Industrials,S16,leveraged
+AAOI,Hardware,S32,long
+PL,Industrials,S30,leveraged
+AMD,Semis,D19,leveraged
+AAOI,Hardware,D21,leveraged
+MSTR,Crypto stocks,S01,long
+AAOI,Hardware,S50,long
+BE,AI infra,S27,long
+PBF,Energy,S22,leveraged
+AAOI,Hardware,S07,leveraged
+DELL,Hardware,S50,leveraged
+DELL,Hardware,S34,leveraged
+MSTR,Crypto stocks,S46,leveraged
+RKLB,Industrials,S39,leveraged
+MPWR,Semis,D34,leveraged
+MSTR,Crypto stocks,S32,long
+TXN,Semis,D34,leveraged
+AAOI,Hardware,S12,leveraged
+GME,Consumer,S42,long
+VRT,Hardware,S02,long
+ON,Semis,D21,leveraged
+VRT,Hardware,S06,long
+SOFI,Banks,S18,leveraged
+ANF,Consumer,S16,leveraged
+VRT,Hardware,S07,leveraged
+VRT,Hardware,S43,leveraged
+AAOI,Hardware,S33,long
+CRWD,Software,S33,long
+LABU,Leveraged ETF,D34,leveraged
+BE,AI infra,S32,long
+VRT,Hardware,S34,long
+STX,Hardware,S29,leveraged
+VRT,Hardware,S37,long
+CIEN,Hardware,S06,leveraged
+RKLB,Industrials,S37,leveraged
+PBF,Energy,S11,leveraged
+RCL,Travel and media,S27,leveraged
+PWR,Industrials,S16,leveraged
+EQT,Energy,S18,leveraged
+ENPH,Solar and utilities,S16,leveraged
+FIX,Industrials,S34,long
+MSTR,Crypto stocks,S06,long
+AAOI,Hardware,S37,long
+PBF,Energy,S37,leveraged
+APP,Software,S50,long
+FIX,Industrials,S02,long
+CLSK,Crypto stocks,S45,leveraged
+CIFR,AI infra,S21,long
+CCL,Travel and media,S39,leveraged
+PBF,Energy,S32,long
+TECL,Leveraged ETF,S01,long
+VRT,Hardware,S01,long
+RIOT,Crypto stocks,S10,long
+PBF,Energy,S12,leveraged
+MSTR,Crypto stocks,S11,leveraged
+RXRX,Biotech,S31,leveraged
+NXT,Solar and utilities,D31,leveraged
+TSLQ,Leveraged ETF,S30,leveraged
+STX,Hardware,S34,long
+ON,Semis,D19,leveraged
+PBF,Energy,S09,long
+SWKS,Semis,D32,leveraged
+APA,Energy,S03,leveraged
+SOXL,Leveraged ETF,S49,leveraged
+FIX,Industrials,S41,long
+MSTR,Crypto stocks,S25,leveraged
+WULF,AI infra,S50,long
+SE,Internet,S15,leveraged
+TECL,Leveraged ETF,S50,long
+CLSK,Crypto stocks,S45,long
+AEHR,Semis,S06,long
+ANF,Consumer,S34,long
+COHR,Semis,S33,long
+BE,AI infra,S09,long
+COIN,Crypto stocks,D44,leveraged
+FIX,Industrials,S15,leveraged
+VRT,Hardware,S41,long
+INTC,Semis,D34,leveraged
+SOXS,Leveraged ETF,D34,leveraged
+SOXL,Leveraged ETF,D21,leveraged
+ANF,Consumer,S50,long
+IOT,Software,S18,leveraged
+UAL,Industrials,D35,leveraged
+CCL,Travel and media,S39,long
+SITM,Semis,D35,leveraged
+CLS,Hardware,S35,leveraged
+INTC,Semis,S49,leveraged
+SMMT,Biotech,D48,long
+GDXJ,Sector ETF,D21,leveraged
+AVGO,Semis,S16,leveraged
+APP,Software,S11,long
+AAOI,Hardware,S27,long
+COHR,Semis,S50,long
+SMMT,Biotech,S31,long
+RCL,Travel and media,S27,long
+KR,Consumer,S21,leveraged
+CAVA,Consumer,S09,leveraged
+CAT,Industrials,S06,leveraged
+AAL,Industrials,S20,leveraged
+LABU,Leveraged ETF,D37,leveraged
+AAOI,Hardware,S23,long
+OSCR,Financials,S11,long
+SEDG,Solar and utilities,S14,leveraged
+TER,Semis,D34,leveraged
+LUNR,Industrials,S39,long
+MPC,Energy,S25,leveraged
+SOXL,Leveraged ETF,D34,long
+SMMT,Biotech,S19,long
+AAOI,Hardware,S01,long
+SMMT,Biotech,S21,long
+UMC,Semis,S01,long
+DASH,Internet,S27,leveraged
+RDW,Industrials,S26,leveraged
+IBM,Financials,S10,leveraged
+RKLB,Industrials,S50,long
+DELL,Hardware,S33,long
+TPR,Consumer,D36,leveraged
+EQT,Energy,S19,leveraged
+TQQQ,Leveraged ETF,S39,long
+PWR,Industrials,S01,long
+ROIV,Biotech,S31,leveraged
+MPC,Energy,S02,leveraged
+HOOD,Crypto stocks,S09,long
+GME,Consumer,S21,long
+PBF,Energy,S01,long
+MPC,Energy,S43,leveraged
+CRWD,Software,S30,leveraged
+AMD,Semis,S32,long
+MPC,Energy,S24,leveraged
+MPC,Energy,S23,leveraged
+UAL,Industrials,D36,leveraged
+TECL,Leveraged ETF,S50,leveraged
+MRNA,Biotech,S16,leveraged
+VLO,Energy,S26,leveraged
+CRWD,Software,S14,leveraged
+APP,Software,S39,long
+SE,Internet,S34,leveraged
+CCL,Travel and media,S09,leveraged
+OSCR,Financials,S27,long
+FIX,Industrials,S06,long
+SNOW,Software,S49,leveraged
+IREN,AI infra,D48,leveraged
+STX,Hardware,S42,long
+AMD,Semis,S50,long
+CRM,Software,S30,leveraged
+STX,Hardware,S32,long
+NET,Software,S21,long
+BIIB,Biotech,S18,leveraged
+AAOI,Hardware,S11,long
+PBF,Energy,S11,long
+CI,Health,S30,leveraged
+MPC,Energy,S27,leveraged
+VRT,Hardware,S02,leveraged
+AMD,Semis,S09,long
+RCL,Travel and media,S10,long
+PWR,Industrials,S27,long
+AEHR,Semis,S27,long
+PBF,Energy,S06,long
+IONQ,Hardware,S09,long
+STX,Hardware,S06,long
+BE,AI infra,S39,long
+UVXY,Leveraged ETF,S15,leveraged
+SE,Internet,S16,leveraged
+SITM,Semis,S19,leveraged
+AMD,Semis,S34,long
+KLAC,Semis,S16,leveraged
+AMD,Semis,S01,long
+SPOT,Internet,S16,leveraged
+AAOI,Hardware,S37,leveraged
+VLO,Energy,S02,leveraged
+AAOI,Hardware,D23,leveraged
+TSM,Semis,S06,long
+STX,Hardware,S07,long
+GOOG,Internet,D36,leveraged
+WDC,Hardware,S33,long
+LRCX,Semis,S06,long
+DINO,Energy,S26,leveraged
+WDC,Hardware,S29,long
+MDB,Software,D43,leveraged
+PBF,Energy,S22,long
+BLK,Financials,S01,leveraged
+IBKR,Financials,S42,long
+NET,Software,S35,long
+CDE,Materials,S14,leveraged
+FIX,Industrials,S43,long
+PL,Industrials,S30,long
+ESTC,Software,S30,leveraged
+LUNR,Industrials,S07,long
+ASTS,Industrials,S36,leveraged
+FSLY,Software,D23,leveraged
+CCL,Travel and media,S09,long
+AAOI,Hardware,D19,leveraged
+CRL,Health,S31,leveraged
+PCOR,Software,S18,leveraged
+NUE,Materials,S22,long
+TSM,Semis,S34,long
+FIS,Financials,S15,leveraged
+APA,Energy,S49,leveraged
+VST,AI infra,S31,long
+WDC,Hardware,S36,long
+META,Internet,D36,leveraged
+HIMS,Biotech,S42,long
+MPC,Energy,S22,leveraged
+FIX,Industrials,S50,long
+LUNR,Industrials,D17,leveraged
+CRWD,Software,S34,long
+FIX,Industrials,S21,long
+BIIB,Biotech,S21,leveraged
+AMD,Semis,S06,long
+NUE,Materials,S06,long
+TSLQ,Leveraged ETF,S30,long
+TECL,Leveraged ETF,S39,long
+SOXL,Leveraged ETF,S30,long
+AMD,Semis,S39,long
+AAOI,Hardware,D20,long
+APA,Energy,S02,long
+AAOI,Hardware,S25,long
+APP,Software,S39,leveraged
+DINO,Energy,S47,leveraged
+SOXL,Leveraged ETF,S07,leveraged
+MPC,Energy,S23,long
+BE,AI infra,S10,long
+VRTX,Biotech,S16,leveraged
+CORZ,AI infra,S02,leveraged
+IONQ,Hardware,D43,leveraged
+CRWD,Software,S50,long
+LABU,Leveraged ETF,D31,leveraged
+NEM,Materials,S21,leveraged
+TENB,Software,S20,leveraged
+ARM,Semis,D20,leveraged
+HIMS,Biotech,S48,leveraged
+VXX,Leveraged ETF,D36,leveraged
+MSTR,Crypto stocks,S39,leveraged
+OSCR,Financials,S22,long
+GRAB,Internet,S18,leveraged
+SLV,Commodity and crypto ETF,S41,leveraged
+JOBY,Industrials,S14,leveraged
+AMD,Semis,S23,long
+IONQ,Hardware,S27,long
+APO,Financials,S43,leveraged
+AMD,Semis,S22,long
+RMBS,Semis,S32,long
+ENPH,Solar and utilities,S15,leveraged
+SNOW,Software,D50,leveraged
+ENPH,Solar and utilities,S50,long
+APLD,AI infra,S21,long
+STX,Hardware,S01,long
+MOH,Health,S38,leveraged
+MPWR,Semis,D32,leveraged
+HUT,AI infra,S33,long
+HWM,Industrials,S34,long
+DE,Industrials,S38,leveraged
+AMD,Semis,S33,long
+CDE,Materials,S31,long
+CRDO,Semis,S22,long
+RKLB,Industrials,S35,long
+TQQQ,Leveraged ETF,S22,long
+GME,Consumer,S31,long
+MU,Semis,S42,long
+HUT,AI infra,S27,long
+FLEX,Hardware,S42,long
+SMCI,Hardware,S09,long
+CORZ,AI infra,S19,leveraged
+CDE,Materials,S18,long
+NUE,Materials,S32,leveraged
+DDOG,Software,S18,long
+LITE,Hardware,S50,long
+BX,Financials,S01,leveraged
+VST,AI infra,S30,long
+STX,Hardware,S27,long
+LABU,Leveraged ETF,D34,long
+COST,Consumer,S33,leveraged
+AEHR,Semis,S39,long
+VST,AI infra,S16,leveraged
+TENB,Software,S30,long
+LRCX,Semis,S32,long
+MPC,Energy,S37,leveraged
+LRCX,Semis,S43,long
+NVDL,Leveraged ETF,S15,long
+PSX,Energy,S01,leveraged
+TSM,Semis,S07,long
+CRWD,Software,S41,long
+MPC,Energy,S25,long
+HPQ,Hardware,S30,leveraged
+IONQ,Hardware,S32,long
+ENTG,Semis,S49,leveraged
+VXX,Leveraged ETF,S15,leveraged
+ADBE,Software,S49,leveraged
+UPRO,Leveraged ETF,S32,long
+CRWD,Software,S27,long
+ANF,Consumer,S33,long
+SITM,Semis,S20,leveraged
+PBF,Energy,S27,long
+BIIB,Biotech,S30,leveraged
+VST,AI infra,S15,leveraged
+MCK,Health,S35,long
+MU,Semis,S19,long
+AMD,Semis,S27,long
+TECL,Leveraged ETF,S33,long
+DDOG,Software,S38,long
+FIX,Industrials,S24,long
+SPOT,Internet,S42,long
+AMD,Semis,S12,long
+UNH,Health,S30,leveraged
+ROIV,Biotech,S38,leveraged
+PBF,Energy,S10,long
+SMH,Sector ETF,S06,long
+SNOW,Software,S45,leveraged
+HOOD,Crypto stocks,S01,long
+NUE,Materials,S01,long
+TER,Semis,D35,leveraged
+IWF,Index ETF,S01,leveraged
+SPXL,Leveraged ETF,S02,long
+LITE,Hardware,S34,long
+AEHR,Semis,S24,long
+UPRO,Leveraged ETF,S02,long
+RMBS,Semis,S10,long
+NTAP,Hardware,S27,long
+NUE,Materials,S27,leveraged
+CIEN,Hardware,S50,long
+TECL,Leveraged ETF,S32,long
+HOOD,Crypto stocks,S39,long
+AMAT,Semis,S46,leveraged
+LUNR,Industrials,S07,leveraged
+LUNR,Industrials,D15,leveraged
+FLEX,Hardware,S34,long
+BE,AI infra,S11,long
+BX,Financials,S22,leveraged
+CORZ,AI infra,D50,leveraged
+TQQQ,Leveraged ETF,S12,leveraged
+PSX,Energy,S22,leveraged
+AMKR,Semis,S02,long
+PANW,Software,S33,long
+GOOG,Internet,D37,leveraged
+LLY,Biotech,S09,long
+TECL,Leveraged ETF,S43,leveraged
+PWR,Industrials,S42,long
+TSLL,Leveraged ETF,S49,leveraged
+MPWR,Semis,S49,leveraged
+NVDL,Leveraged ETF,S15,leveraged
+LABU,Leveraged ETF,D36,long
+MOH,Health,S19,leveraged
+NUE,Materials,S26,long
+FTNT,Software,S41,long
+VLO,Energy,S43,leveraged
+NUE,Materials,S33,long
+TSLL,Leveraged ETF,S19,long
+VXX,Leveraged ETF,D37,leveraged
+IONQ,Hardware,D23,leveraged
+MU,Semis,S32,long
+LABU,Leveraged ETF,D36,leveraged
+AFRM,Banks,D44,leveraged
+S,Software,S14,leveraged
+GOOGL,Internet,D37,leveraged
+CDE,Materials,S19,long
+VXX,Leveraged ETF,S19,leveraged
+AMD,Semis,S26,long
+VLO,Energy,S01,long
+LEU,AI infra,S18,long
+NEM,Materials,S43,leveraged
+AMD,Semis,S15,leveraged
+TQQQ,Leveraged ETF,S37,long
+PBR,Energy,S09,long
+NUE,Materials,S42,long
+DINO,Energy,S07,leveraged
+PSX,Energy,S10,long
+STLD,Materials,S10,long
+ANET,Hardware,S10,long
+VLO,Energy,S10,long
+CMCSA,Travel and media,D35,leveraged
+CLSK,Crypto stocks,D15,leveraged
+CAT,Industrials,S27,long
+MSTR,Crypto stocks,D20,long
+COST,Consumer,S37,leveraged
+FIX,Industrials,S38,long
+STX,Hardware,S09,long
+UUUU,AI infra,S45,long
+ZS,Software,S22,long
+MPWR,Semis,S01,long
+W,Internet,S01,long
+LUNR,Industrials,D16,leveraged
+AMD,Semis,S37,long
+CF,Materials,S03,leveraged
+TSLA,Autos,D23,leveraged
+S,Software,S16,leveraged
+CAVA,Consumer,S46,leveraged
+TSLL,Leveraged ETF,S19,leveraged
+TSLL,Leveraged ETF,S38,long
+LLY,Biotech,S07,long
+PLTR,Software,S30,long
+BAC,Banks,S42,leveraged
+TQQQ,Leveraged ETF,S27,long
+CRWD,Software,S12,long
+URI,Industrials,S10,long
+GM,Autos,D35,leveraged
+PLTR,Software,S27,long
+CAT,Industrials,S39,long
+ZS,Software,S39,long
+CCL,Travel and media,S10,long
+OSCR,Financials,S39,long
+ILMN,Health,S26,leveraged
+DT,Software,S21,leveraged
+SPXL,Leveraged ETF,S34,leveraged
+RVMD,Biotech,S21,long
+GDXJ,Sector ETF,D34,long
+SHOP,Software,S34,long
+IBKR,Financials,S33,long
+TSM,Semis,S33,leveraged
+QLD,Leveraged ETF,S22,long
+APA,Energy,S09,long
+NFLX,Internet,S45,leveraged
+WDC,Hardware,S32,long
+TWLO,Software,S33,long
+CRDO,Semis,S39,long
+AVGO,Semis,S20,leveraged
+EQT,Energy,S18,long
+AMAT,Semis,S32,long
+ESTC,Software,S14,leveraged
+EL,Consumer,D36,leveraged
+SPOT,Internet,S15,leveraged
+ELV,Health,S18,leveraged
+VRT,Hardware,S46,leveraged
+DUOL,Internet,S45,leveraged
+STX,Hardware,S08,leveraged
+KLAC,Semis,S06,long
+NET,Software,S11,long
+IBIT,Commodity and crypto ETF,S41,leveraged
+LLY,Biotech,S34,long
+PWR,Industrials,S22,long
+EOG,Energy,S09,long
+ROIV,Biotech,S48,leveraged
+QLD,Leveraged ETF,S02,long
+GE,Industrials,S41,long
+COST,Consumer,S37,long
+APLD,AI infra,S02,long
+REGN,Biotech,S45,leveraged
+HIMS,Biotech,S09,long
+RXRX,Biotech,S31,long
+PBF,Energy,S24,leveraged
+NUE,Materials,S39,long
+V,Financials,D34,leveraged
+LSCC,Semis,S44,long
+CF,Materials,S03,long
+OSCR,Financials,S02,long
+SMH,Sector ETF,S34,long
+AKAM,Software,S17,leveraged
+UPRO,Leveraged ETF,S34,leveraged
+BITO,Commodity and crypto ETF,S09,long
+AMKR,Semis,S43,long
+TSM,Semis,S50,long
+XOP,Sector ETF,S27,long
+CCJ,AI infra,S33,long
+FCEL,AI infra,S50,long
+IONQ,Hardware,S10,long
+MPWR,Semis,S27,long
+ONTO,Semis,S45,long
+CMCSA,Travel and media,D37,leveraged
+RGTI,Hardware,S18,long
+GE,Industrials,D35,leveraged
+IBIT,Commodity and crypto ETF,S23,leveraged
+GLW,Hardware,S37,long
+KMI,Energy,S30,leveraged
+LABU,Leveraged ETF,S49,leveraged
+GDXJ,Sector ETF,D23,leveraged
+TQQQ,Leveraged ETF,S02,leveraged
+CLF,Materials,S09,long
+MRNA,Biotech,S16,long
+NVDL,Leveraged ETF,S16,long
+PBR,Energy,S10,long
+ONON,Consumer,S49,leveraged
+NET,Software,S01,long
+TER,Semis,S33,long
+SOFI,Banks,S18,long
+CMI,Industrials,S01,long
+PHM,Real estate,D34,leveraged
+WFC,Banks,S18,leveraged
+PWR,Industrials,S14,leveraged
+ESTC,Software,S15,leveraged
+AAPL,Hardware,S32,long
+IBIT,Commodity and crypto ETF,S06,leveraged
+IBIT,Commodity and crypto ETF,S25,leveraged
+QLD,Leveraged ETF,S12,leveraged
+W,Internet,S42,long
+SMH,Sector ETF,S27,long
+NCLH,Travel and media,S10,leveraged
+EWT,Global ETF,S41,leveraged
+CRDO,Semis,S01,long
+RDW,Industrials,S42,long
+LITE,Hardware,S01,long
+AAOI,Hardware,D21,long
+QLD,Leveraged ETF,S27,long
+RDW,Industrials,S27,long
+FIX,Industrials,S33,long
+MPWR,Semis,D31,long
+NXT,Solar and utilities,S18,leveraged
+ABNB,Internet,S30,leveraged
+MU,Semis,S16,leveraged
+AAPL,Hardware,S09,long
+KLAC,Semis,S15,leveraged
+OSCR,Financials,S10,long
+IBKR,Financials,S50,long
+GLW,Hardware,S33,long
+WFC,Banks,S30,leveraged
+BKR,Energy,S02,leveraged
+PYPL,Financials,D34,leveraged
+QQQ,Index ETF,S35,long
+GRAB,Internet,D17,leveraged
+SMH,Sector ETF,S32,long
+GLW,Hardware,S01,long
+GTLB,Software,S30,long
+NOW,Software,D44,leveraged
+KLAC,Semis,S19,long
+COP,Energy,S10,long
+TSLL,Leveraged ETF,S38,leveraged
+NUE,Materials,S07,long
+NET,Software,S31,long
+IOT,Software,S40,leveraged
+TTWO,Travel and media,S17,leveraged
+NOC,Industrials,S49,leveraged
+MP,Materials,S30,long
+EQT,Energy,D16,leveraged
+META,Internet,S27,long
+TWLO,Software,S06,long
+MU,Semis,S49,long
+PLTR,Software,S09,long
+MS,Banks,S01,long
+LSCC,Semis,D35,leveraged
+NXT,Solar and utilities,S31,long
+AAPL,Hardware,S22,long
+XLK,Sector ETF,S01,long
+NXT,Solar and utilities,S49,leveraged
+CAH,Health,S34,long
+CAT,Industrials,S33,long
+CORZ,AI infra,S19,long
+RVMD,Biotech,S19,long
+CAT,Industrials,S42,long
+PL,Industrials,S36,leveraged
+OSCR,Financials,S24,long
+PCOR,Software,S18,long
+XPO,Industrials,S45,long
+XOP,Sector ETF,S26,long
+TECL,Leveraged ETF,S06,long
+CMI,Industrials,S33,long
+RBLX,Internet,S30,long
+TT,Industrials,S38,long
+XOP,Sector ETF,S09,long
+IBIT,Commodity and crypto ETF,S35,leveraged
+PLTR,Software,D30,long
+COP,Energy,S27,long
+DUOL,Internet,S34,long
+DUOL,Internet,S45,long
+ROIV,Biotech,S26,long
+TWLO,Software,D38,leveraged
+AAPL,Hardware,S27,long
+QQQ,Index ETF,S33,long
+BITX,Leveraged ETF,S39,leveraged
+CCL,Travel and media,S10,leveraged
+CMG,Consumer,S32,long
+AFRM,Banks,D09,leveraged
+HUT,AI infra,S37,long
+WING,Consumer,S33,long
+UUUU,AI infra,S09,long
+COR,Health,S15,leveraged
+RXRX,Biotech,S18,long
+TSLA,Autos,D08,leveraged
+QBTS,Hardware,S18,long
+CF,Materials,S01,long
+FCEL,AI infra,S07,long
+SCCO,Materials,S03,long
+CORZ,AI infra,S45,leveraged
+DASH,Internet,S49,leveraged
+NVTS,Semis,S32,long
+MCK,Health,S42,long
+IBIT,Commodity and crypto ETF,S07,leveraged
+LLY,Biotech,S06,long
+NVDL,Leveraged ETF,S19,leveraged
+IREN,AI infra,S16,long
+CRDO,Semis,S31,long
+IBIT,Commodity and crypto ETF,S03,leveraged
+HOOD,Crypto stocks,D16,leveraged
+NVDL,Leveraged ETF,S19,long
+TSLQ,Leveraged ETF,S14,leveraged
+CORZ,AI infra,S38,leveraged
+LUNR,Industrials,S03,leveraged
+TSLL,Leveraged ETF,D31,leveraged
+CAVA,Consumer,S09,long
+ARM,Semis,D20,long
+IBIT,Commodity and crypto ETF,S43,leveraged
+U,Software,D44,leveraged
+PL,Industrials,S45,long
+HWM,Industrials,S14,leveraged
+RKLB,Industrials,S09,long
+TOST,Software,S15,long
+NVDL,Leveraged ETF,S13,leveraged
+HUT,AI infra,D14,long
+NVDL,Leveraged ETF,S25,leveraged
+PL,Industrials,S15,leveraged
+TSLL,Leveraged ETF,D36,leveraged
+RKT,Real estate,S46,leveraged
+ABNB,Internet,D16,leveraged
+CRDO,Semis,S11,long
+DASH,Internet,S49,long
+CAVA,Consumer,D17,leveraged
+ABNB,Internet,S38,long
+BITO,Commodity and crypto ETF,S14,leveraged
+HOOD,Crypto stocks,D48,leveraged
+HOOD,Crypto stocks,D15,long
+OSCR,Financials,S19,long
+SMR,AI infra,D22,long
+NVTS,Semis,S06,long
+S,Software,S31,long
+ROIV,Biotech,S02,long
+TSLL,Leveraged ETF,D20,leveraged
+BITX,Leveraged ETF,S03,leveraged
+AFRM,Banks,S37,long
+NVTS,Semis,S01,long
+LUNR,Industrials,D15,long
+TSLL,Leveraged ETF,D21,long
+CORZ,AI infra,S20,leveraged
+OSCR,Financials,S03,long
+IBIT,Commodity and crypto ETF,D48,leveraged
+LUNR,Industrials,D16,long
+OSCR,Financials,S47,leveraged
+IBIT,Commodity and crypto ETF,S39,leveraged
+CORZ,AI infra,D15,leveraged
+IBIT,Commodity and crypto ETF,S50,leveraged
+IBIT,Commodity and crypto ETF,D28,leveraged
+IBIT,Commodity and crypto ETF,D45,leveraged
+ARM,Semis,S20,leveraged
+IBIT,Commodity and crypto ETF,D41,leveraged
+ARM,Semis,D23,leveraged
+IBIT,Commodity and crypto ETF,D25,leveraged
+IBIT,Commodity and crypto ETF,D43,leveraged
+IBIT,Commodity and crypto ETF,S02,leveraged
+CRWD,Software,S21,long
+CRL,Health,S31,long
+FLEX,Hardware,S45,long
+SNPS,Software,D23,leveraged
+AMZN,Internet,S16,long
+ON,Semis,S38,long
+FIX,Industrials,S15,long
+PANW,Software,S48,long
+KR,Consumer,S15,leveraged
+XLI,Sector ETF,S16,leveraged
+GDXJ,Sector ETF,S21,long
+MCK,Health,S06,long
+NFLX,Internet,D39,leveraged
+IOT,Software,S21,long
+KR,Consumer,S21,long
+APH,Hardware,S38,long
+PWR,Industrials,S15,long
+TT,Industrials,S09,long
+UAL,Industrials,D35,long
+VLO,Energy,S46,long
+VRTX,Biotech,S14,leveraged
+MCK,Health,S21,long
+IWM,Index ETF,S14,leveraged
+TXN,Semis,D34,long
+APH,Hardware,S21,long
+DLR,Real estate,S21,long
+MAR,Travel and media,S44,long
+FTNT,Software,S48,long
+COST,Consumer,S01,long
+WMB,Energy,S16,long
+VRTX,Biotech,S16,long
+COST,Consumer,S42,long
+CRM,Software,S30,long
+ICE,Financials,S01,long
+MPWR,Semis,D20,long
+EWT,Global ETF,S39,long
+KR,Consumer,S19,long
+MPWR,Semis,D32,long
+CI,Health,S38,long
+LOW,Consumer,S37,long
+COST,Consumer,S11,long
+TER,Semis,S49,long
+ICE,Financials,S32,long
+GOOGL,Internet,S49,long
+HPQ,Hardware,S30,long
+ETN,Industrials,S16,long
+GLW,Hardware,S15,long
+BBY,Consumer,S44,long
+VUG,Index ETF,S22,long
+AXP,Financials,D49,leveraged
+BRK-B,Financials,S10,long
+LSCC,Semis,D35,long
+LNG,Energy,S15,long
+CRL,Health,S46,long
+IWD,Index ETF,S22,long
+DUK,Solar and utilities,S09,long
+CMG,Consumer,S46,long
+VRTX,Biotech,S15,long
+SOXX,Sector ETF,S49,long
+GOOG,Internet,S49,long
+VOO,Index ETF,S50,long
+SO,Solar and utilities,S23,long
+PLD,Real estate,S44,long
+IWD,Index ETF,S37,long
+SPY,Index ETF,S50,long
+MSFT,Software,S49,long
+PM,Consumer,S38,long
+WELL,Real estate,S16,long
+XLV,Sector ETF,S33,long
+XLI,Sector ETF,S16,long
+TXN,Semis,D32,long
+PLD,Real estate,S45,long
+JCI,Industrials,S15,long
+VTV,Index ETF,S37,long
+XLY,Sector ETF,S15,long
+CBRE,Real estate,D35,long
+APH,Hardware,S49,long
+NOC,Industrials,S49,long
+MCK,Health,S46,long
+TOST,Software,S49,long
+KR,Consumer,S15,long
+FIX,Industrials,D22,long
+HLT,Travel and media,S14,long
+DHR,Health,S15,long
+SNOW,Software,D38,long
+DUK,Solar and utilities,S30,long
+VUG,Index ETF,S49,long
+BRK-B,Financials,S15,long
+LIN,Materials,S14,long
+VRTX,Biotech,D35,long
+MCO,Financials,D39,long
+RIOT,Crypto stocks,S41,long
+MSTR,Crypto stocks,S39,long
+CLS,Hardware,S03,leveraged
+MARA,Crypto stocks,S01,long
+MSTR,Crypto stocks,S22,long
+MSTR,Crypto stocks,S11,long
+TXN,Semis,D31,leveraged
+RIOT,Crypto stocks,S27,long
+VRT,Hardware,S50,leveraged
+APP,Software,S50,leveraged
+WULF,AI infra,S35,long
+TTD,Software,S17,leveraged
+AEHR,Semis,S34,long
+TQQQ,Leveraged ETF,S01,long
+UMC,Semis,S37,leveraged
+AEHR,Semis,S26,long
+APP,Software,S37,long
+MRNA,Biotech,S33,long
+GME,Consumer,S30,long
+APP,Software,S01,long
+GME,Consumer,S27,long
+MSTR,Crypto stocks,S01,leveraged
+LUNR,Industrials,S37,long
+RKLB,Industrials,S37,long
+PWR,Industrials,S02,long
+SE,Internet,S49,leveraged
+MRNA,Biotech,S06,long
+APP,Software,S29,leveraged
+AAOI,Hardware,S22,long
+VRT,Hardware,S15,leveraged
+VXX,Leveraged ETF,D31,leveraged
+ANF,Consumer,S41,long
+MU,Semis,S33,long
+MPWR,Semis,D19,leveraged
+MSTR,Crypto stocks,S41,long
+PWR,Industrials,S07,long
+WULF,AI infra,S14,leveraged
+URI,Industrials,S43,long
+QLD,Leveraged ETF,S01,long
+CLSK,Crypto stocks,D15,long
+CRWD,Software,S06,long
+GE,Industrials,S27,long
+MRVL,Semis,S42,long
+PWR,Industrials,S06,long
+AEHR,Semis,S09,long
+TWLO,Software,S26,long
+ON,Semis,D36,leveraged
+SHOP,Software,S30,leveraged
+UMC,Semis,S33,long
+MRNA,Biotech,S01,long
+BKNG,Internet,S17,leveraged
+CIEN,Hardware,S01,long
+MRVL,Semis,S01,long
+LLY,Biotech,S27,long
+TQQQ,Leveraged ETF,S50,long
+UMC,Semis,S37,long
+QLD,Leveraged ETF,S39,long
+NET,Software,S20,leveraged
+VRTX,Biotech,S21,leveraged
+DELL,Hardware,S01,long
+NCLH,Travel and media,S10,long
+PWR,Industrials,S08,long
+MRNA,Biotech,S27,long
+QLD,Leveraged ETF,S06,long
+MRNA,Biotech,S07,long
+MRNA,Biotech,S10,long
+RCL,Travel and media,S09,long
+WDC,Hardware,S06,long
+IBIT,Commodity and crypto ETF,S09,leveraged
+PBF,Energy,S07,leveraged
+UMC,Semis,S42,long
+BE,AI infra,S33,long
+TTWO,Travel and media,S20,leveraged
+VRT,Hardware,S35,leveraged
+SMR,AI infra,S43,leveraged
+EQT,Energy,S31,leveraged
+PWR,Industrials,S50,long
+PWR,Industrials,S34,long
+SHOP,Software,S49,leveraged
+ARM,Semis,D21,leveraged
+SOXL,Leveraged ETF,S32,long
+RKLB,Industrials,S42,long
+TECL,Leveraged ETF,S01,leveraged
+HAL,Energy,S03,leveraged
+CAT,Industrials,S07,leveraged
+CI,Health,S38,leveraged
+GE,Industrials,S50,long
+ANF,Consumer,S32,long
+HOOD,Crypto stocks,S50,long
+STX,Hardware,S50,long
+SMMT,Biotech,S18,long
+WDC,Hardware,S15,leveraged
+RCL,Travel and media,S37,long
+CCJ,AI infra,S09,long
+MU,Semis,S50,long
+MP,Materials,D36,leveraged
+SPXL,Leveraged ETF,S01,long
+MPC,Energy,S33,long
+LEU,AI infra,D34,long
+DELL,Hardware,S06,leveraged
+ENPH,Solar and utilities,S49,leveraged
+UPRO,Leveraged ETF,S01,long
+GME,Consumer,S10,long
+RCL,Travel and media,S32,long
+LRCX,Semis,S07,long
+GM,Autos,S14,leveraged
+FTNT,Software,S35,long
+CLS,Hardware,S16,leveraged
+DLTR,Consumer,S48,leveraged
+WDC,Hardware,S36,leveraged
+BE,AI infra,S24,long
+LEU,AI infra,S21,long
+LLY,Biotech,S24,long
+TQQQ,Leveraged ETF,S16,long
+BE,AI infra,S30,long
+UVXY,Leveraged ETF,D36,leveraged
+BA,Industrials,D19,leveraged
+ON,Semis,S19,leveraged
+PINS,Internet,S48,leveraged
+PLTR,Software,S02,long
+MU,Semis,S10,long
+FIX,Industrials,S12,long
+TXN,Semis,D32,leveraged
+LRCX,Semis,S49,leveraged
+AMD,Semis,S02,leveraged
+IONQ,Hardware,S50,long
+VRTX,Biotech,D36,leveraged
+PL,Industrials,S45,leveraged
+MRNA,Biotech,S37,long
+FLEX,Hardware,S15,leveraged
+AMD,Semis,S24,long
+VRTX,Biotech,S30,leveraged
+MU,Semis,D21,leveraged
+AAOI,Hardware,S23,leveraged
+TNA,Leveraged ETF,S43,leveraged
+UMC,Semis,S09,long
+RMBS,Semis,D23,leveraged
+EWY,Global ETF,S41,leveraged
+TJX,Consumer,S30,leveraged
+BBY,Consumer,S45,leveraged
+CRDO,Semis,S37,long
+MRNA,Biotech,S11,long
+SHOP,Software,S07,long
+CRWD,Software,S22,long
+PBR,Energy,S32,long
+GE,Industrials,S24,long
+VLO,Energy,S46,leveraged
+SPXL,Leveraged ETF,S32,long
+TENB,Software,S31,long
+HUT,AI infra,S22,long
+LUNR,Industrials,S47,leveraged
+MRVL,Semis,S33,long
+MDB,Software,S49,leveraged
+EWY,Global ETF,S33,leveraged
+UMC,Semis,S27,long
+DELL,Hardware,S27,long
+SOXL,Leveraged ETF,S33,long
+BX,Financials,S09,leveraged
+MPC,Energy,S06,leveraged
+EQT,Energy,S21,leveraged
+EWT,Global ETF,S32,leveraged
+TQQQ,Leveraged ETF,S50,leveraged
+MRVL,Semis,S06,long
+LITE,Hardware,D34,long
+MPC,Energy,S24,long
+BKR,Energy,S09,long
+SHOP,Software,S30,long
+MRVL,Semis,S14,leveraged
+TQQQ,Leveraged ETF,S32,long
+STX,Hardware,S33,leveraged
+CDE,Materials,S18,leveraged
+LRCX,Semis,S34,long
+GE,Industrials,S32,long
+PWR,Industrials,S15,leveraged
+PANW,Software,S09,long
+TSM,Semis,S32,long
+TSM,Semis,S34,leveraged
+PBF,Energy,S42,long
+CIEN,Hardware,S16,leveraged
+WDC,Hardware,S50,long
+NET,Software,S46,leveraged
+IONQ,Hardware,S17,long
+LITE,Hardware,S16,long
+VRT,Hardware,S19,long
+VLO,Energy,S50,long
+VLO,Energy,S33,long
+ANET,Hardware,S21,long
+NOW,Software,S49,leveraged
+FIX,Industrials,S41,leveraged
+MRNA,Biotech,D49,leveraged
+LNG,Energy,S15,leveraged
+TQQQ,Leveraged ETF,S33,long
+LITE,Hardware,D32,leveraged
+VLO,Energy,S32,long
+AMD,Semis,D22,leveraged
+AMAT,Semis,S49,leveraged
+HPE,Hardware,S42,long
+WDC,Hardware,S14,leveraged
+AAOI,Hardware,S36,leveraged
+JCI,Industrials,S35,long
+BX,Financials,S01,long
+ENTG,Semis,S19,long
+MSTR,Crypto stocks,S46,long
+COR,Health,S35,long
+FLEX,Hardware,S14,leveraged
+VLO,Energy,S22,long
+URI,Industrials,S40,leveraged
+ANET,Hardware,S07,long
+CCJ,AI infra,S16,leveraged
+FIS,Financials,S16,leveraged
+PH,Industrials,S27,long
+SOXS,Leveraged ETF,S45,leveraged
+LABU,Leveraged ETF,D35,long
+GOOGL,Internet,S49,leveraged
+FCX,Materials,S30,leveraged
+FTNT,Software,D44,leveraged
+AMZN,Internet,S16,leveraged
+FIX,Industrials,S19,long
+VKTX,Biotech,S19,long
+CBRE,Real estate,D35,leveraged
+UMC,Semis,S32,long
+GOOGL,Internet,S21,leveraged
+RTX,Industrials,S02,leveraged
+AEHR,Semis,S11,long
+QCOM,Semis,D34,long
+PBR,Energy,S27,long
+MSTR,Crypto stocks,S22,leveraged
+PSX,Energy,S27,long
+DUOL,Internet,S21,long
+ENTG,Semis,S20,leveraged
+MRK,Biotech,S30,leveraged
+MOH,Health,S20,leveraged
+BLK,Financials,S33,leveraged
+SE,Internet,S50,leveraged
+SMH,Sector ETF,S16,long
+TSM,Semis,S22,long
+REGN,Biotech,S43,leveraged
+NTAP,Hardware,S27,leveraged
+SCCO,Materials,S48,leveraged
+PANW,Software,S48,leveraged
+PSX,Energy,S42,long
+PANW,Software,S26,long
+MARA,Crypto stocks,S45,long
+QLD,Leveraged ETF,S33,long
+SCCO,Materials,S02,long
+ZS,Software,D22,leveraged
+FTNT,Software,S45,leveraged
+BLK,Financials,S32,long
+MPC,Energy,S12,long
+WDC,Hardware,S01,long
+CLS,Hardware,S46,long
+MU,Semis,D22,leveraged
+UPRO,Leveraged ETF,S33,long
+PBF,Energy,S33,long
+PANW,Software,S10,long
+PSX,Energy,S37,leveraged
+STX,Hardware,S34,leveraged
+QLD,Leveraged ETF,S16,long
+TSLA,Autos,D32,leveraged
+REGN,Biotech,S26,leveraged
+WDC,Hardware,S29,leveraged
+SOXL,Leveraged ETF,D22,leveraged
+AAOI,Hardware,D19,long
+FSLY,Software,D39,leveraged
+RIVN,Autos,S45,leveraged
+LSCC,Semis,S34,long
+AXON,Industrials,S10,long
+CI,Health,S19,leveraged
+SPOT,Internet,S49,leveraged
+MSTR,Crypto stocks,S44,leveraged
+ANET,Hardware,S11,long
+UNH,Health,S31,leveraged
+EQT,Energy,S38,leveraged
+ETN,Industrials,S16,leveraged
+XBI,Sector ETF,D34,leveraged
+XPO,Industrials,S38,leveraged
+HPQ,Hardware,S29,leveraged
+PSX,Energy,S22,long
+SOXX,Sector ETF,S32,long
+PANW,Software,S11,long
+BLK,Financials,S06,long
+MPC,Energy,S50,long
+SOXL,Leveraged ETF,S28,leveraged
+DDOG,Software,S44,long
+AMAT,Semis,S33,long
+STX,Hardware,S22,long
+FIX,Industrials,S34,leveraged
+STX,Hardware,S25,leveraged
+FDX,Industrials,S15,leveraged
+RMBS,Semis,D24,leveraged
+PSX,Energy,S37,long
+BIIB,Biotech,S20,leveraged
+VXX,Leveraged ETF,D35,leveraged
+PSX,Energy,S11,leveraged
+AMD,Semis,S35,long
+EWY,Global ETF,S33,long
+MPC,Energy,S09,leveraged
+MDB,Software,S31,long
+DDOG,Software,S19,long
+MS,Banks,S32,long
+SITM,Semis,S38,long
+SITM,Semis,D40,leveraged
+FTNT,Software,S01,long
+QLYS,Software,S30,leveraged
+SBUX,Consumer,S45,leveraged
+VLO,Energy,S23,long
+GE,Industrials,S23,long
+PSX,Energy,S32,long
+TDG,Industrials,S30,long
+AEM,Materials,S41,long
+GS,Banks,S34,long
+SMMT,Biotech,S38,long
+DELL,Hardware,S42,long
+LSCC,Semis,S15,leveraged
+STM,Semis,S20,leveraged
+PANW,Software,S32,long
+GOOGL,Internet,S03,long
+CRDO,Semis,S19,long
+LABU,Leveraged ETF,D31,long
+MRVL,Semis,D34,leveraged
+FCX,Materials,S27,long
+STLD,Materials,S18,long
+LLY,Biotech,S33,long
+STX,Hardware,S24,long
+BX,Financials,S37,leveraged
+INTC,Semis,D21,leveraged
+QLD,Leveraged ETF,S03,long
+VKTX,Biotech,S38,long
+DHR,Health,S21,leveraged
+VRT,Hardware,S34,leveraged
+AAPL,Hardware,S06,long
+PH,Industrials,S33,long
+KLAC,Semis,S16,long
+SOXX,Sector ETF,S15,leveraged
+ENTG,Semis,S38,long
+PWR,Industrials,S37,long
+LRCX,Semis,S27,long
+NEM,Materials,S50,long
+NBIX,Biotech,S48,leveraged
+AAPL,Hardware,S26,long
+KLAC,Semis,D23,leveraged
+PANW,Software,S18,long
+VRT,Hardware,S14,leveraged
+TENB,Software,S17,leveraged
+PANW,Software,S27,long
+SNPS,Software,S27,long
+MRNA,Biotech,S50,long
+IWF,Index ETF,S01,long
+PBF,Energy,S50,long
+GE,Industrials,S22,long
+BITO,Commodity and crypto ETF,S25,leveraged
+CMI,Industrials,S01,leveraged
+MU,Semis,D34,long
+CIEN,Hardware,S16,long
+FTNT,Software,S43,long
+HPE,Hardware,S01,long
+TEAM,Software,S32,long
+APH,Hardware,S35,long
+FCEL,AI infra,D09,leveraged
+KKR,Financials,S15,leveraged
+OXY,Energy,S02,long
+MRVL,Semis,S50,long
+CMCSA,Travel and media,S17,leveraged
+HUT,AI infra,S16,long
+RMBS,Semis,S40,leveraged
+TTWO,Travel and media,S40,leveraged
+NVDA,Semis,S16,long
+DDOG,Software,S38,leveraged
+GME,Consumer,S39,long
+CCL,Travel and media,S01,long
+WULF,AI infra,S16,long
+SCCO,Materials,S34,long
+BIIB,Biotech,S31,leveraged
+DE,Industrials,S31,leveraged
+DHR,Health,S15,leveraged
+OSCR,Financials,S26,long
+PBF,Energy,S34,long
+UMC,Semis,S11,long
+AMD,Semis,S11,long
+IBIT,Commodity and crypto ETF,S24,leveraged
+VST,AI infra,S31,leveraged
+GDX,Sector ETF,S31,leveraged
+MCHP,Semis,D23,leveraged
+GM,Autos,S33,long
+WULF,AI infra,S15,long
+ANF,Consumer,S16,long
+MOS,Materials,S18,leveraged
+FIX,Industrials,S01,long
+DLTR,Consumer,D35,leveraged
+SMCI,Hardware,D23,leveraged
+AEHR,Semis,S21,long
+ICE,Financials,S01,leveraged
+ETSY,Internet,D20,leveraged
+MOS,Materials,S19,long
+AAPL,Hardware,S37,long
+ESTC,Software,D16,leveraged
+XLK,Sector ETF,S06,long
+DINO,Energy,S42,long
+SOFI,Banks,S20,leveraged
+FCEL,AI infra,D20,long
+HWM,Industrials,S06,long
+QLD,Leveraged ETF,S07,long
+HUM,Health,S19,long
+WMB,Energy,S35,long
+ON,Semis,D22,leveraged
+RXRX,Biotech,S18,leveraged
+AVGO,Semis,D21,leveraged
+TZA,Leveraged ETF,S14,leveraged
+CHWY,Internet,S15,leveraged
+AVGO,Semis,S50,long
+LSCC,Semis,S15,long
+PDD,Internet,S30,leveraged
+FANG,Energy,S27,long
+AVGO,Semis,D19,leveraged
+PANW,Software,S37,long
+NRG,Solar and utilities,S38,long
+BKR,Energy,S27,long
+AAOI,Hardware,S30,long
+MRVL,Semis,S32,long
+EWT,Global ETF,S39,leveraged
+USO,Commodity and crypto ETF,S33,long
+UUUU,AI infra,S33,long
+CRWD,Software,S01,long
+IBKR,Financials,S09,long
+MRVL,Semis,S34,long
+ODFL,Industrials,S30,leveraged
+HUT,AI infra,S15,long
+NTAP,Hardware,S33,long
+GE,Industrials,S10,long
+MPWR,Semis,D19,long
+PANW,Software,D41,leveraged
+DAL,Industrials,S42,long
+CRWD,Software,S30,long
+HCA,Health,S34,leveraged
+TER,Semis,D32,leveraged
+XBI,Sector ETF,S15,leveraged
+BIIB,Biotech,D21,leveraged
+AMAT,Semis,S42,long
+TECL,Leveraged ETF,S45,long
+KLAC,Semis,S21,leveraged
+NXPI,Semis,D32,leveraged
+DELL,Hardware,S11,long
+DOW,Materials,S43,leveraged
+STLD,Materials,S32,long
+ARES,Financials,S33,long
+SOXL,Leveraged ETF,S43,long
+SMCI,Hardware,S45,long
+VRT,Hardware,S15,long
+VKTX,Biotech,D40,leveraged
+UVXY,Leveraged ETF,S20,leveraged
+GDX,Sector ETF,S18,leveraged
+PSX,Energy,S09,leveraged
+TXN,Semis,D31,long
+NET,Software,S10,long
+QQQ,Index ETF,S01,long
+GLW,Hardware,S06,long
+PANW,Software,S31,long
+DVN,Energy,S44,leveraged
+HPE,Hardware,S32,long
+MRNA,Biotech,S43,long
+PWR,Industrials,S21,leveraged
+LULU,Consumer,S06,leveraged
+CAT,Industrials,S01,long
+GLW,Hardware,S16,leveraged
+LSCC,Semis,S37,long
+MU,Semis,S09,long
+CF,Materials,S44,leveraged
+COST,Consumer,S27,long
+TWLO,Software,S21,long
+TSLA,Autos,D39,leveraged
+TEAM,Software,S50,long
+SMMT,Biotech,D48,leveraged
+IREN,AI infra,S15,leveraged
+CAT,Industrials,S12,leveraged
+PBF,Energy,S29,leveraged
+BIIB,Biotech,S15,leveraged
+LITE,Hardware,D37,long
+EBAY,Internet,S35,long
+TSM,Semis,S39,long
+CAT,Industrials,S37,leveraged
+LRCX,Semis,S33,long
+IONQ,Hardware,S29,long
+STX,Hardware,S12,long
+DAL,Industrials,S39,long
+PDD,Internet,S30,long
+BIIB,Biotech,S19,leveraged
+HL,Materials,S19,long
+LLY,Biotech,S37,long
+BKR,Energy,S33,long
+URI,Industrials,S01,long
+EQT,Energy,D15,leveraged
+TSLA,Autos,D35,leveraged
+MSTR,Crypto stocks,S37,leveraged
+AMKR,Semis,S15,leveraged
+QLD,Leveraged ETF,S26,leveraged
+SOFI,Banks,S44,leveraged
+LABD,Leveraged ETF,D34,leveraged
+AAPL,Hardware,S33,long
+QQQ,Index ETF,S24,leveraged
+LSCC,Semis,S11,long
+SITM,Semis,D44,leveraged
+IWM,Index ETF,S15,leveraged
+XPO,Industrials,S34,long
+FANG,Energy,S10,long
+RTX,Industrials,S49,leveraged
+TENB,Software,S15,leveraged
+HPE,Hardware,S09,long
+FLEX,Hardware,S21,long
+SE,Internet,S30,leveraged
+TECL,Leveraged ETF,S02,long
+TTWO,Travel and media,S31,long
+SLV,Commodity and crypto ETF,S47,leveraged
+DIS,Travel and media,S33,leveraged
+CRL,Health,S50,long
+HWM,Industrials,S01,long
+SMR,AI infra,S34,leveraged
+MRNA,Biotech,S31,long
+HPE,Hardware,S34,long
+STLD,Materials,S38,long
+TEAM,Software,S01,long
+STLD,Materials,S02,long
+CRWD,Software,S43,leveraged
+ALL,Financials,D43,leveraged
+FLEX,Hardware,S50,long
+URI,Industrials,S32,long
+AMD,Semis,S10,long
+DDOG,Software,S19,leveraged
+COST,Consumer,S22,long
+SMH,Sector ETF,S01,long
+FCX,Materials,S31,long
+NTAP,Hardware,S32,long
+VST,AI infra,S14,leveraged
+IBIT,Commodity and crypto ETF,S12,leveraged
+GDX,Sector ETF,S31,long
+TXN,Semis,S49,leveraged
+CAT,Industrials,S11,long
+AXON,Industrials,S32,long
+IP,Materials,S17,leveraged
+AMAT,Semis,S15,leveraged
+XPO,Industrials,S14,leveraged
+PDD,Internet,S15,leveraged
+FLEX,Hardware,S07,long
+UMC,Semis,S34,long
+FDX,Industrials,S33,long
+CRWD,Software,S26,long
+RCL,Travel and media,S33,long
+FLEX,Hardware,S02,long
+MSTR,Crypto stocks,S13,leveraged
+V,Financials,S15,leveraged
+STX,Hardware,S39,long
+AMZN,Internet,D36,leveraged
+SPXL,Leveraged ETF,S22,long
+IBB,Sector ETF,S15,leveraged
+TECL,Leveraged ETF,S49,leveraged
+WDC,Hardware,S10,long
+SNPS,Software,S09,long
+AAPL,Hardware,S34,long
+SITM,Semis,D23,leveraged
+SOXL,Leveraged ETF,S03,leveraged
+WDC,Hardware,D40,leveraged
+SOXL,Leveraged ETF,D22,long
+DHR,Health,S16,leveraged
+ASTS,Industrials,D19,long
+STX,Hardware,S23,long
+PANW,Software,S02,long
+QLD,Leveraged ETF,S37,long
+HAL,Energy,S06,leveraged
+NFLX,Internet,S39,long
+DT,Software,S18,leveraged
+PSX,Energy,S39,leveraged
+PNC,Banks,S35,leveraged
+XOP,Sector ETF,S22,long
+HAL,Energy,S10,long
+BAC,Banks,S42,long
+CAH,Health,S01,long
+URI,Industrials,S09,long
+MRNA,Biotech,S24,long
+CORZ,AI infra,S38,long
+XOM,Energy,S06,long
+AAPL,Hardware,S23,long
+GM,Autos,D22,leveraged
+STLD,Materials,S34,long
+UMC,Semis,S50,long
+CLS,Hardware,S15,leveraged
+ASML,Semis,S06,long
+FLEX,Hardware,S11,long
+AAL,Industrials,D36,leveraged
+GE,Industrials,S42,long
+ASML,Semis,S21,long
+KLAC,Semis,S32,long
+ILMN,Health,S30,leveraged
+DE,Industrials,S20,leveraged
+STLD,Materials,S33,long
+EWY,Global ETF,S07,leveraged
+UPRO,Leveraged ETF,S39,long
+EWT,Global ETF,S33,long
+XLE,Sector ETF,S27,long
+USO,Commodity and crypto ETF,S37,long
+JBL,Hardware,S09,long
+LSCC,Semis,S27,long
+ODFL,Industrials,S31,leveraged
+SOXX,Sector ETF,S34,long
+KLAC,Semis,S49,leveraged
+AMAT,Semis,S46,long
+TWLO,Software,S48,leveraged
+CMCSA,Travel and media,S18,leveraged
+TSM,Semis,S03,leveraged
+MCK,Health,S01,long
+VXX,Leveraged ETF,D32,leveraged
+ISRG,Health,S30,leveraged
+GLW,Hardware,S02,long
+VRT,Hardware,D16,leveraged
+STLD,Materials,S42,long
+TEAM,Software,D45,long
+PSX,Energy,S11,long
+TENB,Software,S14,leveraged
+FOXA,Travel and media,S40,leveraged
+MRVL,Semis,S30,long
+GDX,Sector ETF,S21,long
+KKR,Financials,S06,leveraged
+ETN,Industrials,D37,leveraged
+ON,Semis,D21,long
+AMZN,Internet,S45,leveraged
+PINS,Internet,S48,long
+UPRO,Leveraged ETF,S22,long
+AEM,Materials,S01,long
+DELL,Hardware,S39,long
+STX,Hardware,S37,long
+CRWD,Software,S44,long
+RTX,Industrials,S35,long
+CVX,Energy,S40,leveraged
+HCA,Health,S01,long
+RMBS,Semis,S35,long
+MCK,Health,S33,long
+RVMD,Biotech,S16,leveraged
+BITO,Commodity and crypto ETF,S39,long
+CCJ,AI infra,S42,long
+VLO,Energy,S24,long
+EW,Health,S18,leveraged
+NUE,Materials,S35,leveraged
+CIEN,Hardware,S07,leveraged
+UVXY,Leveraged ETF,D49,leveraged
+GLW,Hardware,S50,long
+DVN,Energy,S16,long
+INTC,Semis,D34,long
+XPO,Industrials,S38,long
+APH,Hardware,S19,long
+MU,Semis,S36,long
+WDC,Hardware,S24,long
+SOXX,Sector ETF,S33,long
+DAL,Industrials,S20,leveraged
+UMC,Semis,S10,long
+CELH,Consumer,S10,long
+AAPL,Hardware,S12,long
+VALE,Materials,S26,leveraged
+BSX,Health,S15,leveraged
+JBL,Hardware,S15,leveraged
+ARES,Financials,S09,long
+STLD,Materials,S09,long
+UNH,Health,S31,long
+TT,Industrials,S19,long
+CCJ,AI infra,S01,long
+EL,Consumer,D35,leveraged
+LRCX,Semis,S50,long
+TWLO,Software,S12,long
+XLK,Sector ETF,S33,long
+FANG,Energy,S35,long
+COST,Consumer,S39,long
+AEM,Materials,S50,long
+TGT,Consumer,S07,leveraged
+AFRM,Banks,S42,long
+CB,Financials,S17,leveraged
+CCJ,AI infra,S16,long
+FCEL,AI infra,D09,long
+TQQQ,Leveraged ETF,S42,long
+UBER,Internet,S18,leveraged
+XPO,Industrials,S35,long
+AEHR,Semis,S10,long
+HWM,Industrials,S11,long
+GLW,Hardware,S24,long
+XLK,Sector ETF,S32,long
+PFE,Biotech,S47,leveraged
+REGN,Biotech,S50,long
+ON,Semis,S19,long
+COST,Consumer,S32,long
+UAL,Industrials,D36,long
+MRVL,Semis,S49,long
+CAT,Industrials,S09,long
+URI,Industrials,S39,long
+VLO,Energy,S41,long
+PBF,Energy,S23,long
+SE,Internet,D37,leveraged
+TTWO,Travel and media,S19,leveraged
+LABU,Leveraged ETF,S15,long
+KEYS,Hardware,S42,long
+RMBS,Semis,S19,long
+CF,Materials,S11,long
+ETSY,Internet,S10,long
+APH,Hardware,S16,long
+NEM,Materials,S02,long
+META,Internet,S37,long
+MRVL,Semis,S11,long
+CRWD,Software,S31,long
+MPC,Energy,S12,leveraged
+QLD,Leveraged ETF,S02,leveraged
+XLE,Sector ETF,S09,long
+TNA,Leveraged ETF,D15,long
+INTC,Semis,S09,long
+HPQ,Hardware,S20,leveraged
+TSLQ,Leveraged ETF,S15,leveraged
+DINO,Energy,S09,long
+HAL,Energy,S22,long
+NVR,Real estate,S16,leveraged
+OXY,Energy,S09,long
+DIA,Index ETF,S17,leveraged
+TT,Industrials,S10,long
+ABNB,Internet,D18,leveraged
+HAL,Energy,D16,leveraged
+AMKR,Semis,S16,long
+XOP,Sector ETF,S01,long
+KLAC,Semis,D21,leveraged
+FLEX,Hardware,S16,long
+QBTS,Hardware,D43,leveraged
+OKTA,Software,S31,long
+LOW,Consumer,S27,long
+BITO,Commodity and crypto ETF,S22,long
+CAH,Health,S06,long
+SMH,Sector ETF,S33,long
+LSCC,Semis,S16,long
+ANET,Hardware,S19,leveraged
+FDX,Industrials,S01,long
+VLO,Energy,S37,long
+NUE,Materials,S11,long
+CAT,Industrials,S26,leveraged
+PH,Industrials,S24,long
+QQQ,Index ETF,S06,long
+RTX,Industrials,S30,leveraged
+XLK,Sector ETF,S50,long
+DAL,Industrials,S09,long
+C,Banks,S15,leveraged
+NVDA,Semis,S47,leveraged
+FTNT,Software,S22,long
+MU,Semis,S23,long
+ETN,Industrials,S21,long
+IBKR,Financials,S12,leveraged
+BURL,Consumer,D40,leveraged
+AAPL,Hardware,S43,long
+FIX,Industrials,S23,long
+SLB,Energy,S09,long
+XOP,Sector ETF,S32,long
+VALE,Materials,S06,long
+VRTX,Biotech,S21,long
+MCHP,Semis,D24,leveraged
+TPR,Consumer,D35,leveraged
+LSCC,Semis,S14,leveraged
+MP,Materials,D32,leveraged
+XLE,Sector ETF,S10,long
+FDX,Industrials,S06,long
+LRCX,Semis,S24,long
+VUG,Index ETF,S32,long
+LABD,Leveraged ETF,S14,leveraged
+MPWR,Semis,D21,leveraged
+AVAV,Industrials,S42,long
+TSLL,Leveraged ETF,D37,leveraged
+QQQ,Index ETF,S39,long
+GDXJ,Sector ETF,D48,leveraged
+CAH,Health,S42,long
+NU,Banks,S20,leveraged
+CAH,Health,S09,long
+COST,Consumer,S41,leveraged
+NU,Banks,D15,leveraged
+DOCU,Software,S45,leveraged
+URI,Industrials,S02,long
+DDOG,Software,D40,leveraged
+DINO,Energy,S27,long
+APLD,AI infra,S16,long
+UPRO,Leveraged ETF,S03,long
+HUT,AI infra,S49,long
+ON,Semis,D36,long
+CF,Materials,S22,long
+PWR,Industrials,S24,long
+AMZN,Internet,S49,leveraged
+DLTR,Consumer,S01,long
+STX,Hardware,S11,long
+TSLA,Autos,D20,leveraged
+XOM,Energy,S48,leveraged
+SOXL,Leveraged ETF,D21,long
+CSCO,Hardware,S41,long
+DINO,Energy,S11,long
+ESTC,Software,D14,leveraged
+PH,Industrials,S37,long
+SHW,Materials,D35,leveraged
+HAL,Energy,S37,long
+ANF,Consumer,S50,leveraged
+ENPH,Solar and utilities,S22,long
+IREN,AI infra,S15,long
+IP,Materials,S19,leveraged
+RVMD,Biotech,S16,long
+VUG,Index ETF,S06,long
+DVN,Energy,S15,leveraged
+HIMS,Biotech,S03,long
+SMH,Sector ETF,S43,long
+SPXL,Leveraged ETF,S03,long
+HWM,Industrials,S42,long
+XOM,Energy,S02,leveraged
+FTNT,Software,S33,long
+IWF,Index ETF,S33,long
+AMAT,Semis,S21,long
+TTWO,Travel and media,S38,leveraged
+TWLO,Software,S14,leveraged
+DELL,Hardware,S16,long
+ASTS,Industrials,D22,leveraged
+MCO,Financials,S17,leveraged
+TECL,Leveraged ETF,S35,long
+NU,Banks,D17,leveraged
+JOBY,Industrials,D41,leveraged
+IBKR,Financials,S01,long
+ABBV,Biotech,S33,long
+WDAY,Software,S42,long
+REGN,Biotech,S33,long
+TSM,Semis,D35,leveraged
+TQQQ,Leveraged ETF,S09,long
+OXY,Energy,S26,leveraged
+TWLO,Software,S23,long
+PWR,Industrials,S39,long
+DHR,Health,S14,leveraged
+MPWR,Semis,D37,long
+EWT,Global ETF,S01,long
+SPXL,Leveraged ETF,S49,long
+SMCI,Hardware,S21,long
+VRTX,Biotech,D37,long
+LITE,Hardware,D37,leveraged
+MDB,Software,S30,long
+INTU,Software,D40,leveraged
+RIG,Energy,S30,long
+APA,Energy,S10,long
+NUE,Materials,S23,long
+APO,Financials,S09,long
+MOS,Materials,D38,leveraged
+HWM,Industrials,S37,long
+GE,Industrials,S11,long
+AMT,Real estate,S30,leveraged
+ENTG,Semis,S21,long
+BABA,Internet,S45,leveraged
+SPXL,Leveraged ETF,S16,long
+NVDA,Semis,S21,long
+AMZN,Internet,S46,leveraged
+ANF,Consumer,S21,long
+DDOG,Software,S06,long
+LRCX,Semis,S15,leveraged
+CAH,Health,S32,long
+NUE,Materials,S31,long
+VUG,Index ETF,S34,long
+TWLO,Software,D43,leveraged
+COST,Consumer,S12,long
+CBOE,Financials,S42,long
+NUE,Materials,S39,leveraged
+ICE,Financials,S09,long
+PBR,Energy,S24,long
+LABU,Leveraged ETF,D19,long
+SPXS,Leveraged ETF,S14,leveraged
+SOXX,Sector ETF,S16,long
+CAH,Health,S27,long
+EWY,Global ETF,S22,long
+SOXX,Sector ETF,D21,leveraged
+XOP,Sector ETF,S37,long
+AXON,Industrials,S42,long
+LITE,Hardware,S21,long
+PH,Industrials,S21,long
+ILMN,Health,S02,long
+RMBS,Semis,S01,long
+CMG,Consumer,S37,long
+LSCC,Semis,S42,long
+MOH,Health,S38,long
+EWY,Global ETF,S32,long
+COST,Consumer,S22,leveraged
+OXY,Energy,S27,long
+NFLX,Internet,S14,leveraged
+ETSY,Internet,S48,leveraged
+TECL,Leveraged ETF,S22,long
+NXPI,Semis,D49,leveraged
+CLSK,Crypto stocks,D39,long
+STX,Hardware,D49,leveraged
+SOXX,Sector ETF,S49,leveraged
+EOG,Energy,S14,leveraged
+TOST,Software,S02,long
+META,Internet,S11,long
+LABU,Leveraged ETF,S15,leveraged
+QLD,Leveraged ETF,S11,leveraged
+DE,Industrials,S31,long
+DIS,Travel and media,D36,leveraged
+AXON,Industrials,S09,long
+CSCO,Hardware,S22,long
+PBR,Energy,S33,long
+SMH,Sector ETF,S22,long
+RVMD,Biotech,S41,long
+COST,Consumer,S02,long
+AAPL,Hardware,S11,long
+XLK,Sector ETF,S26,leveraged
+GM,Autos,S31,long
+ON,Semis,D23,leveraged
+CAH,Health,S33,long
+CLS,Hardware,S38,long
+GLW,Hardware,S22,long
+ZS,Software,S31,long
+EBAY,Internet,S09,long
+LRCX,Semis,S38,leveraged
+C,Banks,S14,leveraged
+CAH,Health,S10,long
+COST,Consumer,S24,long
+EL,Consumer,D32,leveraged
+RVMD,Biotech,S50,long
+NOK,Hardware,S35,leveraged
+JPM,Banks,S15,leveraged
+AMZN,Internet,S45,long
+GE,Industrials,S49,long
+ETN,Industrials,S38,long
+HD,Consumer,D31,leveraged
+LRCX,Semis,S49,long
+VUG,Index ETF,S33,long
+PANW,Software,D20,leveraged
+IWM,Index ETF,D35,leveraged
+EQIX,Real estate,S42,long
+AAPL,Hardware,S42,long
+UBER,Internet,S16,leveraged
+MU,Semis,D31,long
+KKR,Financials,S21,long
+CDNS,Software,S18,long
+CLSK,Crypto stocks,S44,long
+GOOG,Internet,S39,long
+TGT,Consumer,S43,leveraged
+MCK,Health,S27,long
+STLD,Materials,S27,long
+APA,Energy,S06,long
+WDAY,Software,S44,leveraged
+AMD,Semis,D20,long
+DVN,Energy,S21,long
+GME,Consumer,S06,long
+STLD,Materials,S50,long
+AMAT,Semis,S50,long
+SPOT,Internet,S34,long
+QQQ,Index ETF,S02,long
+CLF,Materials,S19,long
+CLSK,Crypto stocks,S18,long
+DUOL,Internet,S38,leveraged
+PCAR,Industrials,S49,leveraged
+TNA,Leveraged ETF,D35,long
+WDC,Hardware,S11,long
+XLC,Sector ETF,S15,leveraged
+MS,Banks,S07,long
+FANG,Energy,S47,long
+UPRO,Leveraged ETF,S16,long
+FCX,Materials,S22,long
+CRWD,Software,S35,leveraged
+PANW,Software,S22,long
+VST,AI infra,S19,long
+ANET,Hardware,S15,leveraged
+ONTO,Semis,S34,long
+PGR,Financials,S19,long
+LSCC,Semis,S38,long
+GM,Autos,S35,long
+LITE,Hardware,S39,long
+CF,Materials,S07,long
+AAPL,Hardware,S10,long
+SITM,Semis,S27,long
+EXPE,Internet,S44,long
+VZ,Travel and media,S17,leveraged
+GE,Industrials,D36,leveraged
+CSX,Industrials,S09,long
+CB,Financials,S42,long
+MOH,Health,S19,long
+ROK,Industrials,D35,leveraged
+COP,Energy,S31,long
+MPC,Energy,S11,leveraged
+ETSY,Internet,S11,long
+PH,Industrials,S18,long
+CMI,Industrials,S09,long
+TER,Semis,S49,leveraged
+XBI,Sector ETF,S21,long
+JBL,Hardware,S44,long
+NOK,Hardware,S42,long
+AVGO,Semis,D24,leveraged
+NRG,Solar and utilities,S30,leveraged
+URI,Industrials,S21,long
+SMH,Sector ETF,D34,leveraged
+IOT,Software,S31,long
+TPR,Consumer,S16,long
+GDX,Sector ETF,S50,long
+FDX,Industrials,S16,leveraged
+C,Banks,S11,long
+PLTR,Software,D40,leveraged
+CAT,Industrials,S03,leveraged
+SPGI,Financials,S10,long
+MRNA,Biotech,S21,long
+GDXJ,Sector ETF,S38,leveraged
+KR,Consumer,S16,leveraged
+STLD,Materials,S01,long
+DVN,Energy,S35,long
+ARM,Semis,D22,long
+ENTG,Semis,D23,leveraged
+UPRO,Leveraged ETF,S15,long
+MU,Semis,S48,long
+PBR,Energy,S39,long
+XLE,Sector ETF,S32,long
+IWF,Index ETF,S32,long
+NUE,Materials,S12,long
+TMUS,Travel and media,S21,long
+XLK,Sector ETF,S27,long
+FIX,Industrials,S37,long
+NUE,Materials,S02,long
+IOT,Software,D16,leveraged
+UVXY,Leveraged ETF,S19,leveraged
+DELL,Hardware,S32,long
+RDW,Industrials,S06,long
+JPM,Banks,S48,leveraged
+HAL,Energy,S33,long
+MPC,Energy,S29,long
+CMI,Industrials,D35,leveraged
+CMI,Industrials,S33,leveraged
+HWM,Industrials,S15,long
+TSM,Semis,S16,leveraged
+MRNA,Biotech,S47,long
+IVV,Index ETF,S01,long
+HIMS,Biotech,S12,leveraged
+HPE,Hardware,S26,long
+SOXX,Sector ETF,S01,long
+DXCM,Health,D22,leveraged
+TWLO,Software,S15,leveraged
+LSCC,Semis,D23,leveraged
+LRCX,Semis,S06,leveraged
+FTNT,Software,S21,long
+ETN,Industrials,D44,leveraged
+EXPE,Internet,S17,leveraged
+APO,Financials,S11,long
+LUV,Industrials,S17,leveraged
+HIMS,Biotech,S32,long
+GOOGL,Internet,S14,leveraged
+XOM,Energy,S21,long
+TSLA,Autos,D32,long
+ADI,Semis,S21,long
+SPXL,Leveraged ETF,S01,leveraged
+MCK,Health,S31,long
+AMZN,Internet,S30,long
+QQQ,Index ETF,S27,long
+UUUU,AI infra,S22,long
+JBLU,Industrials,S45,long
+MS,Banks,S50,long
+VST,AI infra,S21,long
+MA,Financials,S30,leveraged
+CIBR,Sector ETF,S33,long
+COST,Consumer,S23,long
+SEDG,Solar and utilities,D32,leveraged
+MSFT,Software,S27,long
+VOO,Index ETF,S07,long
+ETN,Industrials,S15,leveraged
+EWY,Global ETF,S24,long
+LUV,Industrials,D35,leveraged
+AVAV,Industrials,S10,long
+REGN,Biotech,S21,long
+CRWD,Software,S14,long
+CRL,Health,S46,leveraged
+XLK,Sector ETF,S22,long
+BIIB,Biotech,D32,leveraged
+WMB,Energy,S15,leveraged
+CIBR,Sector ETF,S41,long
+LSCC,Semis,S21,long
+AMD,Semis,S16,leveraged
+ASTS,Industrials,D22,long
+PCAR,Industrials,S33,long
+QQQ,Index ETF,S22,long
+HPE,Hardware,S10,long
+GRAB,Internet,S31,long
+DAL,Industrials,S10,long
+JBL,Hardware,S32,long
+VOO,Index ETF,S01,long
+TGT,Consumer,S20,leveraged
+DHR,Health,S21,long
+CI,Health,S31,leveraged
+W,Internet,S06,long
+BKR,Energy,S18,long
+IVV,Index ETF,S07,long
+CAT,Industrials,S10,long
+SPY,Index ETF,S01,long
+APA,Energy,S33,long
+AAPL,Hardware,S07,long
+TQQQ,Leveraged ETF,S49,long
+PBR,Energy,S22,long
+NOW,Software,S45,long
+TQQQ,Leveraged ETF,S10,long
+BKR,Energy,S43,leveraged
+COR,Health,S33,long
+APO,Financials,S27,long
+VLO,Energy,S11,long
+LOW,Consumer,S29,leveraged
+NBIX,Biotech,S45,leveraged
+TXN,Semis,S09,long
+NEM,Materials,S33,long
+AMD,Semis,D20,leveraged
+LABU,Leveraged ETF,S49,long
+PWR,Industrials,S30,long
+GS,Banks,S01,long
+COST,Consumer,S50,long
+MSFT,Software,S14,leveraged
+HWM,Industrials,S09,long
+NOW,Software,S16,long
+VRT,Hardware,S06,leveraged
+BE,AI infra,D24,leveraged
+PBR,Energy,S42,long
+REGN,Biotech,D14,leveraged
+EWY,Global ETF,S39,long
+LRCX,Semis,S21,long
+DOW,Materials,S46,leveraged
+SPY,Index ETF,S07,long
+BMY,Biotech,S30,leveraged
+XBI,Sector ETF,S21,leveraged
+INTC,Semis,S49,long
+WDC,Hardware,S44,long
+TENB,Software,S31,leveraged
+GOOGL,Internet,S15,leveraged
+SHOP,Software,S49,long
+EQIX,Real estate,S30,leveraged
+XOP,Sector ETF,S11,long
+AVAV,Industrials,S30,long
+MCD,Consumer,S29,leveraged
+AAOI,Hardware,D49,leveraged
+SBUX,Consumer,S21,long
+KHC,Consumer,S46,leveraged
+SOXL,Leveraged ETF,S01,long
+MPC,Energy,S50,leveraged
+RDW,Industrials,S37,long
+VOO,Index ETF,S06,long
+WELL,Real estate,S31,long
+AMAT,Semis,S49,long
+PLTR,Software,D23,leveraged
+HOOD,Crypto stocks,D38,leveraged
+TNA,Leveraged ETF,S09,long
+BE,AI infra,D34,long
+SMCI,Hardware,D24,leveraged
+CRWD,Software,S03,leveraged
+VUG,Index ETF,S37,long
+MPWR,Semis,D22,leveraged
+SNPS,Software,S20,leveraged
+VXX,Leveraged ETF,S20,leveraged
+CLF,Materials,S21,long
+CLSK,Crypto stocks,S01,long
+XOP,Sector ETF,S27,leveraged
+LNG,Energy,S14,long
+IVV,Index ETF,S06,long
+ANET,Hardware,S15,long
+CIBR,Sector ETF,S31,long
+HD,Consumer,S09,long
+LLY,Biotech,S38,long
+ELV,Health,S17,leveraged
+AAPL,Hardware,S24,long
+EWT,Global ETF,S41,long
+CIFR,AI infra,S15,long
+HWM,Industrials,S27,long
+RMBS,Semis,S17,leveraged
+IWF,Index ETF,S22,long
+MOH,Health,S18,leveraged
+CLSK,Crypto stocks,S38,long
+BLK,Financials,S09,long
+TQQQ,Leveraged ETF,D35,long
+AMD,Semis,D37,long
+PANW,Software,S38,long
+GS,Banks,S27,long
+VLO,Energy,S25,leveraged
+KRE,Sector ETF,S15,leveraged
+TER,Semis,D34,long
+LNG,Energy,S21,long
+KKR,Financials,S30,leveraged
+DELL,Hardware,S10,long
+MRNA,Biotech,S15,leveraged
+HWM,Industrials,S32,long
+WDC,Hardware,S27,long
+AAOI,Hardware,S36,long
+NEE,Solar and utilities,S09,long
+XPO,Industrials,S27,long
+SPY,Index ETF,S02,long
+BKNG,Internet,S31,leveraged
+DVN,Energy,S15,long
+TPR,Consumer,D36,long
+TSLL,Leveraged ETF,S18,leveraged
+BA,Industrials,S42,leveraged
+ASML,Semis,S15,leveraged
+NET,Software,D30,long
+INTC,Semis,S10,long
+SPY,Index ETF,S06,long
+TNA,Leveraged ETF,S14,leveraged
+CIFR,AI infra,S16,long
+PBR,Energy,S37,long
+CLS,Hardware,S15,long
+QQQ,Index ETF,S35,leveraged
+SPXU,Leveraged ETF,S14,leveraged
+DUOL,Internet,D41,leveraged
+LOW,Consumer,S01,long
+SOXS,Leveraged ETF,D49,leveraged
+VLO,Energy,S12,leveraged
+EWT,Global ETF,S50,long
+SHOP,Software,S31,long
+CME,Financials,S03,leveraged
+SOXL,Leveraged ETF,D20,long
+ADI,Semis,D24,leveraged
+CSCO,Hardware,S32,long
+FDX,Industrials,S11,long
+NU,Banks,S30,long
+JBL,Hardware,S30,long
+VLO,Energy,S25,long
+SPGI,Financials,S09,long
+ON,Semis,D24,leveraged
+GEN,Software,S10,long
+ARM,Semis,D24,leveraged
+SOXX,Sector ETF,S27,long
+BKR,Energy,S37,long
+HWM,Industrials,S10,long
+STLD,Materials,S19,long
+APA,Energy,S01,long
+FIX,Industrials,S09,long
+RVMD,Biotech,S15,long
+DE,Industrials,S19,leveraged
+TPR,Consumer,S10,long
+XLK,Sector ETF,S39,long
+COP,Energy,S37,long
+SOXX,Sector ETF,S37,long
+GLD,Commodity and crypto ETF,S34,leveraged
+VKTX,Biotech,D23,leveraged
+AVGO,Semis,S30,long
+HCA,Health,S33,long
+GPN,Financials,S30,leveraged
+MSFT,Software,S29,leveraged
+AVGO,Semis,S19,long
+EXPE,Internet,S45,long
+DOCU,Software,D41,leveraged
+BX,Financials,S14,leveraged
+JPM,Banks,D32,leveraged
+TNA,Leveraged ETF,D36,leveraged
+W,Internet,S09,long
+CRWD,Software,S39,long
+SLB,Energy,S10,long
+DLTR,Consumer,S44,leveraged
+SPGI,Financials,S32,long
+ADI,Semis,S09,long
+KRE,Sector ETF,S09,long
+NXPI,Semis,S10,long
+NVDA,Semis,S15,long
+PNC,Banks,S23,leveraged
+HWM,Industrials,S49,leveraged
+BKR,Energy,S29,long
+KR,Consumer,S49,leveraged
+WFC,Banks,S10,long
+REGN,Biotech,D13,leveraged
+MOH,Health,S30,long
+SMR,AI infra,D21,long
+GOOG,Internet,S15,leveraged
+FXI,Global ETF,S18,leveraged
+SCCO,Materials,S33,long
+IWF,Index ETF,S22,leveraged
+PGR,Financials,S30,leveraged
+LNG,Energy,S33,long
+LSCC,Semis,S22,long
+HAL,Energy,S01,long
+SEDG,Solar and utilities,S16,long
+AVGO,Semis,S15,long
+IGV,Sector ETF,S18,long
+EWT,Global ETF,S22,long
+BITO,Commodity and crypto ETF,S06,long
+TSLA,Autos,D35,long
+LUNR,Industrials,D27,leveraged
+DE,Industrials,S02,long
+ARES,Financials,S06,long
+QCOM,Semis,S06,long
+DHI,Real estate,D44,leveraged
+CSCO,Hardware,S33,long
+QLD,Leveraged ETF,S10,long
+LLY,Biotech,S31,long
+TPR,Consumer,S19,long
+LYV,Travel and media,S09,long
+IQV,Health,S42,long
+SNOW,Software,S45,long
+GRAB,Internet,D16,leveraged
+URI,Industrials,D40,leveraged
+PH,Industrials,S12,long
+OSCR,Financials,S33,long
+NBIX,Biotech,D36,leveraged
+DE,Industrials,S43,long
+EWY,Global ETF,S01,long
+DKNG,Internet,S19,long
+NET,Software,S49,long
+LEN,Real estate,S18,long
+TJX,Consumer,S31,long
+AG,Materials,S19,long
+RDW,Industrials,S22,long
+APA,Energy,S43,long
+TNA,Leveraged ETF,D15,leveraged
+LSCC,Semis,S49,long
+APA,Energy,S47,long
+VXX,Leveraged ETF,S45,leveraged
+PLD,Real estate,S10,long
+PANW,Software,S41,long
+MS,Banks,S37,long
+APA,Energy,S21,long
+LYV,Travel and media,D14,leveraged
+ON,Semis,S30,long
+VTI,Index ETF,S06,long
+VXX,Leveraged ETF,D49,leveraged
+AMD,Semis,D37,leveraged
+SOXL,Leveraged ETF,S06,leveraged
+LOW,Consumer,S09,long
+CAVA,Consumer,D48,leveraged
+NVDA,Semis,S38,long
+WDC,Hardware,S25,long
+SOXL,Leveraged ETF,S43,leveraged
+NUE,Materials,S10,leveraged
+GOOGL,Internet,D37,long
+DT,Software,D15,leveraged
+TECL,Leveraged ETF,S35,leveraged
+KR,Consumer,D44,leveraged
+KRE,Sector ETF,S33,long
+AMAT,Semis,D34,leveraged
+NVDL,Leveraged ETF,S14,leveraged
+ONTO,Semis,D39,leveraged
+DE,Industrials,S34,long
+TSLA,Autos,D20,long
+XOP,Sector ETF,S10,long
+FTNT,Software,S29,long
+SITM,Semis,S38,leveraged
+HPE,Hardware,S33,long
+WMB,Energy,S01,long
+ON,Semis,S21,long
+LOW,Consumer,S33,long
+XPO,Industrials,S49,long
+ESTC,Software,S30,long
+GRAB,Internet,S18,long
+JNJ,Biotech,S01,long
+DHR,Health,S49,leveraged
+VUG,Index ETF,S27,long
+TMO,Health,S33,long
+MCHP,Semis,S09,long
+LOW,Consumer,S50,long
+ETN,Industrials,S19,long
+RMBS,Semis,D40,leveraged
+NVDA,Semis,S15,leveraged
+SMH,Sector ETF,S50,long
+UPRO,Leveraged ETF,S15,leveraged
+QCOM,Semis,S33,long
+TMO,Health,S06,long
+HPE,Hardware,S41,long
+GOOG,Internet,D37,long
+PM,Consumer,S06,long
+UPRO,Leveraged ETF,S37,long
+LOW,Consumer,S22,long
+NET,Software,S15,long
+SPXL,Leveraged ETF,S37,long
+BLK,Financials,S10,long
+WDC,Hardware,S22,long
+HAL,Energy,S34,leveraged
+PSX,Energy,S33,long
+XBI,Sector ETF,S14,leveraged
+FCEL,AI infra,D12,long
+TXN,Semis,D21,leveraged
+MPC,Energy,S39,long
+FCX,Materials,S31,leveraged
+CAH,Health,S02,long
+AEM,Materials,S19,long
+QCOM,Semis,S38,long
+SPXL,Leveraged ETF,S15,long
+SNPS,Software,S27,leveraged
+NET,Software,S45,long
+MPWR,Semis,S19,long
+UPRO,Leveraged ETF,S27,long
+DKNG,Internet,S45,leveraged
+GRAB,Internet,S38,long
+SITM,Semis,D35,long
+TXN,Semis,S01,long
+FDX,Industrials,S32,long
+STLD,Materials,S46,long
+RDW,Industrials,S38,long
+WHR,Consumer,S02,leveraged
+FCEL,AI infra,S27,long
+OXY,Energy,S12,leveraged
+LABU,Leveraged ETF,D37,long
+CRL,Health,S21,long
+C,Banks,S44,long
+PBF,Energy,S23,leveraged
+ORCL,Software,D39,leveraged
+DELL,Hardware,S37,long
+BKNG,Internet,S10,long
+VOO,Index ETF,S33,long
+MCD,Consumer,D35,leveraged
+CSCO,Hardware,S07,long
+FIX,Industrials,S49,leveraged
+WFC,Banks,S30,long
+HLT,Travel and media,S38,long
+TJX,Consumer,S30,long
+QLD,Leveraged ETF,S42,long
+FCX,Materials,S34,long
+CEG,AI infra,D24,leveraged
+FIX,Industrials,D34,long
+AEM,Materials,S48,long
+BRK-B,Financials,S33,long
+XBI,Sector ETF,D36,leveraged
+BX,Financials,D16,leveraged
+NOW,Software,D19,leveraged
+VTI,Index ETF,S01,long
+DUOL,Internet,S38,long
+PLTR,Software,S30,leveraged
+VOO,Index ETF,S22,long
+SAP,Global ADRs,S45,long
+PWR,Industrials,S38,long
+HUT,AI infra,S38,long
+SMH,Sector ETF,S09,long
+WELL,Real estate,S27,long
+RMBS,Semis,S33,long
+DIS,Travel and media,S24,long
+PH,Industrials,S39,long
+IVV,Index ETF,S22,long
+SOXX,Sector ETF,S42,long
+HLT,Travel and media,S15,long
+HLT,Travel and media,S14,leveraged
+ICE,Financials,S27,long
+SPXL,Leveraged ETF,S27,long
+ROIV,Biotech,S30,long
+LYFT,Internet,S30,long
+IVV,Index ETF,S32,long
+MU,Semis,D21,long
+TQQQ,Leveraged ETF,S30,long
+ASML,Semis,S09,long
+JBLU,Industrials,D49,leveraged
+ABBV,Biotech,S23,long
+IWF,Index ETF,S39,long
+DIS,Travel and media,D37,leveraged
+MRK,Biotech,S19,leveraged
+REGN,Biotech,S03,leveraged
+FIX,Industrials,S49,long
+SWKS,Semis,D32,long
+MPC,Energy,S47,leveraged
+TWLO,Software,S32,long
+C,Banks,D49,leveraged
+XLK,Sector ETF,S34,long
+KMI,Energy,S30,long
+GEN,Software,D40,leveraged
+LRCX,Semis,S12,long
+APLD,AI infra,S49,long
+XLB,Sector ETF,S18,leveraged
+GEN,Software,S33,long
+CSCO,Hardware,S06,long
+META,Internet,S20,leveraged
+VTI,Index ETF,S33,long
+VTI,Index ETF,S02,long
+GOOG,Internet,S14,leveraged
+VOO,Index ETF,S32,long
+NEE,Solar and utilities,S10,long
+TER,Semis,S50,long
+WMB,Energy,S10,long
+EBAY,Internet,S16,long
+BLK,Financials,S37,leveraged
+SLV,Commodity and crypto ETF,S50,long
+CSCO,Hardware,S01,long
+JCI,Industrials,S15,leveraged
+AMD,Semis,S46,long
+SOFI,Banks,S17,long
+EBAY,Internet,S34,long
+GTLB,Software,S30,leveraged
+DINO,Energy,S29,long
+ASML,Semis,S33,long
+PDD,Internet,D34,leveraged
+DINO,Energy,S22,long
+KLAC,Semis,S22,long
+ETN,Industrials,D39,leveraged
+ZS,Software,S32,long
+MPWR,Semis,D20,leveraged
+CSX,Industrials,S01,long
+PCG,Solar and utilities,S02,long
+SPY,Index ETF,S33,long
+VTI,Index ETF,S07,long
+AMD,Semis,D22,long
+APA,Energy,S49,long
+JBL,Hardware,S27,long
+NET,Software,S38,leveraged
+CAH,Health,S31,long
+CF,Materials,S49,long
+LLY,Biotech,S16,long
+HD,Consumer,S01,long
+TNA,Leveraged ETF,S15,long
+TMO,Health,S02,leveraged
+PWR,Industrials,S14,long
+PG,Consumer,S21,leveraged
+GME,Consumer,S01,long
+TT,Industrials,S01,long
+ASML,Semis,S01,long
+CRM,Software,D48,leveraged
+PSX,Energy,S29,long
+CRWD,Software,D30,long
+TOST,Software,S32,long
+NET,Software,D33,long
+HL,Materials,S50,long
+TEAM,Software,D14,leveraged
+WMB,Energy,S09,long
+URI,Industrials,S16,long
+HL,Materials,S31,long
+MRK,Biotech,S20,leveraged
+SAP,Global ADRs,S49,leveraged
+TTD,Software,S18,long
+ABBV,Biotech,S46,leveraged
+MA,Financials,S31,leveraged
+SPY,Index ETF,S32,long
+VRTX,Biotech,S20,leveraged
+CIBR,Sector ETF,S42,long
+ASTS,Industrials,D21,long
+SPY,Index ETF,S22,long
+AKAM,Software,D20,leveraged
+COIN,Crypto stocks,D07,long
+CVX,Energy,S42,long
+MNST,Consumer,S32,long
+GME,Consumer,S22,long
+CSX,Industrials,S33,long
+BKR,Energy,S10,long
+ALB,Autos,S34,long
+QQQ,Index ETF,S41,long
+SMH,Sector ETF,S24,long
+SE,Internet,D36,leveraged
+EFA,Global ETF,S18,leveraged
+UPRO,Leveraged ETF,S49,long
+LSCC,Semis,S32,long
+COST,Consumer,S23,leveraged
+MRNA,Biotech,S26,long
+UPRO,Leveraged ETF,S32,leveraged
+PWR,Industrials,S19,long
+FCX,Materials,S02,long
+XOP,Sector ETF,S06,long
+EWY,Global ETF,S34,long
+XLI,Sector ETF,S35,long
+TEAM,Software,S42,long
+U,Software,S27,long
+AMKR,Semis,S50,long
+RTX,Industrials,S33,long
+TWLO,Software,S24,long
+GLW,Hardware,S16,long
+ABNB,Internet,S30,long
+ASML,Semis,S34,long
+FTNT,Software,S02,long
+SNOW,Software,D50,long
+CLF,Materials,S10,long
+IVV,Index ETF,S33,long
+VXX,Leveraged ETF,D31,long
+FLEX,Hardware,S37,long
+MP,Materials,D49,long
+INTC,Semis,D23,leveraged
+MOS,Materials,S38,long
+MDB,Software,S49,long
+IONQ,Hardware,D21,long
+VZ,Travel and media,S44,leveraged
+EWZ,Global ETF,D16,leveraged
+CRWD,Software,S24,long
+PHM,Real estate,S35,long
+CMCSA,Travel and media,S21,leveraged
+NBIX,Biotech,S21,leveraged
+OXY,Energy,S33,long
+ALB,Autos,D32,long
+JBL,Hardware,S21,long
+LEN,Real estate,S30,long
+EBAY,Internet,S35,leveraged
+NOK,Hardware,S32,long
+KO,Consumer,D16,leveraged
+INTU,Software,S17,leveraged
+ETN,Industrials,S32,long
+OKTA,Software,D34,long
+AG,Materials,S38,long
+BRK-B,Financials,S07,long
+PLD,Real estate,S14,leveraged
+GME,Consumer,S37,long
+GILD,Biotech,S33,long
+MP,Materials,D35,long
+DXCM,Health,S39,long
+QQQ,Index ETF,S33,leveraged
+ADBE,Software,D37,leveraged
+FLEX,Hardware,S15,long
+EQT,Energy,S30,long
+SITM,Semis,S14,leveraged
+VOO,Index ETF,S02,long
+VTI,Index ETF,S22,long
+XOP,Sector ETF,S33,long
+RCL,Travel and media,S47,long
+LYFT,Internet,D35,long
+CCJ,AI infra,D32,leveraged
+JNJ,Biotech,S10,long
+MU,Semis,S36,leveraged
+HWM,Industrials,S33,long
+FCEL,AI infra,S15,leveraged
+NVDA,Semis,S50,leveraged
+NVTS,Semis,S16,long
+PLTR,Software,S50,long
+SWKS,Semis,S22,leveraged
+IVV,Index ETF,S50,long
+DUOL,Internet,S16,long
+RBLX,Internet,S46,leveraged
+UNH,Health,S30,long
+NXT,Solar and utilities,S49,long
+PL,Industrials,S15,long
+HWM,Industrials,S31,long
+FLEX,Hardware,S06,long
+APO,Financials,D49,leveraged
+ALL,Financials,S10,long
+SPXL,Leveraged ETF,S43,leveraged
+CIFR,AI infra,D50,long
+TRV,Financials,S34,long
+IVV,Index ETF,S02,long
+META,Internet,D23,leveraged
+KO,Consumer,S30,leveraged
+NVDA,Semis,S43,leveraged
+PH,Industrials,S42,long
+SITM,Semis,S14,long
+MCO,Financials,D32,leveraged
+FTNT,Software,D15,leveraged
+HLT,Travel and media,S19,long
+ROK,Industrials,S15,leveraged
+DIS,Travel and media,S50,long
+PWR,Industrials,S09,long
+BURL,Consumer,S46,leveraged
+ENPH,Solar and utilities,S16,long
+WELL,Real estate,S01,long
+PM,Consumer,S01,long
+MNST,Consumer,S09,long
+OXY,Energy,S34,long
+UBER,Internet,S31,long
+LIN,Materials,S14,leveraged
+EQIX,Real estate,S44,leveraged
+CSCO,Hardware,S02,long
+RVMD,Biotech,D17,leveraged
+GLW,Hardware,S32,long
+SMR,AI infra,S32,leveraged
+LYFT,Internet,D39,leveraged
+GLD,Commodity and crypto ETF,S50,long
+FTNT,Software,S04,long
+IBKR,Financials,S22,long
+SLV,Commodity and crypto ETF,S39,long
+DIS,Travel and media,S33,long
+NEM,Materials,D44,leveraged
+NUE,Materials,S24,long
+MELI,Internet,S46,leveraged
+DXCM,Health,S31,long
+DINO,Energy,S31,long
+COST,Consumer,S24,leveraged
+TTWO,Travel and media,S30,long
+XPO,Industrials,S19,long
+CSCO,Hardware,S26,long
+NU,Banks,S18,long
+PFE,Biotech,S46,leveraged
+TOST,Software,S16,long
+MS,Banks,S16,long
+GEN,Software,S39,long
+CAH,Health,S22,long
+MS,Banks,S06,long
+ENTG,Semis,D21,leveraged
+TWLO,Software,S22,long
+FISV,Financials,S02,leveraged
+DDOG,Software,S32,long
+MPWR,Semis,S38,long
+TDG,Industrials,S09,long
+UPRO,Leveraged ETF,S11,long
+RKLB,Industrials,D41,leveraged
+DOCU,Software,S20,leveraged
+HD,Consumer,D31,long
+KMI,Energy,S09,long
+WDAY,Software,D17,leveraged
+SOXX,Sector ETF,S26,long
+QLD,Leveraged ETF,S07,leveraged
+HPE,Hardware,S06,long
+LLY,Biotech,S21,long
+ESTC,Software,S33,long
+C,Banks,S37,long
+CMI,Industrials,S32,long
+TNA,Leveraged ETF,D36,long
+BRK-B,Financials,S09,long
+BRK-B,Financials,S06,long
+QLD,Leveraged ETF,S09,long
+CDNS,Software,S18,leveraged
+CPNG,Consumer,S27,leveraged
+IREN,AI infra,S44,long
+BE,AI infra,S34,long
+SPOT,Internet,S49,long
+DINO,Energy,S32,long
+LUNR,Industrials,D32,long
+AEP,Solar and utilities,S39,long
+IWF,Index ETF,S27,long
+LSCC,Semis,D34,long
+HD,Consumer,S24,leveraged
+XLK,Sector ETF,S06,leveraged
+ZS,Software,S11,long
+RIG,Energy,S30,leveraged
+SOXL,Leveraged ETF,D23,leveraged
+FLEX,Hardware,D39,leveraged
+LMT,Industrials,S10,long
+CORZ,AI infra,D50,long
+LYV,Travel and media,S21,long
+RBLX,Internet,S49,leveraged
+IONQ,Hardware,S09,leveraged
+SPY,Index ETF,S35,long
+UBER,Internet,S15,leveraged
+WFC,Banks,S38,long
+TZA,Leveraged ETF,S15,leveraged
+HLT,Travel and media,S09,long
+XLK,Sector ETF,S10,long
+TGT,Consumer,S26,long
+ULTA,Consumer,S32,long
+SLB,Energy,S18,leveraged
+XEL,Solar and utilities,S47,leveraged
+CBOE,Financials,S09,long
+ESTC,Software,D22,leveraged
+JCI,Industrials,S10,long
+SPXL,Leveraged ETF,S02,leveraged
+TER,Semis,S34,long
+COR,Health,S15,long
+CAT,Industrials,S02,leveraged
+COST,Consumer,S34,long
+TT,Industrials,S37,long
+ADI,Semis,S19,long
+GOOG,Internet,D31,long
+CARR,Industrials,D48,leveraged
+XLV,Sector ETF,S42,long
+UMC,Semis,S44,long
+FCX,Materials,S33,long
+WMT,Consumer,S30,leveraged
+CMCSA,Travel and media,S15,leveraged
+CRM,Software,D22,leveraged
+FTNT,Software,S15,leveraged
+HAL,Energy,S31,long
+GLD,Commodity and crypto ETF,D19,leveraged
+CELH,Consumer,S19,long
+WFC,Banks,S42,long
+GILD,Biotech,S07,long
+QCOM,Semis,D32,long
+AFRM,Banks,D43,long
+GOOGL,Internet,D31,long
+ABBV,Biotech,S50,long
+EWT,Global ETF,S07,long
+RVMD,Biotech,S31,long
+CRL,Health,S44,long
+VRTX,Biotech,D32,leveraged
+SOXX,Sector ETF,S07,leveraged
+GLW,Hardware,D20,long
+GOOG,Internet,S49,leveraged
+GDX,Sector ETF,S33,long
+HWM,Industrials,S16,long
+GILD,Biotech,S34,long
+XPO,Industrials,S21,long
+TSLL,Leveraged ETF,D20,long
+STLD,Materials,S14,leveraged
+SAP,Global ADRs,S02,long
+CRM,Software,S40,leveraged
+MDB,Software,S38,long
+LRCX,Semis,S19,long
+PG,Consumer,D17,leveraged
+VFC,Consumer,D32,long
+MO,Consumer,S09,long
+IBB,Sector ETF,S16,leveraged
+PANW,Software,S47,long
+EWT,Global ETF,S10,long
+KLAC,Semis,S15,long
+XBI,Sector ETF,S43,long
+GRAB,Internet,S30,long
+SO,Solar and utilities,S41,leveraged
+NEM,Materials,S49,long
+XLF,Sector ETF,S42,long
+COST,Consumer,D28,leveraged
+CIEN,Hardware,D34,long
+CSX,Industrials,S02,long
+CDNS,Software,S20,leveraged
+AFRM,Banks,D49,leveraged
+MSFT,Software,S01,long
+EWT,Global ETF,S24,long
+CBOE,Financials,D34,long
+MRNA,Biotech,S30,long
+VALE,Materials,S28,leveraged
+IOT,Software,D40,leveraged
+LSCC,Semis,S14,long
+EL,Consumer,S38,long
+SOXL,Leveraged ETF,S15,leveraged
+BKR,Energy,S26,leveraged
+ADBE,Software,D23,leveraged
+S,Software,S19,long
+USO,Commodity and crypto ETF,S22,long
+LABU,Leveraged ETF,S14,long
+NEE,Solar and utilities,S22,long
+ARM,Semis,D21,long
+VALE,Materials,S39,long
+NFLX,Internet,S06,leveraged
+LABU,Leveraged ETF,S14,leveraged
+LEN,Real estate,D38,leveraged
+NOW,Software,S49,long
+CRL,Health,S35,long
+CSCO,Hardware,S34,long
+URI,Industrials,D43,leveraged
+META,Internet,D24,leveraged
+COP,Energy,S38,long
+XLK,Sector ETF,S09,long
+QQQ,Index ETF,S37,long
+PWR,Industrials,S12,long
+SOXX,Sector ETF,D34,long
+ABNB,Internet,S18,leveraged
+MU,Semis,S16,long
+CRDO,Semis,S38,long
+IGV,Sector ETF,S50,long
+STLD,Materials,S37,long
+ANF,Consumer,S10,long
+AAL,Industrials,D44,leveraged
+MARA,Crypto stocks,S41,leveraged
+CMG,Consumer,S09,long
+VALE,Materials,S03,leveraged
+FCEL,AI infra,D06,long
+AMGN,Biotech,S09,long
+AMAT,Semis,S16,long
+STLD,Materials,S30,long
+OXY,Energy,S32,long
+CRM,Software,D40,leveraged
+TXN,Semis,S10,long
+CRWD,Software,S10,long
+VTI,Index ETF,S32,long
+DLTR,Consumer,D32,leveraged
+EWY,Global ETF,S22,leveraged
+ADBE,Software,D21,leveraged
+GDX,Sector ETF,S19,long
+IONQ,Hardware,D32,long
+LIN,Materials,S45,leveraged
+HWM,Industrials,S41,long
+TSM,Semis,S16,long
+WDC,Hardware,S39,long
+SLV,Commodity and crypto ETF,S32,long
+KEYS,Hardware,S32,long
+TENB,Software,S15,long
+ETN,Industrials,S15,long
+MA,Financials,S19,leveraged
+REGN,Biotech,D15,leveraged
+SOXL,Leveraged ETF,D19,leveraged
+APLD,AI infra,S39,long
+TT,Industrials,S21,long
+AEHR,Semis,S33,long
+BRK-B,Financials,S34,long
+AMD,Semis,S49,long
+DT,Software,S16,long
+SEDG,Solar and utilities,S15,long
+GS,Banks,S14,leveraged
+ONTO,Semis,S14,long
+ABNB,Internet,D38,leveraged
+QLD,Leveraged ETF,S24,leveraged
+CLSK,Crypto stocks,S50,long
+KKR,Financials,S01,long
+COP,Energy,S42,long
+ESTC,Software,S17,leveraged
+NFLX,Internet,D21,leveraged
+ADSK,Software,S45,leveraged
+GEN,Software,S42,long
+BBY,Consumer,S15,leveraged
+DELL,Hardware,S21,long
+MOS,Materials,S14,leveraged
+COIN,Crypto stocks,D44,long
+SO,Solar and utilities,S09,long
+SPXL,Leveraged ETF,S30,leveraged
+VXX,Leveraged ETF,S16,leveraged
+W,Internet,D21,long
+SE,Internet,D37,long
+GLW,Hardware,S49,long
+SNOW,Software,S30,leveraged
+MARA,Crypto stocks,S44,long
+GLD,Commodity and crypto ETF,S01,long
+EBAY,Internet,S01,long
+IQV,Health,S21,long
+JNJ,Biotech,S06,long
+PM,Consumer,S33,long
+MU,Semis,S27,long
+GDXJ,Sector ETF,S50,long
+FLEX,Hardware,S14,long
+SPOT,Internet,S16,long
+AKAM,Software,S20,leveraged
+GLD,Commodity and crypto ETF,S11,long
+MAR,Travel and media,S22,long
+AFRM,Banks,D09,long
+NEE,Solar and utilities,S37,long
+ONON,Consumer,S49,long
+DUK,Solar and utilities,S42,long
+C,Banks,S38,long
+MO,Consumer,S41,long
+AAL,Industrials,D41,leveraged
+XLK,Sector ETF,S41,long
+LRCX,Semis,S01,long
+COHR,Semis,S16,long
+GTLB,Software,S46,long
+SMH,Sector ETF,D34,long
+UPRO,Leveraged ETF,S02,leveraged
+PGR,Financials,S38,long
+ETSY,Internet,S21,long
+PBF,Energy,S47,long
+PHM,Real estate,S09,long
+PWR,Industrials,S49,long
+SHOP,Software,D40,leveraged
+NEM,Materials,S19,long
+OSCR,Financials,S23,long
+PG,Consumer,S21,long
+TPR,Consumer,S15,long
+JCI,Industrials,S16,long
+GS,Banks,S15,leveraged
+AMAT,Semis,D49,leveraged
+DLTR,Consumer,S49,leveraged
+TENB,Software,S18,long
+WDC,Hardware,S49,long
+AAPL,Hardware,D31,long
+EQT,Energy,D16,long
+S,Software,S40,leveraged
+GEN,Software,S01,long
+VST,AI infra,S38,long
+CMG,Consumer,S39,long
+EWY,Global ETF,S37,long
+RDW,Industrials,S32,long
+TXN,Semis,S11,long
+MSTR,Crypto stocks,S32,leveraged
+LRCX,Semis,S38,long
+JNJ,Biotech,S41,leveraged
+SOXL,Leveraged ETF,S08,leveraged
+XLE,Sector ETF,S42,long
+CIBR,Sector ETF,S06,long
+ON,Semis,S39,long
+HLT,Travel and media,S49,leveraged
+GDXJ,Sector ETF,S19,long
+NVDA,Semis,S41,leveraged
+CRWD,Software,S45,long
+ILMN,Health,S23,long
+STLD,Materials,S22,long
+GDX,Sector ETF,D34,long
+FCEL,AI infra,S15,long
+SPXL,Leveraged ETF,S26,leveraged
+FSLR,Solar and utilities,D15,leveraged
+CF,Materials,S37,long
+WELL,Real estate,S49,long
+AEP,Solar and utilities,S22,long
+ZM,Software,D35,leveraged
+GLD,Commodity and crypto ETF,S32,long
+DINO,Energy,S21,long
+CMG,Consumer,S27,long
+MRK,Biotech,S30,long
+CBOE,Financials,S10,long
+CB,Financials,S09,long
+GLD,Commodity and crypto ETF,D20,leveraged
+DVN,Energy,S01,long
+XPO,Industrials,S15,long
+ODFL,Industrials,S31,long
+A,Health,S42,long
+PH,Industrials,S10,long
+DLTR,Consumer,S43,leveraged
+CSCO,Hardware,S03,long
+CSCO,Hardware,S50,long
+NUE,Materials,S34,long
+DDOG,Software,S42,long
+COP,Energy,S19,long
+ALL,Financials,S32,long
+AMAT,Semis,D34,long
+SHOP,Software,S01,long
+HSY,Consumer,S19,leveraged
+OXY,Energy,S50,long
+CIBR,Sector ETF,S30,long
+EOG,Energy,S38,long
+ABBV,Biotech,S31,leveraged
+MP,Materials,S21,long
+EQT,Energy,S33,long
+MCK,Health,S37,long
+BKNG,Internet,S44,long
+DELL,Hardware,S22,long
+FDX,Industrials,S37,long
+XLE,Sector ETF,S34,long
+PLTR,Software,S20,leveraged
+EOG,Energy,S10,long
+SMH,Sector ETF,S11,long
+APH,Hardware,S31,long
+MU,Semis,D35,leveraged
+DIS,Travel and media,S41,long
+XOM,Energy,S50,long
+EMR,Industrials,S09,long
+DE,Industrials,S03,long
+ARES,Financials,S35,leveraged
+QQQ,Index ETF,S12,leveraged
+QLD,Leveraged ETF,S27,leveraged
+EFA,Global ETF,S14,leveraged
+C,Banks,S21,long
+RVMD,Biotech,D37,long
+ONTO,Semis,D39,long
+EWT,Global ETF,S37,long
+PSX,Energy,S24,long
+NXT,Solar and utilities,D32,leveraged
+F,Autos,S14,leveraged
+JCI,Industrials,S16,leveraged
+UVXY,Leveraged ETF,D37,leveraged
+MSFT,Software,S15,leveraged
+COHR,Semis,S15,long
+DE,Industrials,S42,long
+SOXL,Leveraged ETF,D07,long
+ARM,Semis,D40,leveraged
+MCO,Financials,S44,long
+CMI,Industrials,S16,long
+EMR,Industrials,S32,long
+MMM,Industrials,S39,long
+PCG,Solar and utilities,S10,long
+FSLR,Solar and utilities,S50,long
+CIBR,Sector ETF,S09,long
+BRK-B,Financials,S37,long
+RXRX,Biotech,D15,long
+EWT,Global ETF,S12,long
+DINO,Energy,S50,long
+AEM,Materials,S11,long
+AEP,Solar and utilities,S09,long
+HLT,Travel and media,S16,long
+XPO,Industrials,S07,long
+GDX,Sector ETF,D23,leveraged
+VTV,Index ETF,S34,long
+CVX,Energy,S32,long
+HUBS,Software,S45,leveraged
+VALE,Materials,S06,leveraged
+CLSK,Crypto stocks,S33,long
+SE,Internet,S30,long
+SYK,Health,S46,leveraged
+QBTS,Hardware,S18,leveraged
+VRTX,Biotech,D36,long
+ROK,Industrials,S21,long
+KO,Consumer,D15,leveraged
+NTAP,Hardware,S39,long
+TRV,Financials,S21,long
+EWZ,Global ETF,S30,long
+AEHR,Semis,S46,long
+VTI,Index ETF,S34,leveraged
+GS,Banks,S50,long
+UPRO,Leveraged ETF,S26,leveraged
+FDX,Industrials,S02,long
+GLD,Commodity and crypto ETF,S33,long
+HLT,Travel and media,S44,long
+VUG,Index ETF,S11,long
+ELV,Health,S31,leveraged
+TXN,Semis,S06,long
+EQT,Energy,D15,long
+NUE,Materials,D23,leveraged
+IGV,Sector ETF,S17,leveraged
+TEAM,Software,S24,long
+CHTR,Travel and media,D33,long
+EXPE,Internet,S15,long
+OKTA,Software,S47,long
+RKT,Real estate,S48,long
+ILMN,Health,S50,long
+NEM,Materials,S44,long
+PM,Consumer,S39,long
+META,Internet,S09,long
+HD,Consumer,S45,long
+QCOM,Semis,S19,long
+ILMN,Health,S02,leveraged
+ROK,Industrials,D36,long
+STX,Hardware,S45,long
+HUM,Health,S30,leveraged
+STX,Hardware,S48,long
+FDX,Industrials,S22,long
+FTNT,Software,D15,long
+ROK,Industrials,S15,long
+GLD,Commodity and crypto ETF,S50,leveraged
+QCOM,Semis,S50,long
+EQIX,Real estate,S35,long
+PCOR,Software,D43,leveraged
+ALL,Financials,S21,long
+META,Internet,S31,long
+XLF,Sector ETF,S37,long
+MU,Semis,D22,long
+EWT,Global ETF,S25,long
+PWR,Industrials,S10,long
+JNJ,Biotech,S09,long
+EQIX,Real estate,S15,leveraged
+ICE,Financials,S37,long
+EQT,Energy,D17,leveraged
+CNC,Health,S30,long
+IQV,Health,S33,long
+CMG,Consumer,S22,long
+CLS,Hardware,S19,long
+NVDA,Semis,S14,long
+NU,Banks,S45,leveraged
+TLT,Bond and currency ETF,D36,leveraged
+WDAY,Software,S30,long
+BBY,Consumer,D38,leveraged
+OSCR,Financials,S07,long
+HPE,Hardware,D17,leveraged
+LRCX,Semis,S46,long
+NU,Banks,D18,leveraged
+ABBV,Biotech,S07,long
+HON,Industrials,S20,leveraged
+BKNG,Internet,S21,long
+FTNT,Software,D31,long
+ADI,Semis,D23,leveraged
+WELL,Real estate,S21,long
+LABD,Leveraged ETF,D35,leveraged
+FDX,Industrials,S07,long
+COR,Health,S34,long
+OKTA,Software,S46,long
+FANG,Energy,S16,long
+F,Autos,S42,long
+HUM,Health,S10,long
+PHM,Real estate,S10,long
+GOOGL,Internet,S39,long
+HWM,Industrials,S14,long
+WM,Industrials,S01,long
+GE,Industrials,S49,leveraged
+EL,Consumer,S18,leveraged
+HUT,AI infra,S39,long
+HCA,Health,S44,long
+ISRG,Health,S50,long
+MS,Banks,S33,long
+APA,Energy,S16,long
+AMAT,Semis,S11,long
+DINO,Energy,S06,leveraged
+EQT,Energy,D14,long
+PH,Industrials,S32,long
+DLTR,Consumer,D22,leveraged
+TJX,Consumer,S09,long
+NEE,Solar and utilities,S32,long
+PANW,Software,S42,long
+MCD,Consumer,S42,long
+MNST,Consumer,S22,long
+AAL,Industrials,S19,leveraged
+ETN,Industrials,S14,leveraged
+IWM,Index ETF,S16,leveraged
+MSFT,Software,S49,leveraged
+SAP,Global ADRs,S37,long
+NUE,Materials,D16,leveraged
+DAL,Industrials,S06,long
+TZA,Leveraged ETF,D34,long
+EL,Consumer,D36,long
+JPM,Banks,S16,leveraged
+SHOP,Software,D15,leveraged
+CMCSA,Travel and media,S21,long
+DXCM,Health,S21,long
+LYFT,Internet,S49,long
+URI,Industrials,S19,long
+CVX,Energy,S09,long
+HUM,Health,S31,long
+TT,Industrials,S49,long
+KEYS,Hardware,S45,long
+XLE,Sector ETF,S03,long
+HAL,Energy,S17,leveraged
+BE,AI infra,S49,long
+SCHD,Index ETF,S37,long
+ALL,Financials,S49,long
+MCO,Financials,S10,long
+GILD,Biotech,S18,leveraged
+S,Software,D34,long
+TSLL,Leveraged ETF,S30,long
+SMCI,Hardware,S49,long
+STLD,Materials,S39,long
+PHM,Real estate,D34,long
+OKTA,Software,S21,leveraged
+NOC,Industrials,S19,long
+DLTR,Consumer,S22,long
+BABA,Internet,S48,leveraged
+CEG,AI infra,S31,long
+JNJ,Biotech,S27,long
+MPC,Energy,S46,long
+FDX,Industrials,S12,long
+MU,Semis,S49,leveraged
+COP,Energy,S25,long
+OXY,Energy,S01,long
+KLAC,Semis,D24,leveraged
+GTLB,Software,S31,long
+NFLX,Internet,S33,long
+IGV,Sector ETF,S34,leveraged
+AMD,Semis,S16,long
+SMCI,Hardware,D23,long
+ESTC,Software,S49,long
+SOXX,Sector ETF,S50,long
+QLD,Leveraged ETF,S29,leveraged
+CNC,Health,S16,long
+VLO,Energy,S29,long
+TTWO,Travel and media,S15,long
+BA,Industrials,D23,leveraged
+ARES,Financials,S15,long
+QQQM,Index ETF,S35,long
+SCHD,Index ETF,S09,long
+DHR,Health,S45,long
+SPY,Index ETF,S27,long
+AMZN,Internet,S46,long
+STLD,Materials,S44,long
+NFLX,Internet,S22,long
+SMH,Sector ETF,S37,long
+URI,Industrials,S23,long
+CF,Materials,S27,long
+AMAT,Semis,S01,long
+RTX,Industrials,S22,long
+AFRM,Banks,S22,long
+VOO,Index ETF,S27,long
+AMGN,Biotech,D32,leveraged
+SCHW,Banks,S24,long
+COP,Energy,S22,long
+HOOD,Crypto stocks,S16,long
+KR,Consumer,S16,long
+LMT,Industrials,S11,long
+GDX,Sector ETF,S38,long
+FSLR,Solar and utilities,S18,long
+BRK-B,Financials,S14,leveraged
+AEP,Solar and utilities,S06,long
+PHM,Real estate,S49,leveraged
+DIS,Travel and media,S23,long
+APO,Financials,S33,long
+COR,Health,S14,leveraged
+TSLA,Autos,S15,long
+LSCC,Semis,D20,long
+KHC,Consumer,D19,leveraged
+CSCO,Hardware,S43,long
+XLE,Sector ETF,S01,long
+ROIV,Biotech,S21,long
+PYPL,Financials,D34,long
+A,Health,S06,long
+FDX,Industrials,S23,long
+SOXS,Leveraged ETF,D19,leveraged
+ICE,Financials,S10,long
+HAL,Energy,D16,long
+SCHW,Banks,S06,long
+AAPL,Hardware,S30,leveraged
+SPXL,Leveraged ETF,S11,long
+DAL,Industrials,S45,leveraged
+PNC,Banks,S25,leveraged
+ANET,Hardware,S16,long
+COR,Health,S01,long
+XLY,Sector ETF,S19,long
+ROK,Industrials,D37,long
+TEAM,Software,S39,long
+KRE,Sector ETF,S09,leveraged
+PLTR,Software,D47,long
+VOO,Index ETF,S26,long
+TMO,Health,S07,long
+PM,Consumer,S21,long
+GEN,Software,S32,long
+SITM,Semis,S45,long
+XLB,Sector ETF,S14,leveraged
+TXN,Semis,S16,long
+SAP,Global ADRs,S21,long
+PH,Industrials,S19,long
+ADI,Semis,S20,leveraged
+TTWO,Travel and media,S18,leveraged
+HD,Consumer,S37,long
+NEE,Solar and utilities,S01,long
+MRNA,Biotech,S29,long
+SPY,Index ETF,S37,long
+CRL,Health,S02,long
+ANET,Hardware,D19,long
+PBR,Energy,S23,long
+RBLX,Internet,S49,long
+HD,Consumer,S33,long
+VST,AI infra,D22,leveraged
+ROIV,Biotech,S46,long
+TNA,Leveraged ETF,S21,long
+VOO,Index ETF,S37,long
+XLF,Sector ETF,S39,long
+VTI,Index ETF,S35,long
+TTWO,Travel and media,S30,leveraged
+BAC,Banks,S22,leveraged
+CIFR,AI infra,S45,long
+XLU,Sector ETF,S10,long
+ICE,Financials,S39,long
+EOG,Energy,S03,long
+QLYS,Software,S21,long
+ROK,Industrials,D36,leveraged
+KEYS,Hardware,S10,long
+SPGI,Financials,S15,leveraged
+LRCX,Semis,S15,long
+IBM,Financials,S38,long
+LMT,Industrials,S02,long
+PDD,Internet,D34,long
+MPWR,Semis,D22,long
+SMH,Sector ETF,S15,leveraged
+ORCL,Software,S46,long
+RSP,Index ETF,S37,long
+RSP,Index ETF,S22,long
+DOCU,Software,S03,long
+XLK,Sector ETF,S42,long
+SPXL,Leveraged ETF,S15,leveraged
+CIBR,Sector ETF,S32,long
+LRCX,Semis,S16,long
+HD,Consumer,S07,long
+LSCC,Semis,S24,long
+SE,Internet,S27,long
+SYK,Health,S15,leveraged
+ETN,Industrials,S49,leveraged
+OXY,Energy,S08,leveraged
+FLEX,Hardware,S01,long
+STX,Hardware,S23,leveraged
+TSLL,Leveraged ETF,D36,long
+BRK-B,Financials,S01,long
+TEAM,Software,D14,long
+MP,Materials,D34,long
+FSLY,Software,S41,long
+KO,Consumer,S09,long
+TGT,Consumer,D16,leveraged
+IBIT,Commodity and crypto ETF,D46,leveraged
+JCI,Industrials,S21,long
+TOST,Software,D17,leveraged
+HPE,Hardware,S21,long
+PHM,Real estate,S31,long
+SMH,Sector ETF,S26,long
+OSCR,Financials,S50,long
+MSTR,Crypto stocks,D32,long
+DVN,Energy,S14,long
+EFA,Global ETF,S33,long
+GIS,Consumer,D16,leveraged
+KRE,Sector ETF,S35,long
+FIX,Industrials,S50,leveraged
+IVV,Index ETF,S37,long
+ZS,Software,D22,long
+IBB,Sector ETF,S07,long
+SITM,Semis,S15,long
+SOXX,Sector ETF,S20,long
+CAT,Industrials,S39,leveraged
+MSFT,Software,S33,long
+EBAY,Internet,S22,long
+TNA,Leveraged ETF,S16,long
+MP,Materials,D36,long
+IVV,Index ETF,S27,long
+DE,Industrials,S48,long
+GPN,Financials,D21,leveraged
+CRL,Health,S41,long
+GILD,Biotech,S02,long
+ABBV,Biotech,S06,long
+BE,AI infra,D22,long
+SNAP,Internet,S27,long
+LSCC,Semis,D24,leveraged
+AEM,Materials,S40,leveraged
+RVMD,Biotech,D15,long
+AEM,Materials,S37,long
+SOXS,Leveraged ETF,D20,leveraged
+SCHD,Index ETF,S27,long
+DG,Consumer,D35,leveraged
+PNC,Banks,S42,long
+PNC,Banks,S23,long
+PBF,Energy,S24,long
+CRM,Software,D18,leveraged
+COR,Health,S16,long
+RIG,Energy,S34,long
+FTNT,Software,D49,leveraged
+ANF,Consumer,S15,long
+HD,Consumer,S31,long
+IBKR,Financials,D17,leveraged
+DAL,Industrials,D36,long
+CRM,Software,D24,leveraged
+SOXX,Sector ETF,S15,long
+MCO,Financials,D34,long
+XOM,Energy,S34,long
+DUK,Solar and utilities,S31,long
+CME,Financials,S02,long
+IWM,Index ETF,S21,long
+GEN,Software,S27,long
+AMGN,Biotech,S32,long
+ALB,Autos,D20,long
+NBIX,Biotech,S14,long
+AXP,Financials,S14,leveraged
+BITX,Leveraged ETF,S13,leveraged
+F,Autos,S10,long
+CMI,Industrials,S50,leveraged
+TJX,Consumer,S14,leveraged
+KO,Consumer,S06,long
+ON,Semis,S20,long
+QCOM,Semis,S37,long
+EWY,Global ETF,S50,long
+LRCX,Semis,S39,long
+XOM,Energy,S09,long
+CSX,Industrials,S27,long
+ARES,Financials,S27,long
+TRV,Financials,S09,long
+LYV,Travel and media,S15,leveraged
+ALL,Financials,S35,long
+XLF,Sector ETF,D36,leveraged
+HL,Materials,S30,long
+BITO,Commodity and crypto ETF,S10,long
+SMH,Sector ETF,S42,long
+EWY,Global ETF,S11,long
+SOXS,Leveraged ETF,D21,long
+KR,Consumer,S31,long
+EFA,Global ETF,S39,long
+FOXA,Travel and media,S31,long
+MPWR,Semis,D21,long
+EBAY,Internet,S15,long
+EWY,Global ETF,S26,long
+SITM,Semis,S30,long
+RCL,Travel and media,S30,long
+AMAT,Semis,S26,leveraged
+FOXA,Travel and media,D40,leveraged
+IP,Materials,D44,leveraged
+PANW,Software,S14,leveraged
+VFC,Consumer,D44,leveraged
+TSLL,Leveraged ETF,D32,long
+DE,Industrials,S11,long
+TNA,Leveraged ETF,D40,leveraged
+VUG,Index ETF,S34,leveraged
+AXP,Financials,D35,leveraged
+TEAM,Software,S09,long
+USO,Commodity and crypto ETF,S43,leveraged
+WELL,Real estate,S24,long
+TOST,Software,S18,long
+TOST,Software,S31,long
+JPM,Banks,S34,long
+INTC,Semis,D19,long
+PCAR,Industrials,S16,long
+IONQ,Hardware,D23,long
+VFC,Consumer,D32,leveraged
+BIIB,Biotech,D35,leveraged
+URI,Industrials,D20,long
+PCAR,Industrials,S23,long
+SCCO,Materials,S31,long
+HD,Consumer,S32,long
+CAH,Health,S16,leveraged
+USB,Banks,S24,long
+EWT,Global ETF,S25,leveraged
+EBAY,Internet,S27,long
+DECK,Consumer,D44,leveraged
+TOST,Software,D35,leveraged
+NXPI,Semis,S02,long
+DINO,Energy,S01,long
+TWLO,Software,S15,long
+IOT,Software,D43,leveraged
+IVV,Index ETF,S26,long
+REGN,Biotech,S34,long
+TSLA,Autos,D22,leveraged
+TSLA,Autos,S31,long
+PSX,Energy,S50,long
+ROST,Consumer,S33,long
+LOW,Consumer,S42,long
+TGT,Consumer,S06,long
+AEM,Materials,S02,long
+VXX,Leveraged ETF,S38,leveraged
+SPY,Index ETF,S38,long
+DVN,Energy,S19,long
+DOCU,Software,S32,long
+VUG,Index ETF,S31,long
+ETN,Industrials,S49,long
+TJX,Consumer,S19,long
+GLD,Commodity and crypto ETF,S22,long
+GFS,Semis,S45,leveraged
+CF,Materials,S42,long
+VRTX,Biotech,S49,long
+NOC,Industrials,S32,long
+CHTR,Travel and media,S37,long
+DE,Industrials,S10,long
+XLU,Sector ETF,S47,leveraged
+TQQQ,Leveraged ETF,S27,leveraged
+TXN,Semis,S37,long
+ANF,Consumer,D35,long
+NCLH,Travel and media,D23,leveraged
+XOM,Energy,S10,long
+RMBS,Semis,S47,long
+MELI,Internet,D41,leveraged
+TWLO,Software,S14,long
+SOXL,Leveraged ETF,S15,long
+NCLH,Travel and media,S30,long
+NVDA,Semis,S47,long
+VWO,Global ETF,S15,leveraged
+CB,Financials,S16,long
+FTNT,Software,S50,long
+PATH,Software,D30,long
+VTV,Index ETF,S32,long
+HD,Consumer,S10,long
+TSLL,Leveraged ETF,S44,long
+HAL,Energy,S44,long
+HL,Materials,S33,long
+TSLL,Leveraged ETF,D23,leveraged
+SPOT,Internet,S14,leveraged
+DUK,Solar and utilities,S10,long
+SCHW,Banks,S01,long
+GM,Autos,S14,long
+EFA,Global ETF,S06,long
+BRK-B,Financials,S22,long
+CARR,Industrials,S22,long
+SE,Internet,S01,long
+VLO,Energy,S49,long
+AKAM,Software,S42,long
+CVNA,Internet,D35,long
+IQV,Health,S43,long
+QLD,Leveraged ETF,S30,long
+IEMG,Global ETF,S06,long
+ONTO,Semis,S49,long
+ROST,Consumer,S37,long
+LNG,Energy,D13,long
+JNJ,Biotech,S33,long
+FCX,Materials,D14,long
+XLV,Sector ETF,D20,leveraged
+OXY,Energy,S06,long
+DHI,Real estate,S11,long
+RBLX,Internet,D35,long
+BMY,Biotech,D35,leveraged
+ACN,Financials,S37,long
+JNJ,Biotech,S22,long
+AMD,Semis,S15,long
+IBIT,Commodity and crypto ETF,S09,long
+NOK,Hardware,S09,long
+BIIB,Biotech,S38,leveraged
+ROST,Consumer,S27,long
+AEM,Materials,S06,long
+IWD,Index ETF,S01,long
+U,Software,D32,long
+IWM,Index ETF,S43,leveraged
+NVDL,Leveraged ETF,S38,long
+QQQ,Index ETF,S09,long
+GS,Banks,S38,long
+URI,Industrials,D37,long
+ETN,Industrials,D37,long
+MAR,Travel and media,S32,long
+XPO,Industrials,S14,long
+EWZ,Global ETF,S38,long
+MS,Banks,S23,long
+ASTS,Industrials,S19,long
+MPWR,Semis,S21,long
+COHR,Semis,S30,long
+NEE,Solar and utilities,S41,long
+PCG,Solar and utilities,S09,long
+BRK-B,Financials,S15,leveraged
+CSX,Industrials,S37,long
+ANF,Consumer,S37,long
+QQQM,Index ETF,S33,long
+CAH,Health,S21,long
+NXT,Solar and utilities,D16,leveraged
+AMAT,Semis,S44,long
+DE,Industrials,S32,long
+CRWD,Software,S25,long
+TRV,Financials,S41,long
+DUK,Solar and utilities,S09,leveraged
+PYPL,Financials,S14,leveraged
+ROK,Industrials,S49,long
+IWD,Index ETF,S32,long
+AMAT,Semis,D23,leveraged
+XLK,Sector ETF,S11,long
+VTV,Index ETF,S01,long
+AAPL,Hardware,S30,long
+URI,Industrials,S38,long
+COP,Energy,S34,long
+CSCO,Hardware,S27,long
+RVMD,Biotech,S15,leveraged
+LUV,Industrials,S10,long
+CVX,Energy,S34,long
+DLR,Real estate,S14,leveraged
+C,Banks,S15,long
+EOG,Energy,S01,long
+LSCC,Semis,S10,long
+NVDA,Semis,S35,leveraged
+ASML,Semis,S50,long
+MPWR,Semis,S42,long
+AMGN,Biotech,S10,long
+TSLQ,Leveraged ETF,D36,leveraged
+VRTX,Biotech,D35,leveraged
+LOW,Consumer,S10,long
+BURL,Consumer,D38,leveraged
+BAC,Banks,S45,long
+CAT,Industrials,S24,long
+SE,Internet,D31,long
+LIN,Materials,S06,long
+MCK,Health,S09,long
+AEP,Solar and utilities,S01,long
+TPR,Consumer,S38,long
+XOP,Sector ETF,S24,long
+BAC,Banks,S11,long
+APH,Hardware,S15,long
+W,Internet,D22,long
+CB,Financials,S34,long
+AMZN,Internet,S19,long
+LYFT,Internet,S21,long
+XLV,Sector ETF,S02,long
+CCI,Real estate,S31,long
+TQQQ,Leveraged ETF,S15,long
+EBAY,Internet,S10,long
+CRL,Health,S42,long
+SPXL,Leveraged ETF,S21,long
+COST,Consumer,D45,long
+XLK,Sector ETF,S22,leveraged
+CF,Materials,S09,long
+HD,Consumer,S25,leveraged
+VTV,Index ETF,S22,long
+XLF,Sector ETF,S09,long
+NUE,Materials,S45,long
+CRL,Health,S24,long
+FIS,Financials,S17,long
+MRK,Biotech,S18,leveraged
+HD,Consumer,S42,long
+GPN,Financials,S31,leveraged
+CRWD,Software,S23,long
+BRK-B,Financials,D49,leveraged
+WMB,Energy,S15,long
+CELH,Consumer,D49,long
+XOP,Sector ETF,S39,long
+ANF,Consumer,S44,long
+CSCO,Hardware,S37,long
+WDC,Hardware,S49,leveraged
+COR,Health,S50,long
+KR,Consumer,D36,leveraged
+NU,Banks,S45,long
+COP,Energy,S06,long
+DHI,Real estate,S49,long
+RBLX,Internet,S48,long
+UPRO,Leveraged ETF,D35,long
+MSTR,Crypto stocks,D19,long
+MNST,Consumer,S33,long
+TGT,Consumer,S21,long
+FTNT,Software,S30,long
+QLD,Leveraged ETF,S45,long
+WMT,Consumer,S19,long
+XLV,Sector ETF,S35,long
+QLD,Leveraged ETF,S15,long
+EWT,Global ETF,S16,long
+AXP,Financials,S18,leveraged
+VALE,Materials,S33,long
+XLV,Sector ETF,S07,long
+XLI,Sector ETF,S21,long
+FDX,Industrials,S16,long
+BX,Financials,D35,long
+ZS,Software,D20,long
+MMM,Industrials,S31,long
+DLTR,Consumer,S32,long
+BLK,Financials,S27,long
+KRE,Sector ETF,S42,long
+CMG,Consumer,S46,leveraged
+LOW,Consumer,S06,long
+NRG,Solar and utilities,S19,long
+F,Autos,S21,long
+RGTI,Hardware,D32,long
+RMBS,Semis,D40,long
+UVXY,Leveraged ETF,S45,leveraged
+QLD,Leveraged ETF,S49,long
+LSCC,Semis,S25,long
+BKNG,Internet,S49,long
+PHM,Real estate,S49,long
+RVMD,Biotech,D44,leveraged
+CL,Consumer,S09,long
+USO,Commodity and crypto ETF,S32,long
+V,Financials,S15,long
+CIBR,Sector ETF,S50,long
+GDX,Sector ETF,S02,long
+CIBR,Sector ETF,S27,long
+QQQ,Index ETF,S10,long
+JPM,Banks,S42,long
+CME,Financials,S46,long
+AEP,Solar and utilities,S33,long
+ICE,Financials,S42,long
+DAL,Industrials,S30,long
+ZS,Software,D23,leveraged
+DIA,Index ETF,S06,long
+ACN,Financials,S01,long
+STLD,Materials,S23,long
+TECL,Leveraged ETF,S34,long
+EMR,Industrials,S33,long
+JNJ,Biotech,S32,long
+SBUX,Consumer,S41,long
+NTAP,Hardware,S35,leveraged
+LABU,Leveraged ETF,D21,long
+IONQ,Hardware,D43,long
+EQT,Energy,S09,long
+V,Financials,S09,long
+CCI,Real estate,S31,leveraged
+KLAC,Semis,D34,long
+IWD,Index ETF,S23,long
+MCD,Consumer,S16,long
+TER,Semis,S14,long
+XLE,Sector ETF,S21,long
+IEMG,Global ETF,S15,leveraged
+PANW,Software,S14,long
+W,Internet,D49,long
+XOM,Energy,S47,long
+AMD,Semis,S38,long
+ABNB,Internet,D20,leveraged
+LMT,Industrials,S01,long
+EL,Consumer,D32,long
+NXPI,Semis,S21,long
+CRM,Software,S32,long
+GDXJ,Sector ETF,S11,long
+XEL,Solar and utilities,S09,long
+NRG,Solar and utilities,S46,long
+HPQ,Hardware,D36,leveraged
+S,Software,S15,long
+ROK,Industrials,D35,long
+IP,Materials,S20,leveraged
+XLE,Sector ETF,S33,long
+DE,Industrials,S23,long
+IWF,Index ETF,S33,leveraged
+NVR,Real estate,S15,leveraged
+ROIV,Biotech,S15,long
+WMT,Consumer,S18,leveraged
+GOOGL,Internet,D36,long
+TPR,Consumer,S49,leveraged
+ON,Semis,S33,long
+QQQM,Index ETF,S24,leveraged
+RCL,Travel and media,S49,long
+DG,Consumer,D17,leveraged
+LNG,Energy,D34,long
+MRK,Biotech,S10,long
+USB,Banks,S50,long
+PYPL,Financials,S03,leveraged
+FANG,Energy,S02,long
+PANW,Software,S30,long
+ACN,Financials,S45,long
+SO,Solar and utilities,S22,long
+WDC,Hardware,S30,long
+PNC,Banks,S33,long
+SOXX,Sector ETF,S08,leveraged
+ROIV,Biotech,D41,long
+CAT,Industrials,S44,leveraged
+AXON,Industrials,S34,leveraged
+LIN,Materials,S02,long
+ODFL,Industrials,S45,long
+CIBR,Sector ETF,S10,long
+CAT,Industrials,S46,long
+ROIV,Biotech,S48,long
+HUBS,Software,S49,leveraged
+BIIB,Biotech,D19,long
+MSTR,Crypto stocks,D20,leveraged
+PANW,Software,D41,long
+XLP,Sector ETF,S09,long
+ALB,Autos,D22,long
+INTU,Software,S30,long
+EBAY,Internet,S33,long
+DLR,Real estate,S18,leveraged
+UUUU,AI infra,S39,long
+AVGO,Semis,D37,long
+PL,Industrials,S27,long
+IEMG,Global ETF,S33,long
+FLEX,Hardware,S44,long
+STX,Hardware,S20,leveraged
+VLO,Energy,D40,leveraged
+PANW,Software,S16,long
+XLK,Sector ETF,S50,leveraged
+MDB,Software,S46,long
+GLW,Hardware,D22,long
+CMCSA,Travel and media,D36,long
+CAT,Industrials,S19,long
+BKR,Energy,S35,long
+GDXJ,Sector ETF,S18,leveraged
+SCHD,Index ETF,S01,long
+V,Financials,S17,leveraged
+GOOG,Internet,S18,long
+QID,Leveraged ETF,S12,leveraged
+NEE,Solar and utilities,S11,long
+CCJ,AI infra,S22,long
+IBIT,Commodity and crypto ETF,D26,leveraged
+APA,Energy,D34,leveraged
+ICE,Financials,S33,long
+HLT,Travel and media,S42,long
+KLAC,Semis,D21,long
+IVV,Index ETF,S38,long
+TXN,Semis,D35,leveraged
+RSP,Index ETF,S33,long
+SOFI,Banks,D17,leveraged
+PLTR,Software,S48,long
+BBY,Consumer,S45,long
+HUBS,Software,D41,leveraged
+CF,Materials,S34,long
+XLF,Sector ETF,S27,long
+XLE,Sector ETF,S37,long
+USB,Banks,S01,long
+CMG,Consumer,S33,long
+XOP,Sector ETF,S07,long
+TEAM,Software,S11,long
+AXON,Industrials,S06,long
+LUNR,Industrials,S44,long
+XLF,Sector ETF,S22,long
+TMO,Health,S50,long
+CMG,Consumer,S49,long
+AFRM,Banks,D44,long
+DG,Consumer,D36,leveraged
+FDX,Industrials,S35,leveraged
+GEN,Software,S41,long
+TTWO,Travel and media,S31,leveraged
+GM,Autos,S30,long
+CBOE,Financials,S01,long
+CSX,Industrials,S06,long
+FSLR,Solar and utilities,S20,leveraged
+TSLL,Leveraged ETF,S31,long
+TMUS,Travel and media,S18,long
+V,Financials,D34,long
+DT,Software,S31,long
+APA,Energy,S39,long
+IWD,Index ETF,S34,long
+BRK-B,Financials,S03,long
+IBM,Financials,S21,long
+KMI,Energy,S14,leveraged
+DIS,Travel and media,D37,long
+VUG,Index ETF,S09,long
+CAVA,Consumer,S46,long
+DXCM,Health,S24,long
+UUUU,AI infra,S01,long
+IBB,Sector ETF,S38,long
+LMT,Industrials,S09,long
+JNJ,Biotech,S11,long
+SNPS,Software,S17,leveraged
+RDW,Industrials,S06,leveraged
+XOM,Energy,S33,long
+TSLA,Autos,D22,long
+JNJ,Biotech,S42,long
+XLK,Sector ETF,S35,leveraged
+EBAY,Internet,S37,long
+AEHR,Semis,S16,long
+IWM,Index ETF,D40,leveraged
+CDNS,Software,S30,long
+DLR,Real estate,S44,long
+ETSY,Internet,D20,long
+TSLA,Autos,S19,long
+AXON,Industrials,D19,long
+KMI,Energy,S44,long
+MO,Consumer,S33,long
+GE,Industrials,S31,long
+CDNS,Software,S21,long
+CLF,Materials,S38,long
+DAL,Industrials,S21,long
+UVXY,Leveraged ETF,D44,leveraged
+ICE,Financials,S11,long
+CSCO,Hardware,D34,long
+ONON,Consumer,D17,leveraged
+GM,Autos,S41,long
+MS,Banks,S11,long
+VUG,Index ETF,S06,leveraged
+HUT,AI infra,S07,long
+LYV,Travel and media,S49,long
+ZM,Software,D35,long
+KO,Consumer,S32,long
+VTI,Index ETF,S50,long
+SLB,Energy,S44,long
+DAL,Industrials,S44,long
+EBAY,Internet,S31,long
+BKNG,Internet,S31,long
+SO,Solar and utilities,S01,long
+LOW,Consumer,S32,long
+MRNA,Biotech,D32,leveraged
+HSY,Consumer,S47,leveraged
+HWM,Industrials,D40,leveraged
+XOM,Energy,S01,long
+LUV,Industrials,S31,long
+UPRO,Leveraged ETF,S12,leveraged
+NOW,Software,D19,long
+SCCO,Materials,S14,leveraged
+XBI,Sector ETF,D35,long
+EWT,Global ETF,S27,long
+USB,Banks,S09,long
+EEM,Global ETF,S06,long
+TPR,Consumer,S31,long
+HPE,Hardware,S35,long
+XBI,Sector ETF,S15,long
+CF,Materials,D18,leveraged
+MSFT,Software,S02,long
+VTI,Index ETF,S27,long
+ENTG,Semis,S49,long
+XEL,Solar and utilities,S27,long
+GS,Banks,S16,long
+AMZN,Internet,S30,leveraged
+XPO,Industrials,S43,long
+HUM,Health,S30,long
+SCHW,Banks,S21,long
+BAC,Banks,S33,long
+IONQ,Hardware,S11,long
+XLV,Sector ETF,S06,long
+GOOGL,Internet,S18,long
+PG,Consumer,D36,leveraged
+SLV,Commodity and crypto ETF,S14,leveraged
+AAPL,Hardware,S49,long
+IEMG,Global ETF,S39,long
+AMAT,Semis,S22,long
+PGR,Financials,S21,long
+JCI,Industrials,S14,leveraged
+AMGN,Biotech,S33,long
+CBRE,Real estate,S31,long
+QQQM,Index ETF,S02,long
+XLI,Sector ETF,S38,long
+MNST,Consumer,S39,long
+SMCI,Hardware,S30,long
+ALL,Financials,S09,long
+XPO,Industrials,S31,long
+MS,Banks,S02,long
+HLT,Travel and media,S27,long
+EWT,Global ETF,S23,long
+WMT,Consumer,S38,long
+TGT,Consumer,S49,long
+CMCSA,Travel and media,D35,long
+PFE,Biotech,S46,long
+KEYS,Hardware,S37,long
+RMBS,Semis,D32,long
+EOG,Energy,S24,long
+CAVA,Consumer,S48,long
+ANF,Consumer,D35,leveraged
+DLTR,Consumer,S01,leveraged
+VRTX,Biotech,S14,long
+ETN,Industrials,S14,long
+FLEX,Hardware,S30,long
+TJX,Consumer,S42,long
+PCAR,Industrials,S25,leveraged
+EEM,Global ETF,S34,long
+U,Software,S32,long
+INTC,Semis,D21,long
+AMAT,Semis,D24,leveraged
+NU,Banks,D15,long
+COHR,Semis,D49,long
+PDD,Internet,S49,long
+USO,Commodity and crypto ETF,S24,long
+WING,Consumer,S22,long
+EQIX,Real estate,S15,long
+MRNA,Biotech,D32,long
+HPQ,Hardware,S34,long
+U,Software,S07,long
+IWM,Index ETF,S09,long
+ROIV,Biotech,S06,long
+NVDA,Semis,S14,leveraged
+C,Banks,S19,long
+MSTR,Crypto stocks,D22,long
+TECL,Leveraged ETF,S09,long
+EQT,Energy,S39,long
+CIEN,Hardware,D31,long
+DLTR,Consumer,D35,long
+QLD,Leveraged ETF,D35,long
+AVGO,Semis,S49,long
+RSP,Index ETF,S01,long
+KMI,Energy,D44,leveraged
+MAR,Travel and media,S33,long
+MRNA,Biotech,S15,long
+MELI,Internet,S18,long
+ASTS,Industrials,S18,long
+SPXL,Leveraged ETF,S35,long
+KR,Consumer,S49,long
+SCHD,Index ETF,S22,long
+CSCO,Hardware,S12,long
+SMH,Sector ETF,S15,long
+HUBS,Software,S45,long
+KTOS,Industrials,S16,long
+RTX,Industrials,S01,long
+GM,Autos,D35,long
+NET,Software,D41,long
+GEN,Software,S09,long
+ACN,Financials,S33,long
+DT,Software,D15,long
+APP,Software,D48,long
+C,Banks,S49,long
+ON,Semis,D40,leveraged
+GOOG,Internet,D35,long
+ABBV,Biotech,S47,long
+JPM,Banks,D49,leveraged
+HOOD,Crypto stocks,D18,leveraged
+EMR,Industrials,S21,long
+ROIV,Biotech,S43,long
+CPNG,Consumer,S27,long
+PHM,Real estate,S11,long
+LABU,Leveraged ETF,D49,leveraged
+SAP,Global ADRs,D39,leveraged
+AVGO,Semis,S38,long
+CAH,Health,S16,long
+HPE,Hardware,S31,long
+XOM,Energy,S42,long
+WM,Industrials,S16,long
+TMO,Health,S01,long
+LYV,Travel and media,S33,long
+WELL,Real estate,S19,long
+COP,Energy,S47,long
+HUM,Health,S38,long
+C,Banks,S01,long
+RVMD,Biotech,D36,long
+EOG,Energy,S21,long
+HOOD,Crypto stocks,D34,long
+ODFL,Industrials,S09,long
+CB,Financials,S30,long
+IOT,Software,S48,long
+NBIX,Biotech,D35,leveraged
+DVN,Energy,S14,leveraged
+HD,Consumer,S06,long
+BKR,Energy,S17,leveraged
+ADBE,Software,D37,long
+IBB,Sector ETF,S14,leveraged
+TZA,Leveraged ETF,D36,leveraged
+BOIL,Leveraged ETF,D36,long
+TNA,Leveraged ETF,S14,long
+TER,Semis,S16,long
+MDB,Software,S37,long
+IBB,Sector ETF,S15,long
+QID,Leveraged ETF,S14,leveraged
+IBM,Financials,S31,long
+DUK,Solar and utilities,S39,long
+UNP,Industrials,S21,long
+GS,Banks,S31,long
+CARR,Industrials,S37,long
+XBI,Sector ETF,D34,long
+RIOT,Crypto stocks,D24,long
+ICE,Financials,S32,leveraged
+MPWR,Semis,D23,leveraged
+COP,Energy,S32,long
+USO,Commodity and crypto ETF,S50,long
+WM,Industrials,S33,long
+AXP,Financials,S18,long
+ROK,Industrials,S50,long
+DELL,Hardware,D34,long
+WMT,Consumer,S30,long
+SOXX,Sector ETF,S30,long
+GME,Consumer,D22,long
+XLF,Sector ETF,S33,long
+CSCO,Hardware,S23,long
+PGR,Financials,S30,long
+WM,Industrials,S32,long
+URI,Industrials,D23,leveraged
+EWY,Global ETF,S10,long
+DUK,Solar and utilities,S35,long
+XBI,Sector ETF,D36,long
+UBER,Internet,S18,long
+STX,Hardware,S24,leveraged
+BKR,Energy,S50,long
+CIEN,Hardware,D39,long
+CRWD,Software,S38,long
+XLF,Sector ETF,S06,long
+SBUX,Consumer,D35,leveraged
+JCI,Industrials,S30,leveraged
+RTX,Industrials,S34,long
+KTOS,Industrials,S42,long
+AMZN,Internet,S21,long
+PANW,Software,D20,long
+DINO,Energy,S47,long
+GDXJ,Sector ETF,S31,long
+RVMD,Biotech,D16,long
+CMCSA,Travel and media,D44,leveraged
+VLO,Energy,S39,long
+UMC,Semis,S14,leveraged
+GTLB,Software,S01,long
+DOW,Materials,S44,long
+DHI,Real estate,S42,long
+RBLX,Internet,S06,long
+BIIB,Biotech,D21,long
+EWY,Global ETF,S25,leveraged
+EWZ,Global ETF,D40,leveraged
+WDAY,Software,D40,leveraged
+CAT,Industrials,S15,long
+BITX,Leveraged ETF,D28,leveraged
+KEYS,Hardware,S09,long
+TSM,Semis,S21,long
+ARM,Semis,S43,leveraged
+TTD,Software,S47,long
+ONTO,Semis,S42,long
+MSFT,Software,S23,long
+COP,Energy,S23,long
+CAVA,Consumer,S10,long
+PHM,Real estate,D19,long
+ON,Semis,S27,long
+ODFL,Industrials,S14,leveraged
+BKR,Energy,D49,leveraged
+GE,Industrials,D38,leveraged
+APO,Financials,S44,long
+XLE,Sector ETF,S22,long
+MCK,Health,S11,long
+ULTA,Consumer,S31,long
+CARR,Industrials,S11,long
+BITO,Commodity and crypto ETF,S32,long
+VOO,Index ETF,S11,long
+MS,Banks,S44,long
+DIS,Travel and media,S37,long
+AMKR,Semis,S15,long
+XOP,Sector ETF,S42,long
+FSLY,Software,D21,long
+BITX,Leveraged ETF,D21,long
+GOOGL,Internet,D35,long
+IP,Materials,S17,long
+TTWO,Travel and media,S18,long
+HD,Consumer,S22,long
+JPM,Banks,S09,long
+UMC,Semis,S44,leveraged
+ZS,Software,D29,long
+LIN,Materials,S33,long
+SPY,Index ETF,S10,long
+NXT,Solar and utilities,S38,long
+EWY,Global ETF,S47,long
+BRK-B,Financials,S31,long
+XLK,Sector ETF,S49,long
+SCHW,Banks,S33,long
+USB,Banks,S33,long
+COR,Health,S27,long
+TGT,Consumer,S50,long
+S,Software,S21,long
+BE,AI infra,D12,long
+EMR,Industrials,S01,long
+TSLL,Leveraged ETF,D22,long
+SYK,Health,S18,leveraged
+AMD,Semis,S21,long
+QQQ,Index ETF,S14,leveraged
+ABNB,Internet,D17,leveraged
+PG,Consumer,S23,long
+CDNS,Software,S38,long
+SOFI,Banks,S30,long
+ABNB,Internet,S49,leveraged
+INTU,Software,S01,long
+V,Financials,S21,leveraged
+FANG,Energy,S21,long
+DINO,Energy,S24,long
+SCHD,Index ETF,S33,long
+MCD,Consumer,S01,long
+LMT,Industrials,S39,long
+KR,Consumer,S45,long
+TPR,Consumer,S44,long
+MU,Semis,D35,long
+DIS,Travel and media,S48,long
+DIS,Travel and media,S07,long
+XLE,Sector ETF,S24,long
+XLF,Sector ETF,S19,long
+JBL,Hardware,S06,long
+CF,Materials,S35,long
+SOXX,Sector ETF,S11,long
+LRCX,Semis,S37,long
+SITM,Semis,S42,long
+BITX,Leveraged ETF,S14,leveraged
+HLT,Travel and media,S01,long
+CELH,Consumer,S30,long
+QQQM,Index ETF,S22,long
+CSCO,Hardware,S10,long
+QQQM,Index ETF,S39,long
+LIN,Materials,S27,long
+MCK,Health,S31,leveraged
+BAC,Banks,S32,long
+IOT,Software,S30,long
+IVV,Index ETF,S09,long
+CVS,Health,S38,long
+KMI,Energy,S10,long
+PGR,Financials,S19,leveraged
+BE,AI infra,D27,long
+VUG,Index ETF,S15,long
+DE,Industrials,S47,long
+LRCX,Semis,S14,leveraged
+JBL,Hardware,S16,long
+PSX,Energy,S06,leveraged
+LITE,Hardware,S07,leveraged
+ETSY,Internet,D50,long
+NXT,Solar and utilities,D31,long
+FTNT,Software,D44,long
+COST,Consumer,S26,leveraged
+MCHP,Semis,S42,long
+JBL,Hardware,S45,long
+NFLX,Internet,S46,long
+CMCSA,Travel and media,D39,leveraged
+VOO,Index ETF,S09,long
+TOST,Software,D36,long
+NBIX,Biotech,S45,long
+CLSK,Crypto stocks,D35,long
+HUT,AI infra,D34,long
+TGT,Consumer,S15,long
+EWZ,Global ETF,S32,long
+URI,Industrials,S15,long
+APH,Hardware,S49,leveraged
+GDX,Sector ETF,S27,long
+RIG,Energy,S39,long
+VOO,Index ETF,S38,long
+CRWD,Software,S15,long
+IEMG,Global ETF,S34,long
+XLV,Sector ETF,S24,long
+JNJ,Biotech,S07,long
+EEM,Global ETF,S33,long
+XLB,Sector ETF,S32,long
+ABNB,Internet,S42,long
+PGR,Financials,S31,long
+LYV,Travel and media,D34,long
+ISRG,Health,D20,leveraged
+ROST,Consumer,S09,long
+NEM,Materials,S41,long
+HWM,Industrials,D35,leveraged
+QQQM,Index ETF,S06,long
+QQQ,Index ETF,S29,leveraged
+RBLX,Internet,D31,long
+XLF,Sector ETF,S48,leveraged
+AKAM,Software,D19,long
+PNC,Banks,S01,long
+XOP,Sector ETF,S34,long
+SPXL,Leveraged ETF,S03,leveraged
+IVV,Index ETF,S11,long
+QCOM,Semis,S14,long
+SPY,Index ETF,S09,long
+XLE,Sector ETF,S47,long
+LMT,Industrials,S22,long
+DOCU,Software,S16,long
+AMAT,Semis,S37,long
+QQQM,Index ETF,S27,long
+GE,Industrials,S47,long
+BABA,Internet,S46,leveraged
+SITM,Semis,S09,long
+HAL,Energy,S23,long
+CL,Consumer,S01,long
+BURL,Consumer,D40,long
+CME,Financials,S41,long
+EXPE,Internet,S49,leveraged
+NET,Software,D07,long
+GFS,Semis,D39,leveraged
+XLV,Sector ETF,S27,long
+CVX,Energy,S06,long
+XLU,Sector ETF,S01,long
+XLB,Sector ETF,S37,long
+DOW,Materials,S30,leveraged
+STLD,Materials,S14,long
+AEM,Materials,S17,leveraged
+MPWR,Semis,D35,leveraged
+CAT,Industrials,D20,long
+VWO,Global ETF,S33,long
+RDW,Industrials,S19,long
+WDC,Hardware,S24,leveraged
+ARM,Semis,D45,long
+S,Software,S45,long
+NVR,Real estate,D48,leveraged
+MAR,Travel and media,S10,long
+AMGN,Biotech,S22,long
+KEYS,Hardware,S39,long
+NEE,Solar and utilities,S09,leveraged
+CRWD,Software,D22,long
+AKAM,Software,S31,long
+XLB,Sector ETF,S09,long
+TSLQ,Leveraged ETF,D21,leveraged
+JPM,Banks,S38,long
+XLF,Sector ETF,S01,long
+PANW,Software,S15,long
+GOOGL,Internet,S45,leveraged
+SMH,Sector ETF,S14,long
+FIX,Industrials,S47,long
+XLK,Sector ETF,S01,leveraged
+V,Financials,S21,long
+ALNY,Biotech,S30,long
+XEL,Solar and utilities,S45,leveraged
+TSLA,Autos,D36,long
+PLD,Real estate,S39,long
+AMZN,Internet,D36,long
+AXP,Financials,D36,long
+CAH,Health,S11,long
+APA,Energy,D34,long
+EOG,Energy,S30,long
+CVX,Energy,S39,long
+DAL,Industrials,S45,long
+EOG,Energy,S47,long
+FISV,Financials,S19,long
+URI,Industrials,D19,long
+GDXJ,Sector ETF,S21,leveraged
+BKR,Energy,S34,long
+GME,Consumer,S09,long
+DLTR,Consumer,D24,leveraged
+GOOGL,Internet,S15,long
+CMCSA,Travel and media,S16,long
+EL,Consumer,D35,long
+WELL,Real estate,S33,long
+XLK,Sector ETF,S12,leveraged
+CIBR,Sector ETF,S22,long
+CLF,Materials,D22,long
+EQIX,Real estate,S11,long
+ENPH,Solar and utilities,D36,long
+GLW,Hardware,S24,leveraged
+NTAP,Hardware,S46,long
+RMBS,Semis,D35,long
+COP,Energy,S24,long
+ACN,Financials,S11,long
+FLEX,Hardware,D40,leveraged
+LIN,Materials,S39,long
+EOG,Energy,S37,long
+LSCC,Semis,D21,long
+NCLH,Travel and media,S09,long
+GS,Banks,S15,long
+SAP,Global ADRs,S49,long
+TECL,Leveraged ETF,D35,long
+BSX,Health,S30,long
+DIS,Travel and media,S49,long
+KLAC,Semis,S14,long
+KHC,Consumer,D35,leveraged
+SHOP,Software,D17,leveraged
+AAL,Industrials,S18,long
+DAL,Industrials,D17,leveraged
+ABNB,Internet,S27,long
+KKR,Financials,D49,long
+COST,Consumer,S49,leveraged
+WELL,Real estate,S44,long
+IEMG,Global ETF,S02,long
+RTX,Industrials,S37,long
+WMB,Energy,S11,long
+SPXU,Leveraged ETF,D09,leveraged
+EEM,Global ETF,S32,long
+CMI,Industrials,S10,long
+IONQ,Hardware,S42,long
+PGR,Financials,S15,leveraged
+NRG,Solar and utilities,D40,long
+XLP,Sector ETF,S11,long
+GM,Autos,D22,long
+AMGN,Biotech,S01,long
+PANW,Software,D22,leveraged
+KO,Consumer,S10,long
+AAPL,Hardware,D19,long
+GLD,Commodity and crypto ETF,S37,long
+ADI,Semis,S42,long
+MNST,Consumer,S41,long
+VRT,Hardware,S45,long
+XPO,Industrials,S22,long
+ACN,Financials,S24,long
+FTNT,Software,D13,long
+MDB,Software,S46,leveraged
+RBLX,Internet,S39,long
+SPGI,Financials,S32,leveraged
+TSLL,Leveraged ETF,D22,leveraged
+SNPS,Software,S31,long
+UNP,Industrials,S48,leveraged
+UPRO,Leveraged ETF,S21,long
+FCX,Materials,S35,long
+IWF,Index ETF,S49,long
+HSY,Consumer,D16,leveraged
+MPWR,Semis,S49,long
+PCOR,Software,S19,long
+COIN,Crypto stocks,D12,long
+GDX,Sector ETF,S30,long
+DT,Software,D17,leveraged
+IBB,Sector ETF,S35,long
+COHR,Semis,D44,leveraged
+QBTS,Hardware,D39,leveraged
+EBAY,Internet,S39,long
+GOOGL,Internet,S14,long
+HON,Industrials,S09,long
+FOXA,Travel and media,D49,leveraged
+QLD,Leveraged ETF,S49,leveraged
+ARES,Financials,D49,leveraged
+EQIX,Real estate,S10,long
+DDOG,Software,S45,long
+BRK-B,Financials,S42,long
+XLK,Sector ETF,S49,leveraged
+EQIX,Real estate,S44,long
+FTNT,Software,D34,long
+BE,AI infra,D24,long
+FTNT,Software,S42,long
+SLV,Commodity and crypto ETF,S24,leveraged
+SMH,Sector ETF,S14,leveraged
+UPS,Industrials,S44,long
+PCAR,Industrials,S16,leveraged
+IOT,Software,S38,long
+CIBR,Sector ETF,S24,long
+TSLA,Autos,D21,long
+NXT,Solar and utilities,D41,leveraged
+BAC,Banks,S06,long
+EWY,Global ETF,S27,long
+CIFR,AI infra,D16,long
+CIBR,Sector ETF,S44,long
+TQQQ,Leveraged ETF,S15,leveraged
+EEM,Global ETF,S15,leveraged
+TRV,Financials,S38,long
+CORZ,AI infra,S21,long
+HOOD,Crypto stocks,D16,long
+AVGO,Semis,D37,leveraged
+FSLY,Software,D22,long
+TSLL,Leveraged ETF,S21,leveraged
+KDP,Consumer,S30,long
+KO,Consumer,S16,long
+IBM,Financials,D24,leveraged
+VOO,Index ETF,S10,long
+STX,Hardware,S50,leveraged
+CHWY,Internet,D36,leveraged
+KO,Consumer,S27,long
+CSX,Industrials,S10,long
+CL,Consumer,S32,long
+RKT,Real estate,S19,long
+UNP,Industrials,S42,long
+TSLL,Leveraged ETF,D21,leveraged
+AFRM,Banks,D12,long
+CMI,Industrials,S37,long
+XLU,Sector ETF,S44,long
+FTNT,Software,S38,long
+S,Software,S49,long
+AFRM,Banks,S15,long
+INTU,Software,S16,leveraged
+AEHR,Semis,D40,long
+WMB,Energy,S21,leveraged
+AEHR,Semis,S32,long
+BOIL,Leveraged ETF,D49,leveraged
+MAR,Travel and media,S09,long
+QCOM,Semis,D35,long
+NOW,Software,D20,long
+AXON,Industrials,D21,long
+GOOGL,Internet,S21,long
+LSCC,Semis,D19,long
+ETSY,Internet,S24,long
+BRK-B,Financials,S38,long
+ALL,Financials,S16,long
+MSFT,Software,S10,long
+KKR,Financials,S39,long
+VLO,Energy,S16,long
+FANG,Energy,S15,long
+HPE,Hardware,S48,long
+KLAC,Semis,S49,long
+MOH,Health,S10,long
+UPRO,Leveraged ETF,S03,leveraged
+XLK,Sector ETF,S24,long
+CSX,Industrials,S11,long
+GS,Banks,S14,long
+IVV,Index ETF,S31,long
+DUK,Solar and utilities,S01,long
+JNJ,Biotech,S50,long
+STLD,Materials,D49,leveraged
+VTI,Index ETF,S11,long
+PDD,Internet,S21,long
+KMI,Energy,S31,leveraged
+HUM,Health,S21,long
+ROST,Consumer,S31,long
+TSLA,Autos,D05,leveraged
+AMAT,Semis,S14,leveraged
+SNPS,Software,D23,long
+GILD,Biotech,S50,long
+KMI,Energy,S02,long
+CVX,Energy,S27,long
+JBL,Hardware,S50,long
+FTNT,Software,D49,long
+PM,Consumer,D44,leveraged
+VTV,Index ETF,S42,long
+FISV,Financials,D22,leveraged
+BMY,Biotech,S18,leveraged
+IQV,Health,S02,long
+TECL,Leveraged ETF,S42,long
+LITE,Hardware,D31,long
+KMI,Energy,S15,long
+XOM,Energy,S27,long
+MSFT,Software,S41,long
+VTV,Index ETF,S09,long
+TOST,Software,D39,leveraged
+SWKS,Semis,D20,long
+CPNG,Consumer,D44,leveraged
+LNG,Energy,S50,long
+NVDA,Semis,S30,long
+NEM,Materials,S37,long
+NVTS,Semis,S50,long
+APH,Hardware,S44,long
+VOO,Index ETF,S42,long
+IOT,Software,S16,long
+IEMG,Global ETF,S32,long
+ALNY,Biotech,S38,long
+SBUX,Consumer,S30,long
+AXON,Industrials,D22,long
+XLI,Sector ETF,S01,long
+CAH,Health,S37,long
+GDXJ,Sector ETF,D22,leveraged
+XLP,Sector ETF,S37,long
+DHI,Real estate,D44,long
+EFA,Global ETF,S34,long
+HPQ,Hardware,S31,leveraged
+UPS,Industrials,S29,leveraged
+KO,Consumer,S30,long
+T,Travel and media,S33,long
+ZS,Software,S14,leveraged
+MAR,Travel and media,S42,long
+USB,Banks,S37,long
+LSCC,Semis,S09,long
+GRAB,Internet,S20,leveraged
+PINS,Internet,S45,long
+KMI,Energy,S31,long
+MCK,Health,S15,leveraged
+MA,Financials,S20,leveraged
+WMT,Consumer,S02,long
+AMAT,Semis,D22,leveraged
+EEM,Global ETF,S39,long
+CARR,Industrials,S31,long
+IBB,Sector ETF,S30,leveraged
+XLF,Sector ETF,S07,long
+VUG,Index ETF,S49,leveraged
+DIS,Travel and media,D36,long
+MMM,Industrials,D36,leveraged
+BSX,Health,S21,long
+HON,Industrials,S45,leveraged
+CME,Financials,S19,long
+MCO,Financials,D21,leveraged
+MU,Semis,D19,long
+IREN,AI infra,D17,leveraged
+MDT,Health,S42,long
+EXPE,Internet,S32,long
+SAP,Global ADRs,D17,leveraged
+SPY,Index ETF,S11,long
+LMT,Industrials,S50,long
+NEE,Solar and utilities,S33,long
+CB,Financials,S18,leveraged
+LOW,Consumer,S39,long
+HOOD,Crypto stocks,S44,long
+RIOT,Crypto stocks,D15,long
+AMZN,Internet,S49,long
+BX,Financials,D35,leveraged
+AAPL,Hardware,D32,leveraged
+USO,Commodity and crypto ETF,S31,long
+TSLL,Leveraged ETF,D35,long
+MCD,Consumer,S21,leveraged
+WMT,Consumer,S46,long
+AMKR,Semis,D24,leveraged
+JCI,Industrials,S14,long
+TSLQ,Leveraged ETF,D39,leveraged
+IVV,Index ETF,S10,long
+ELV,Health,S19,long
+AEP,Solar and utilities,S10,long
+ARM,Semis,D50,long
+MRNA,Biotech,D12,long
+VLO,Energy,S22,leveraged
+GILD,Biotech,S06,long
+ETN,Industrials,S23,long
+MCK,Health,S15,long
+ON,Semis,D23,long
+EW,Health,S44,long
+HLT,Travel and media,S22,long
+ZS,Software,D23,long
+ACN,Financials,S42,long
+U,Software,D48,long
+EWT,Global ETF,S37,leveraged
+MO,Consumer,S21,long
+VOO,Index ETF,S31,long
+CAH,Health,S47,long
+BA,Industrials,D43,leveraged
+AEP,Solar and utilities,S41,long
+DVN,Energy,S09,long
+PYPL,Financials,D31,long
+MRK,Biotech,S15,long
+CB,Financials,S01,long
+TWLO,Software,S11,long
+CL,Consumer,S22,long
+MDLZ,Consumer,S27,long
+CVS,Health,S48,long
+NEM,Materials,D34,long
+CSCO,Hardware,S21,long
+CB,Financials,S07,long
+NFLX,Internet,D21,long
+DLTR,Consumer,S44,long
+AMAT,Semis,S15,long
+SBUX,Consumer,D32,leveraged
+WMT,Consumer,S06,long
+DG,Consumer,S50,long
+SAP,Global ADRs,S34,leveraged
+XLF,Sector ETF,S32,long
+IWD,Index ETF,S42,long
+KO,Consumer,S12,long
+LMT,Industrials,S27,long
+ABT,Health,S42,long
+ICE,Financials,S35,long
+VTI,Index ETF,S41,long
+USB,Banks,S45,long
+XLU,Sector ETF,S42,long
+QQQM,Index ETF,S30,long
+IBB,Sector ETF,S16,long
+DHR,Health,S16,long
+ROK,Industrials,S30,leveraged
+CVX,Energy,S10,long
+CAVA,Consumer,D22,long
+VOO,Index ETF,S16,long
+EQIX,Real estate,S16,long
+CNC,Health,S16,leveraged
+REGN,Biotech,D13,long
+TECL,Leveraged ETF,S20,long
+MRK,Biotech,S45,long
+PCAR,Industrials,S32,long
+PM,Consumer,S27,long
+AMZN,Internet,D35,leveraged
+DUOL,Internet,S15,long
+SO,Solar and utilities,S11,long
+LUV,Industrials,D17,leveraged
+NUE,Materials,S29,long
+EOG,Energy,S02,long
+PGR,Financials,S14,leveraged
+V,Financials,S33,long
+EQIX,Real estate,S21,long
+EWT,Global ETF,S21,long
+BABA,Internet,D48,long
+APO,Financials,D16,long
+IWM,Index ETF,S06,long
+MO,Consumer,S34,long
+TPR,Consumer,D35,long
+HPQ,Hardware,D36,long
+JNJ,Biotech,S37,long
+EMR,Industrials,S42,long
+EOG,Energy,S34,long
+HOOD,Crypto stocks,D38,long
+TMUS,Travel and media,D35,leveraged
+ODFL,Industrials,D39,leveraged
+DXCM,Health,S46,long
+CBRE,Real estate,D36,long
+PCAR,Industrials,S22,long
+COST,Consumer,D47,long
+CNC,Health,D19,long
+MCO,Financials,S09,long
+CF,Materials,S43,long
+HAL,Energy,S48,long
+SOXX,Sector ETF,S22,long
+ZS,Software,S15,long
+FSLY,Software,D44,long
+TGT,Consumer,S44,long
+OWL,Financials,S31,long
+HLT,Travel and media,D35,long
+SOXX,Sector ETF,S09,long
+CMG,Consumer,S19,long
+QLD,Leveraged ETF,S23,leveraged
+TSLL,Leveraged ETF,D31,long
+CIBR,Sector ETF,S39,long
+MDB,Software,D43,long
+HON,Industrials,S42,long
+ICE,Financials,S06,leveraged
+NEE,Solar and utilities,S27,long
+COIN,Crypto stocks,D32,long
+AG,Materials,D40,leveraged
+ASML,Semis,S15,long
+KRE,Sector ETF,S01,long
+EBAY,Internet,D37,long
+TSLA,Autos,S16,long
+ABNB,Internet,S20,long
+XLU,Sector ETF,S35,long
+TTWO,Travel and media,S48,long
+HPQ,Hardware,S42,long
+RCL,Travel and media,D16,leveraged
+LYFT,Internet,D20,long
+FSLY,Software,S33,long
+MPWR,Semis,D24,leveraged
+RSP,Index ETF,S23,long
+VTI,Index ETF,S37,long
+WFC,Banks,S44,long
+ONTO,Semis,D19,long
+CI,Health,S30,long
+SBUX,Consumer,S45,long
+CME,Financials,S33,long
+AEM,Materials,D35,long
+SMH,Sector ETF,S47,long
+TGT,Consumer,D49,leveraged
+PG,Consumer,S09,long
+CIBR,Sector ETF,S16,long
+AVGO,Semis,D21,long
+HWM,Industrials,S49,long
+SYK,Health,S46,long
+T,Travel and media,S39,long
+PCOR,Software,D16,leveraged
+UNH,Health,S18,long
+SMH,Sector ETF,S30,long
+KEYS,Hardware,S06,long
+STLD,Materials,S25,long
+AAPL,Hardware,D45,long
+CRL,Health,S14,long
+DXCM,Health,S14,leveraged
+NUE,Materials,D16,long
+STX,Hardware,S44,long
+DLR,Real estate,S38,long
+XOP,Sector ETF,S35,long
+STX,Hardware,D40,leveraged
+QLYS,Software,D40,long
+TECL,Leveraged ETF,S14,leveraged
+XLV,Sector ETF,S10,long
+CL,Consumer,S11,long
+GFS,Semis,D43,leveraged
+RTX,Industrials,S39,long
+XLE,Sector ETF,S06,long
+EWZ,Global ETF,S31,long
+IQV,Health,S22,long
+KKR,Financials,D36,long
+LMT,Industrials,S06,long
+CMCSA,Travel and media,S18,long
+UPS,Industrials,S09,long
+DINO,Energy,S37,long
+SO,Solar and utilities,S42,long
+AFRM,Banks,S49,long
+UPRO,Leveraged ETF,S35,long
+AMT,Real estate,S09,long
+F,Autos,S14,long
+CVX,Energy,S11,long
+RBLX,Internet,S38,long
+ZM,Software,D20,long
+BE,AI infra,D09,long
+XLY,Sector ETF,S14,leveraged
+SHW,Materials,S14,leveraged
+GEN,Software,S31,long
+COP,Energy,S45,long
+PH,Industrials,S45,long
+WELL,Real estate,S10,long
+CVX,Energy,D34,long
+URI,Industrials,S11,long
+BMY,Biotech,S30,long
+AAPL,Hardware,D49,leveraged
+SCHD,Index ETF,S10,long
+CB,Financials,S44,long
+SHW,Materials,S48,long
+XLK,Sector ETF,S18,long
+DLTR,Consumer,S37,long
+HLT,Travel and media,S16,leveraged
+CF,Materials,S02,long
+KEYS,Hardware,S27,long
+A,Health,S31,long
+FLEX,Hardware,S49,long
+RKT,Real estate,S32,long
+ABBV,Biotech,S30,long
+PFE,Biotech,D40,leveraged
+AAPL,Hardware,D41,leveraged
+FDX,Industrials,S15,long
+DIS,Travel and media,D44,leveraged
+GE,Industrials,D35,long
+CNC,Health,S38,long
+AEM,Materials,S38,long
+PHM,Real estate,S33,long
+SPOT,Internet,S31,long
+LIN,Materials,S35,long
+ACN,Financials,S22,long
+SOXS,Leveraged ETF,D22,leveraged
+TQQQ,Leveraged ETF,S14,long
+COIN,Crypto stocks,D05,long
+XLI,Sector ETF,S19,long
+FXI,Global ETF,S45,long
+JNJ,Biotech,S39,long
+LOW,Consumer,S15,leveraged
+RSP,Index ETF,S27,long
+CSX,Industrials,S22,long
+MNST,Consumer,S27,long
+UBER,Internet,S38,long
+TZA,Leveraged ETF,D31,long
+EWY,Global ETF,D49,leveraged
+XLU,Sector ETF,S39,long
+ROK,Industrials,D32,long
+PLTR,Software,D20,long
+CLF,Materials,S15,long
+EEM,Global ETF,S50,long
+CRDO,Semis,S21,long
+CAT,Industrials,S22,leveraged
+NEE,Solar and utilities,S37,leveraged
+VTV,Index ETF,S27,long
+DLTR,Consumer,D49,leveraged
+RVMD,Biotech,S14,long
+XBI,Sector ETF,S38,long
+DUK,Solar and utilities,S11,long
+QLYS,Software,S46,long
+CMI,Industrials,S49,long
+GE,Industrials,D34,long
+DASH,Internet,S22,long
+LNG,Energy,D15,long
+ALB,Autos,S37,long
+PSX,Energy,S10,leveraged
+TRV,Financials,S07,long
+FIX,Industrials,S46,long
+MPWR,Semis,D35,long
+PG,Consumer,S01,long
+REGN,Biotech,S16,long
+ALNY,Biotech,S21,long
+STLD,Materials,S24,long
+USO,Commodity and crypto ETF,S25,long
+SCHD,Index ETF,S32,long
+CL,Consumer,S37,long
+EQIX,Real estate,S07,long
+UNP,Industrials,S17,leveraged
+ILMN,Health,S21,long
+EW,Health,S27,long
+TRV,Financials,S32,long
+IBKR,Financials,D32,long
+MRK,Biotech,S34,long
+ULTA,Consumer,S09,long
+SHOP,Software,D15,long
+DG,Consumer,S49,long
+JNJ,Biotech,S34,long
+XLI,Sector ETF,S34,long
+TMO,Health,D37,long
+IEMG,Global ETF,S24,long
+VALE,Materials,S50,long
+SCHD,Index ETF,S06,long
+AEM,Materials,S49,long
+LIN,Materials,S16,long
+KKR,Financials,S30,long
+LYV,Travel and media,S48,long
+IP,Materials,D41,leveraged
+IEMG,Global ETF,S11,long
+EFA,Global ETF,S17,leveraged
+GLW,Hardware,S44,long
+SPXS,Leveraged ETF,D06,long
+TRV,Financials,S01,long
+IGV,Sector ETF,S02,long
+MPC,Energy,S47,long
+AEP,Solar and utilities,D49,leveraged
+KO,Consumer,S16,leveraged
+APP,Software,D40,leveraged
+MA,Financials,S19,long
+SPGI,Financials,D34,long
+ZS,Software,D49,leveraged
+CB,Financials,S03,long
+COHR,Semis,D44,long
+KHC,Consumer,D40,leveraged
+XLY,Sector ETF,S21,long
+GOOGL,Internet,D44,leveraged
+UUUU,AI infra,S16,leveraged
+XLB,Sector ETF,S42,long
+APP,Software,D33,long
+ADI,Semis,S32,long
+SO,Solar and utilities,S02,long
+PCAR,Industrials,S09,long
+LABU,Leveraged ETF,D49,long
+REGN,Biotech,D14,long
+LEU,AI infra,D35,long
+JBLU,Industrials,D36,long
+SEDG,Solar and utilities,D32,long
+XLP,Sector ETF,S45,leveraged
+VOO,Index ETF,S49,long
+CSCO,Hardware,D21,long
+PCAR,Industrials,S01,long
+GFS,Semis,S49,long
+TWLO,Software,S30,leveraged
+KHC,Consumer,S44,leveraged
+FLEX,Hardware,S32,long
+HL,Materials,S02,long
+RMBS,Semis,D24,long
+AVGO,Semis,S45,long
+NOW,Software,D44,long
+SHOP,Software,D09,long
+AAOI,Hardware,D46,long
+CL,Consumer,S27,long
+HD,Consumer,S27,long
+XOM,Energy,S46,long
+PCAR,Industrials,S06,long
+CVX,Energy,S21,long
+DOCU,Software,S48,long
+SCHD,Index ETF,S02,long
+WM,Industrials,S38,long
+PG,Consumer,S37,long
+MDLZ,Consumer,S01,long
+CB,Financials,S06,long
+AEM,Materials,D36,long
+IBIT,Commodity and crypto ETF,D18,leveraged
+IWD,Index ETF,S24,long
+CCL,Travel and media,D18,leveraged
+S,Software,D15,long
+WMT,Consumer,D33,long
+EBAY,Internet,S15,leveraged
+XEL,Solar and utilities,S32,long
+NUE,Materials,S50,long
+TWLO,Software,D48,leveraged
+MCHP,Semis,S19,long
+WMT,Consumer,S31,long
+RSP,Index ETF,S14,leveraged
+C,Banks,S30,long
+CBRE,Real estate,S15,leveraged
+VUG,Index ETF,S10,long
+PDD,Internet,S38,long
+TENB,Software,D15,long
+EOG,Energy,S11,long
+VLO,Energy,S44,long
+ROIV,Biotech,S14,long
+AG,Materials,S14,leveraged
+DELL,Hardware,D44,long
+IOT,Software,S06,long
+HL,Materials,D35,long
+COST,Consumer,D46,long
+LITE,Hardware,D32,long
+VUG,Index ETF,S14,leveraged
+SO,Solar and utilities,S33,long
+BMY,Biotech,S21,long
+MCD,Consumer,S45,long
+NUE,Materials,D38,leveraged
+HPE,Hardware,S38,long
+EQIX,Real estate,S09,long
+UVXY,Leveraged ETF,D44,long
+OXY,Energy,S22,long
+KKR,Financials,S45,leveraged
+RCL,Travel and media,S29,leveraged
+AXP,Financials,D37,long
+MO,Consumer,S07,long
+AKAM,Software,D20,long
+LMT,Industrials,S12,long
+NOC,Industrials,S38,long
+JCI,Industrials,S38,long
+IGV,Sector ETF,S27,long
+MO,Consumer,S35,long
+ASML,Semis,D22,long
+EWZ,Global ETF,S11,long
+SPXL,Leveraged ETF,S12,leveraged
+AAL,Industrials,D36,long
+EBAY,Internet,S23,long
+XLV,Sector ETF,S37,long
+XLU,Sector ETF,S38,long
+FDX,Industrials,S43,long
+BAC,Banks,S01,long
+IWM,Index ETF,D15,leveraged
+ODFL,Industrials,S01,long
+COST,Consumer,D31,long
+VFC,Consumer,D19,long
+BOIL,Leveraged ETF,D35,long
+SQQQ,Leveraged ETF,D06,long
+COST,Consumer,S11,leveraged
+DIS,Travel and media,S45,long
+CSX,Industrials,S41,long
+IQV,Health,S34,long
+MNST,Consumer,S06,long
+CI,Health,S20,leveraged
+RSP,Index ETF,S32,long
+ALNY,Biotech,D48,leveraged
+DIA,Index ETF,S34,long
+AAPL,Hardware,S39,leveraged
+NUE,Materials,S11,leveraged
+CEG,AI infra,S45,long
+U,Software,S15,long
+ONON,Consumer,D17,long
+USB,Banks,S10,long
+SCHD,Index ETF,S11,long
+GLW,Hardware,D22,leveraged
+MO,Consumer,S02,long
+MAR,Travel and media,S17,leveraged
+ANF,Consumer,D36,long
+LYV,Travel and media,D16,leveraged
+AMAT,Semis,S24,long
+META,Internet,S48,long
+SPY,Index ETF,S39,long
+WMB,Energy,S46,long
+NBIX,Biotech,S21,long
+NBIX,Biotech,S16,long
+TLT,Bond and currency ETF,S38,leveraged
+TGT,Consumer,D15,leveraged
+MP,Materials,S16,long
+KMI,Energy,S35,long
+XLP,Sector ETF,S01,long
+WMT,Consumer,S33,long
+GPN,Financials,D22,leveraged
+DAL,Industrials,D35,long
+LNG,Energy,S27,long
+INTU,Software,S32,long
+OSCR,Financials,D14,long
+XLI,Sector ETF,S15,leveraged
+VTI,Index ETF,S19,long
+XLF,Sector ETF,S17,leveraged
+EQIX,Real estate,S38,long
+IBKR,Financials,S49,long
+GLW,Hardware,S45,long
+PATH,Software,D15,long
+MRNA,Biotech,D27,long
+BMY,Biotech,D39,leveraged
+MNST,Consumer,S17,leveraged
+AVGO,Semis,D19,long
+CSX,Industrials,S32,long
+XOM,Energy,S11,long
+GDXJ,Sector ETF,D23,long
+HD,Consumer,S11,long
+C,Banks,D14,leveraged
+IWM,Index ETF,S14,long
+LNG,Energy,S46,long
+ROIV,Biotech,S07,long
+PATH,Software,D39,long
+KEYS,Hardware,S22,long
+DIA,Index ETF,S30,leveraged
+JNJ,Biotech,S02,long
+XLF,Sector ETF,D44,leveraged
+QQQ,Index ETF,S49,long
+JPM,Banks,D34,long
+LUNR,Industrials,S45,long
+EOG,Energy,S22,long
+GDX,Sector ETF,S21,leveraged
+WELL,Real estate,S15,long
+IWM,Index ETF,S15,long
+RTX,Industrials,S50,long
+HD,Consumer,S48,leveraged
+ADI,Semis,S45,long
+ALNY,Biotech,S18,long
+CAT,Industrials,S29,leveraged
+ZS,Software,D50,long
+BITX,Leveraged ETF,S32,long
+EFA,Global ETF,S50,long
+BBY,Consumer,D36,long
+AEP,Solar and utilities,S18,long
+WM,Industrials,S06,long
+ETN,Industrials,D39,long
+URI,Industrials,S31,long
+CRWD,Software,D07,long
+GEN,Software,S22,long
+IWM,Index ETF,S33,long
+AEM,Materials,S27,long
+SMH,Sector ETF,S39,long
+AMD,Semis,D31,long
+CARR,Industrials,S34,long
+MCHP,Semis,S10,long
+UAL,Industrials,S10,long
+QQQ,Index ETF,S30,long
+AVGO,Semis,S31,long
+CHWY,Internet,S14,leveraged
+EEM,Global ETF,S24,long
+JNJ,Biotech,S48,long
+MNST,Consumer,S19,long
+PM,Consumer,S46,long
+A,Health,S09,long
+BRK-B,Financials,S24,long
+KMI,Energy,S27,long
+CCL,Travel and media,D16,leveraged
+OWL,Financials,S31,leveraged
+TENB,Software,S48,long
+SAP,Global ADRs,S26,leveraged
+VTV,Index ETF,S24,long
+ACN,Financials,S20,long
+NU,Banks,S31,long
+MCD,Consumer,S37,long
+LNG,Energy,S42,long
+MRVL,Semis,D34,long
+COIN,Crypto stocks,D04,long
+TMUS,Travel and media,S30,long
+IWD,Index ETF,S09,long
+BX,Financials,S15,leveraged
+PM,Consumer,D44,long
+ABNB,Internet,S19,long
+TT,Industrials,S16,long
+TER,Semis,D35,long
+ADSK,Software,S39,long
+ILMN,Health,S21,leveraged
+IBIT,Commodity and crypto ETF,D22,leveraged
+XLV,Sector ETF,S01,long
+DLR,Real estate,S45,leveraged
+RIG,Energy,S44,long
+FANG,Energy,S34,long
+MRK,Biotech,D49,leveraged
+VWO,Global ETF,D49,leveraged
+CMI,Industrials,D49,leveraged
+TZA,Leveraged ETF,D40,leveraged
+ONON,Consumer,D18,leveraged
+SPXL,Leveraged ETF,S16,leveraged
+CRL,Health,D34,long
+GDXJ,Sector ETF,S27,long
+LYV,Travel and media,S15,long
+SHW,Materials,D35,long
+TJX,Consumer,S49,leveraged
+LIN,Materials,S23,long
+GE,Industrials,D38,long
+A,Health,S27,long
+NBIX,Biotech,D34,long
+IWD,Index ETF,S27,long
+TMO,Health,S31,long
+RDW,Industrials,D49,leveraged
+XLU,Sector ETF,S33,long
+AXON,Industrials,S44,long
+CLF,Materials,D22,leveraged
+PNC,Banks,S32,long
+CNC,Health,D21,long
+MPWR,Semis,S10,long
+AFRM,Banks,D49,long
+PYPL,Financials,D21,long
+A,Health,S10,long
+WFC,Banks,S19,long
+HON,Industrials,S44,long
+DE,Industrials,S14,long
+ONON,Consumer,S21,long
+QLD,Leveraged ETF,S14,leveraged
+PFE,Biotech,D39,leveraged
+DXCM,Health,S15,long
+UPS,Industrials,D19,long
+ZM,Software,S20,leveraged
+TJX,Consumer,S01,long
+IP,Materials,S48,leveraged
+LABD,Leveraged ETF,D36,leveraged
+ARM,Semis,D33,long
+TQQQ,Leveraged ETF,S22,leveraged
+T,Travel and media,S31,long
+XLF,Sector ETF,S44,long
+XLV,Sector ETF,D19,long
+TGT,Consumer,S09,long
+GDX,Sector ETF,S49,long
+U,Software,S31,long
+LUNR,Industrials,D44,long
+INTC,Semis,S47,long
+SPGI,Financials,S09,leveraged
+AEM,Materials,S39,long
+RIOT,Crypto stocks,S16,long
+XLV,Sector ETF,S21,long
+HLT,Travel and media,S21,long
+KO,Consumer,S42,long
+MCO,Financials,S45,long
+IWM,Index ETF,S32,long
+XOP,Sector ETF,S30,long
+AEP,Solar and utilities,S45,leveraged
+AEP,Solar and utilities,S27,long
+A,Health,S32,long
+UNH,Health,S38,long
+KO,Consumer,D18,leveraged
+DUK,Solar and utilities,S02,long
+AMGN,Biotech,S44,long
+V,Financials,S38,long
+DECK,Consumer,S20,leveraged
+ACN,Financials,S32,long
+JPM,Banks,S16,long
+TZA,Leveraged ETF,D44,long
+CAVA,Consumer,S44,long
+CPNG,Consumer,S44,leveraged
+CF,Materials,S50,long
+ULTA,Consumer,S33,long
+DUK,Solar and utilities,S37,long
+GE,Industrials,D40,leveraged
+XLV,Sector ETF,S09,long
+WMB,Energy,D40,leveraged
+XLV,Sector ETF,S50,long
+XLK,Sector ETF,S21,long
+LOW,Consumer,S44,long
+COR,Health,S42,long
+NU,Banks,D17,long
+SOXX,Sector ETF,S10,long
+MNST,Consumer,S50,long
+UVXY,Leveraged ETF,D36,long
+CSCO,Hardware,S29,long
+LYB,Materials,D41,leveraged
+WING,Consumer,S30,long
+IEMG,Global ETF,D31,long
+TWLO,Software,S37,long
+INTC,Semis,D24,leveraged
+URI,Industrials,D23,long
+GIS,Consumer,S45,leveraged
+INTU,Software,S40,leveraged
+MNST,Consumer,S24,long
+AXON,Industrials,D20,long
+XOM,Energy,S22,long
+SHOP,Software,D35,long
+CRDO,Semis,S30,long
+LYV,Travel and media,D14,long
+DAL,Industrials,S03,long
+DLTR,Consumer,S50,long
+SPY,Index ETF,S24,long
+MCK,Health,S45,long
+DE,Industrials,S39,long
+LYFT,Internet,D19,long
+XLI,Sector ETF,S15,long
+TMUS,Travel and media,S31,long
+XLE,Sector ETF,S50,long
+ONTO,Semis,D34,long
+DINO,Energy,D13,long
+CRWD,Software,D23,long
+ON,Semis,D24,long
+KDP,Consumer,S21,long
+IWD,Index ETF,S10,long
+EWZ,Global ETF,S10,long
+XBI,Sector ETF,D37,leveraged
+RSP,Index ETF,S34,long
+XBI,Sector ETF,S19,long
+MNST,Consumer,S38,long
+HD,Consumer,S39,long
+AXP,Financials,S41,long
+VOO,Index ETF,S24,long
+ZS,Software,D49,long
+KRE,Sector ETF,S35,leveraged
+ROIV,Biotech,S01,long
+ISRG,Health,S30,long
+IGV,Sector ETF,S30,long
+USB,Banks,D39,leveraged
+EWZ,Global ETF,D22,leveraged
+TRV,Financials,D32,leveraged
+PLTR,Software,D48,long
+KRE,Sector ETF,S29,leveraged
+SOXX,Sector ETF,S39,long
+BA,Industrials,D19,long
+MARA,Crypto stocks,D39,long
+MRK,Biotech,S44,long
+GILD,Biotech,S09,long
+EQIX,Real estate,S19,long
+CIBR,Sector ETF,S01,long
+SO,Solar and utilities,S47,long
+HOOD,Crypto stocks,D40,long
+ZM,Software,S30,long
+PCG,Solar and utilities,S42,long
+CRDO,Semis,D41,leveraged
+ABNB,Internet,S11,long
+IONQ,Hardware,D22,long
+ROK,Industrials,S06,long
+EWY,Global ETF,S24,leveraged
+GIS,Consumer,D49,leveraged
+PEP,Consumer,S30,leveraged
+KO,Consumer,S49,long
+IVV,Index ETF,S39,long
+ASML,Semis,D22,leveraged
+CMCSA,Travel and media,D32,leveraged
+IOT,Software,D16,long
+DECK,Consumer,D44,long
+SMH,Sector ETF,S12,leveraged
+NVDL,Leveraged ETF,S38,leveraged
+HPQ,Hardware,D37,long
+JCI,Industrials,D48,leveraged
+HPQ,Hardware,D35,leveraged
+DXCM,Health,D21,long
+NU,Banks,D44,long
+ABNB,Internet,S37,long
+RIVN,Autos,S21,long
+QQQM,Index ETF,S14,leveraged
+WMT,Consumer,D44,leveraged
+CIEN,Hardware,S30,long
+A,Health,S45,leveraged
+MOS,Materials,D21,long
+VALE,Materials,S44,long
+FANG,Energy,S38,long
+BRK-B,Financials,S21,long
+TXN,Semis,S49,long
+XLP,Sector ETF,S32,long
+DIA,Index ETF,S33,long
+CL,Consumer,S10,long
+ARM,Semis,D41,long
+CAT,Industrials,S45,long
+HPE,Hardware,S29,leveraged
+FIX,Industrials,D32,long
+WMT,Consumer,D31,long
+GOOG,Internet,S14,long
+CME,Financials,S21,long
+KEYS,Hardware,S07,long
+BRK-B,Financials,S11,long
+ELV,Health,S38,long
+CARR,Industrials,S45,long
+AXP,Financials,S49,long
+BX,Financials,D20,long
+AXP,Financials,D35,long
+UPS,Industrials,D34,long
+DG,Consumer,S29,long
+QQQ,Index ETF,D35,long
+BABA,Internet,D48,leveraged
+XOM,Energy,S32,long
+COP,Energy,S29,long
+ZM,Software,S21,long
+FDX,Industrials,S25,long
+AEM,Materials,S34,long
+RIG,Energy,S27,long
+KO,Consumer,S02,long
+S,Software,D16,leveraged
+ALL,Financials,S22,long
+TWLO,Software,D40,long
+MP,Materials,S19,long
+IBM,Financials,D49,long
+BBY,Consumer,D38,long
+FOXA,Travel and media,S33,long
+BBY,Consumer,S49,long
+BKR,Energy,S18,leveraged
+ANF,Consumer,D20,long
+HUT,AI infra,D49,long
+PLTR,Software,D22,long
+ADBE,Software,D39,leveraged
+CAT,Industrials,D22,long
+ABT,Health,S27,long
+PNC,Banks,S10,long
+SCCO,Materials,S16,long
+RKT,Real estate,D20,long
+UPS,Industrials,D21,long
+TGT,Consumer,D15,long
+NTAP,Hardware,S48,long
+TJX,Consumer,S49,long
+RVMD,Biotech,S09,long
+GDX,Sector ETF,D21,long
+IQV,Health,S37,long
+LULU,Consumer,S25,leveraged
+BOIL,Leveraged ETF,S14,leveraged
+DUOL,Internet,D41,long
+MDT,Health,S31,long
+PANW,Software,S21,long
+KRE,Sector ETF,S16,long
+BKR,Energy,S46,long
+ONTO,Semis,S27,long
+HYG,Bond and currency ETF,S31,long
+PGR,Financials,S16,long
+RSP,Index ETF,S42,long
+CAT,Industrials,S16,long
+NEE,Solar and utilities,S46,long
+CRM,Software,D22,long
+CRM,Software,D44,long
+CHTR,Travel and media,S32,long
+ZS,Software,D24,leveraged
+LLY,Biotech,S19,long
+ALNY,Biotech,D35,long
+EWZ,Global ETF,S09,long
+FLEX,Hardware,D39,long
+NVO,Biotech,S23,long
+GLW,Hardware,S47,long
+AMZN,Internet,D49,leveraged
+SOFI,Banks,D18,leveraged
+GPN,Financials,S49,long
+CSCO,Hardware,D37,long
+DLTR,Consumer,S12,long
+VRT,Hardware,S49,long
+BA,Industrials,S31,long
+TSLL,Leveraged ETF,D39,leveraged
+GOOGL,Internet,D44,long
+VST,AI infra,D23,leveraged
+TMUS,Travel and media,S38,long
+SITM,Semis,S01,long
+TWLO,Software,D44,long
+ISRG,Health,D49,leveraged
+DXCM,Health,S30,long
+KEYS,Hardware,S26,long
+DUK,Solar and utilities,S46,long
+JPM,Banks,D35,leveraged
+ALL,Financials,S15,long
+ALL,Financials,S30,leveraged
+ADSK,Software,S30,long
+LMT,Industrials,S24,long
+GTLB,Software,D35,long
+ETSY,Internet,S15,long
+ON,Semis,S49,long
+HAL,Energy,S12,leveraged
+EOG,Energy,D49,leveraged
+VZ,Travel and media,S44,long
+DLR,Real estate,S15,long
+UMC,Semis,S14,long
+WM,Industrials,S37,long
+RTX,Industrials,S49,long
+SPXL,Leveraged ETF,D44,leveraged
+DLTR,Consumer,S33,long
+UPS,Industrials,S02,long
+FANG,Energy,S46,leveraged
+FIS,Financials,D23,leveraged
+WMT,Consumer,S49,long
+PCOR,Software,S21,long
+HAL,Energy,D38,long
+AFRM,Banks,S02,long
+HLT,Travel and media,S47,long
+DE,Industrials,S22,long
+PNC,Banks,S44,long
+TRV,Financials,S37,long
+AMKR,Semis,D23,leveraged
+VST,AI infra,D22,long
+TMO,Health,S16,long
+XEL,Solar and utilities,S10,long
+PM,Consumer,S45,long
+TSLL,Leveraged ETF,D32,leveraged
+VTI,Index ETF,S38,long
+CCL,Travel and media,D22,long
+CMG,Consumer,S38,long
+CME,Financials,S07,long
+AXP,Financials,D36,leveraged
+MA,Financials,D32,leveraged
+DLR,Real estate,S19,long
+IQV,Health,S27,long
+ELV,Health,S19,leveraged
+MDB,Software,D40,long
+LUV,Industrials,D35,long
+EBAY,Internet,S07,long
+AXP,Financials,S48,long
+DHI,Real estate,S31,long
+URI,Industrials,S46,long
+SLB,Energy,S32,long
+VKTX,Biotech,S31,long
+HPQ,Hardware,D35,long
+COST,Consumer,D28,long
+MAR,Travel and media,S37,long
+APO,Financials,D32,long
+HLT,Travel and media,S49,long
+PDD,Internet,D36,long
+EMR,Industrials,S10,long
+NXT,Solar and utilities,D32,long
+IBKR,Financials,S07,leveraged
+EBAY,Internet,S32,long
+WELL,Real estate,D36,long
+IOT,Software,D15,long
+MRVL,Semis,D21,long
+ETN,Industrials,D34,long
+QBTS,Hardware,D33,long
+META,Internet,D39,leveraged
+SHOP,Software,D18,leveraged
+DXCM,Health,D22,long
+CVX,Energy,S01,long
+RIOT,Crypto stocks,D24,leveraged
+JPM,Banks,S15,long
+SCHW,Banks,S44,long
+KEYS,Hardware,S24,long
+TGT,Consumer,D37,long
+STLD,Materials,S49,long
+PG,Consumer,S11,long
+MPC,Energy,S21,long
+PCAR,Industrials,S49,long
+WMT,Consumer,D32,leveraged
+PLTR,Software,S45,long
+GOOG,Internet,S15,long
+ZM,Software,S49,leveraged
+CRDO,Semis,S14,long
+TGT,Consumer,S14,long
+PG,Consumer,S32,long
+C,Banks,D14,long
+DHI,Real estate,D23,leveraged
+BRK-B,Financials,S20,leveraged
+LNG,Energy,S44,long
+WDAY,Software,D18,leveraged
+XLY,Sector ETF,S31,long
+VTI,Index ETF,S39,long
+ULTA,Consumer,S38,long
+EEM,Global ETF,S41,long
+JNJ,Biotech,S30,long
+PG,Consumer,S07,long
+KRE,Sector ETF,S29,long
+DHI,Real estate,D20,long
+MP,Materials,D37,long
+DIS,Travel and media,S09,long
+PGR,Financials,S44,long
+TMO,Health,S45,long
+TSLL,Leveraged ETF,D35,leveraged
+DUK,Solar and utilities,S19,long
+NBIX,Biotech,S15,long
+CNC,Health,D22,long
+MOS,Materials,S49,long
+F,Autos,D22,long
+SPGI,Financials,D21,leveraged
+IVV,Index ETF,S24,long
+KR,Consumer,S06,long
+BRK-B,Financials,S27,long
+AXP,Financials,S09,long
+PCG,Solar and utilities,D35,long
+BAC,Banks,S44,long
+ARES,Financials,S39,long
+DE,Industrials,S14,leveraged
+HPE,Hardware,D48,long
+SO,Solar and utilities,S10,long
+SNOW,Software,S16,leveraged
+PYPL,Financials,D44,long
+F,Autos,S47,long
+ACHR,Industrials,D44,long
+IBIT,Commodity and crypto ETF,S06,long
+TRV,Financials,S30,long
+V,Financials,S45,long
+ABNB,Internet,D31,long
+CB,Financials,S27,long
+VXX,Leveraged ETF,S18,leveraged
+XLE,Sector ETF,S11,long
+WM,Industrials,S22,long
+LOW,Consumer,S33,leveraged
+SO,Solar and utilities,S30,long
+XLI,Sector ETF,S14,long
+PCOR,Software,D16,long
+SPGI,Financials,S31,long
+HPQ,Hardware,D32,leveraged
+SPXL,Leveraged ETF,S30,long
+VALE,Materials,S08,leveraged
+AEP,Solar and utilities,S41,leveraged
+ON,Semis,D22,long
+DLR,Real estate,S09,long
+FTNT,Software,D36,long
+WELL,Real estate,S39,long
+WHR,Consumer,D38,long
+COIN,Crypto stocks,D23,long
+ARM,Semis,S48,long
+PCOR,Software,D33,leveraged
+LITE,Hardware,D36,long
+AAPL,Hardware,D17,leveraged
+AMZN,Internet,D15,long
+MCD,Consumer,S39,long
+PLTR,Software,D10,long
+HOOD,Crypto stocks,D39,long
+XLP,Sector ETF,S33,long
+AMT,Real estate,S31,long
+KR,Consumer,D36,long
+QLD,Leveraged ETF,S14,long
+PCAR,Industrials,S37,long
+DE,Industrials,S37,long
+XLC,Sector ETF,D39,leveraged
+BRK-B,Financials,S19,long
+KMI,Energy,S33,long
+KRE,Sector ETF,S15,long
+EEM,Global ETF,S22,long
+GDXJ,Sector ETF,S37,long
+KTOS,Industrials,D24,leveraged
+AVGO,Semis,D22,long
+VUG,Index ETF,D35,long
+UNH,Health,S46,long
+V,Financials,D37,long
+IP,Materials,D32,long
+NVDL,Leveraged ETF,D17,long
+IVV,Index ETF,D35,long
+IWF,Index ETF,S45,long
+WDAY,Software,D17,long
+FOXA,Travel and media,S09,long
+WDC,Hardware,S19,leveraged
+LRCX,Semis,S14,long
+AMAT,Semis,S14,long
+INTU,Software,S27,long
+NXT,Solar and utilities,S21,long
+JNJ,Biotech,D39,leveraged
+PSX,Energy,D23,leveraged
+KR,Consumer,S44,long
+UNP,Industrials,S44,long
+TSLA,Autos,D39,long
+IWD,Index ETF,S11,long
+PH,Industrials,S14,long
+HLT,Travel and media,S10,long
+KMI,Energy,S32,long
+CMCSA,Travel and media,S16,leveraged
+RBLX,Internet,D27,long
+CDNS,Software,S31,long
+IBB,Sector ETF,S14,long
+TSLQ,Leveraged ETF,D35,leveraged
+ARM,Semis,D44,long
+UNH,Health,S45,long
+GDXJ,Sector ETF,S33,long
+XLV,Sector ETF,S30,long
+COR,Health,S17,leveraged
+CBRE,Real estate,S18,long
+V,Financials,D36,long
+BBY,Consumer,S37,long
+RMBS,Semis,S21,long
+CAH,Health,S15,long
+ROK,Industrials,D49,long
+SNOW,Software,D35,long
+CF,Materials,S12,long
+NEE,Solar and utilities,D49,leveraged
+WELL,Real estate,S14,leveraged
+IEMG,Global ETF,S31,long
+ALL,Financials,S01,long
+TENB,Software,D41,long
+BRK-B,Financials,D13,long
+TDG,Industrials,S10,long
+GDXJ,Sector ETF,S02,long
+HIMS,Biotech,D32,long
+ENTG,Semis,D21,long
+DLTR,Consumer,D37,long
+FIX,Industrials,D37,long
+CME,Financials,D40,leveraged
+TQQQ,Leveraged ETF,S14,leveraged
+EW,Health,S20,leveraged
+PLD,Real estate,S14,long
+XEL,Solar and utilities,S01,long
+HPQ,Hardware,D20,long
+SCHD,Index ETF,S24,long
+REGN,Biotech,S09,long
+XLV,Sector ETF,S33,leveraged
+BITX,Leveraged ETF,D18,leveraged
+CAVA,Consumer,D39,leveraged
+PM,Consumer,S02,long
+CVS,Health,S30,leveraged
+CVX,Energy,S25,long
+CMCSA,Travel and media,S44,long
+SHOP,Software,D12,long
+NRG,Solar and utilities,S49,long
+XEL,Solar and utilities,S42,long
+CAVA,Consumer,D21,long
+SWKS,Semis,S42,long
+MSTR,Crypto stocks,S44,long
+HON,Industrials,S31,long
+CAH,Health,D40,leveraged
+RKT,Real estate,D35,long
+AEP,Solar and utilities,S35,long
+MCD,Consumer,S25,leveraged
+GLD,Commodity and crypto ETF,D22,leveraged
+DIS,Travel and media,S06,long
+VOO,Index ETF,S41,long
+QQQ,Index ETF,S21,long
+PINS,Internet,D44,long
+PBF,Energy,D48,long
+HAL,Energy,S21,long
+ODFL,Industrials,D33,long
+AAPL,Hardware,S14,long
+VWO,Global ETF,S07,long
+ABT,Health,S32,long
+IEMG,Global ETF,S12,long
+MS,Banks,S14,leveraged
+VTI,Index ETF,S16,long
+XLK,Sector ETF,S45,long
+IWM,Index ETF,D35,long
+ABNB,Internet,D20,long
+DIA,Index ETF,S27,long
+NOC,Industrials,D39,leveraged
+SAP,Global ADRs,D39,long
+MMM,Industrials,S09,long
+RSP,Index ETF,S11,long
+XLK,Sector ETF,S15,long
+PFE,Biotech,S01,long
+VRTX,Biotech,S34,long
+TQQQ,Leveraged ETF,D38,long
+ASML,Semis,D20,long
+MRNA,Biotech,D09,long
+RVMD,Biotech,D33,long
+TLT,Bond and currency ETF,S48,leveraged
+PGR,Financials,S15,long
+XLV,Sector ETF,D20,long
+WMB,Energy,S44,long
+XPO,Industrials,D48,long
+APH,Hardware,S45,long
+EMR,Industrials,S12,long
+IQV,Health,S50,long
+RKLB,Industrials,D43,long
+AG,Materials,S24,long
+NU,Banks,D16,leveraged
+SPXL,Leveraged ETF,D44,long
+COP,Energy,S07,long
+DASH,Internet,S11,long
+KHC,Consumer,S44,long
+MDLZ,Consumer,S06,long
+IBB,Sector ETF,S02,long
+V,Financials,S39,long
+IQV,Health,S07,long
+GEN,Software,S46,long
+ESTC,Software,D22,long
+PDD,Internet,D35,long
+MDLZ,Consumer,S22,long
+HAL,Energy,D38,leveraged
+ADI,Semis,S06,long
+GDX,Sector ETF,D23,long
+EEM,Global ETF,S42,long
+AXP,Financials,S48,leveraged
+IVV,Index ETF,S49,long
+PGR,Financials,S42,long
+BKNG,Internet,S30,long
+CRL,Health,D35,long
+T,Travel and media,S11,long
+REGN,Biotech,S27,long
+WELL,Real estate,S32,long
+TRV,Financials,S11,long
+GE,Industrials,S38,long
+TWLO,Software,D48,long
+CMG,Consumer,S32,leveraged
+VOO,Index ETF,S19,long
+HCA,Health,D49,leveraged
+WM,Industrials,S47,long
+XLI,Sector ETF,S02,long
+BRK-B,Financials,S23,long
+IEMG,Global ETF,S21,long
+NXPI,Semis,D49,long
+DIS,Travel and media,S12,leveraged
+CME,Financials,D40,long
+CHTR,Travel and media,D44,long
+WFC,Banks,S31,long
+PLD,Real estate,S38,long
+AMD,Semis,D36,long
+IQV,Health,S41,long
+USB,Banks,S26,leveraged
+GPN,Financials,D36,long
+PH,Industrials,S27,leveraged
+JCI,Industrials,S31,long
+DLTR,Consumer,S38,long
+AEP,Solar and utilities,S29,long
+ZTS,Biotech,D34,long
+SNAP,Internet,D48,long
+AMKR,Semis,S48,long
+TWLO,Software,D15,long
+HAL,Energy,S42,long
+ENTG,Semis,D24,leveraged
+SPY,Index ETF,S19,long
+KO,Consumer,S01,long
+SPY,Index ETF,D35,long
+IBB,Sector ETF,S46,long
+PLD,Real estate,S19,long
+LYV,Travel and media,S32,long
+MNST,Consumer,S37,long
+EQT,Energy,S22,long
+PHM,Real estate,D49,leveraged
+KR,Consumer,D32,long
+VTV,Index ETF,S50,long
+EWT,Global ETF,S49,long
+LMT,Industrials,S23,long
+U,Software,D15,long
+CRWD,Software,S11,long
+NEE,Solar and utilities,S39,long
+IVV,Index ETF,S19,long
+UNH,Health,S46,leveraged
+CL,Consumer,S06,long
+MCO,Financials,D21,long
+ETN,Industrials,D44,long
+TT,Industrials,D20,long
+HCA,Health,S50,long
+SITM,Semis,D44,long
+ALNY,Biotech,D37,long
+EFA,Global ETF,S15,leveraged
+XLP,Sector ETF,S06,long
+LMT,Industrials,S37,long
+DUK,Solar and utilities,S32,long
+CRM,Software,D20,long
+XBI,Sector ETF,D37,long
+BURL,Consumer,D38,long
+NKE,Consumer,D28,long
+AMKR,Semis,S32,long
+GDXJ,Sector ETF,S24,long
+BIIB,Biotech,D49,long
+BITX,Leveraged ETF,D43,leveraged
+DUK,Solar and utilities,S33,long
+CCI,Real estate,S20,leveraged
+PEP,Consumer,D32,long
+KMI,Energy,S14,long
+DT,Software,D16,long
+AMD,Semis,S14,long
+MCHP,Semis,S21,long
+BSX,Health,S41,leveraged
+SHOP,Software,D06,long
+NVTS,Semis,D22,long
+SNPS,Software,S30,long
+XLF,Sector ETF,S11,long
+XLK,Sector ETF,S43,leveraged
+BITX,Leveraged ETF,D28,long
+GOOG,Internet,D49,leveraged
+EBAY,Internet,D40,leveraged
+SPY,Index ETF,S49,long
+HWM,Industrials,S48,leveraged
+LIN,Materials,S24,long
+BKNG,Internet,D35,long
+DIS,Travel and media,D34,long
+LYFT,Internet,D39,long
+TSM,Semis,D22,long
+TQQQ,Leveraged ETF,D21,long
+RBLX,Internet,D12,long
+DLTR,Consumer,D22,long
+CRWD,Software,D21,long
+KEYS,Hardware,S44,long
+JBLU,Industrials,S44,long
+SOXL,Leveraged ETF,D41,long
+T,Travel and media,D23,leveraged
+XLF,Sector ETF,S29,long
+WELL,Real estate,S15,leveraged
+TMUS,Travel and media,S19,long
+DIA,Index ETF,S12,long
+FXI,Global ETF,D23,long
+PEP,Consumer,S19,long
+UPS,Industrials,S01,long
+DAL,Industrials,S49,long
+BBY,Consumer,S19,leveraged
+WMT,Consumer,S21,long
+HL,Materials,D40,leveraged
+DVN,Energy,D49,long
+BA,Industrials,S46,leveraged
+TZA,Leveraged ETF,D17,long
+TT,Industrials,S30,long
+COST,Consumer,S49,long
+KO,Consumer,D15,long
+CSCO,Hardware,S16,long
+ALL,Financials,S11,long
+OKTA,Software,D41,long
+UPRO,Leveraged ETF,D44,long
+JPM,Banks,S01,long
+VALE,Materials,S47,long
+OXY,Energy,S37,long
+LMT,Industrials,S26,long
+KDP,Consumer,S01,long
+EMB,Bond and currency ETF,S09,long
+DASH,Internet,D35,long
+NBIX,Biotech,S02,long
+ARES,Financials,S37,long
+URI,Industrials,D21,long
+PYPL,Financials,D50,long
+HAL,Energy,D48,leveraged
+TOST,Software,D35,long
+GLD,Commodity and crypto ETF,D20,long
+QCOM,Semis,S46,long
+MCHP,Semis,D21,long
+MMM,Industrials,S23,long
+ALB,Autos,S45,long
+DHR,Health,D34,long
+KMI,Energy,S37,long
+XEL,Solar and utilities,S11,long
+SAP,Global ADRs,S19,long
+UBER,Internet,D16,long
+DECK,Consumer,S21,long
+FCX,Materials,S49,long
+BX,Financials,D15,long
+ANET,Hardware,D40,long
+DUK,Solar and utilities,S48,long
+IBB,Sector ETF,S34,long
+DHR,Health,S33,long
+VFC,Consumer,D21,long
+DDOG,Software,S33,long
+SITM,Semis,D34,long
+PEP,Consumer,S09,long
+DINO,Energy,S14,leveraged
+UNH,Health,D48,leveraged
+XOP,Sector ETF,S38,long
+CVX,Energy,S12,long
+MSFT,Software,S50,long
+SHOP,Software,S21,long
+DHR,Health,S49,long
+AMZN,Internet,D17,leveraged
+EFA,Global ETF,S16,long
+REGN,Biotech,D16,leveraged
+DG,Consumer,S15,long
+RXRX,Biotech,D43,long
+ANF,Consumer,D37,long
+T,Travel and media,D24,leveraged
+SPY,Index ETF,S31,long
+VTV,Index ETF,S10,long
+EW,Health,D48,leveraged
+ALL,Financials,S18,leveraged
+BITX,Leveraged ETF,D24,long
+TGT,Consumer,S29,long
+DLR,Real estate,S16,long
+TGT,Consumer,D32,long
+IOT,Software,D40,long
+XLU,Sector ETF,S18,long
+XBI,Sector ETF,D21,long
+EEM,Global ETF,S12,long
+HOOD,Crypto stocks,S15,long
+RMBS,Semis,D36,long
+VALE,Materials,S11,long
+FTNT,Software,D16,long
+SPGI,Financials,D21,long
+MPWR,Semis,D23,long
+DHR,Health,S02,long
+KRE,Sector ETF,S06,long
+INTU,Software,S44,long
+ALB,Autos,S33,long
+MDB,Software,S19,long
+PLTR,Software,D45,long
+DLTR,Consumer,D23,leveraged
+PLD,Real estate,D34,long
+HPQ,Hardware,D32,long
+COST,Consumer,S01,leveraged
+INTC,Semis,D20,long
+XLE,Sector ETF,S25,long
+URI,Industrials,S45,long
+EEM,Global ETF,D31,long
+AEM,Materials,D34,long
+VKTX,Biotech,D21,long
+RCL,Travel and media,S41,long
+XLF,Sector ETF,S20,leveraged
+AMD,Semis,D24,long
+DG,Consumer,D44,leveraged
+QQQ,Index ETF,S14,long
+DOW,Materials,S30,long
+GLD,Commodity and crypto ETF,D23,leveraged
+AAPL,Hardware,D44,long
+IBB,Sector ETF,D21,long
+HWM,Industrials,S16,leveraged
+FIX,Industrials,D22,leveraged
+DE,Industrials,S09,long
+T,Travel and media,S16,long
+CB,Financials,S37,long
+XLB,Sector ETF,S44,long
+XLK,Sector ETF,S29,leveraged
+XOP,Sector ETF,S47,long
+TGT,Consumer,S12,long
+ASML,Semis,S10,long
+AAPL,Hardware,D44,leveraged
+DASH,Internet,S07,leveraged
+DOCU,Software,S46,long
+MNST,Consumer,D49,leveraged
+KO,Consumer,D16,long
+KO,Consumer,S31,long
+CSCO,Hardware,S38,long
+NUE,Materials,S15,long
+RIVN,Autos,D39,leveraged
+WM,Industrials,S50,long
+MCO,Financials,D32,long
+EMB,Bond and currency ETF,S41,long
+QQQ,Index ETF,S44,long
+RVMD,Biotech,D44,long
+ANF,Consumer,D44,long
+EWT,Global ETF,S23,leveraged
+MCK,Health,S14,long
+RSP,Index ETF,S44,long
+IBB,Sector ETF,D19,long
+GDX,Sector ETF,S49,leveraged
+LNG,Energy,S41,long
+ASML,Semis,D36,long
+AEP,Solar and utilities,D49,long
+XLU,Sector ETF,S19,long
+QQQM,Index ETF,S37,long
+SCCO,Materials,S30,long
+ALL,Financials,S27,long
+PODD,Health,D39,long
+HUBS,Software,D41,long
+NU,Banks,D37,long
+MS,Banks,S15,long
+WMT,Consumer,D32,long
+TMO,Health,D34,long
+MO,Consumer,S22,long
+MCD,Consumer,D44,long
+TXN,Semis,S15,long
+AEP,Solar and utilities,D41,long
+KMB,Consumer,D49,leveraged
+EEM,Global ETF,D44,leveraged
+XLU,Sector ETF,S30,long
+CARR,Industrials,D44,leveraged
+AMZN,Internet,D17,long
+CEG,AI infra,S46,long
+EOG,Energy,S33,long
+PLTR,Software,S46,long
+EQIX,Real estate,S19,leveraged
+XOP,Sector ETF,S31,long
+XOM,Energy,D11,leveraged
+EOG,Energy,S12,long
+JPM,Banks,S47,long
+DINO,Energy,D50,long
+XLU,Sector ETF,D44,leveraged
+CSX,Industrials,S16,long
+MCD,Consumer,S09,long
+UNP,Industrials,S07,long
+DIS,Travel and media,S32,long
+CEG,AI infra,D11,long
+IBIT,Commodity and crypto ETF,D08,leveraged
+REGN,Biotech,S42,long
+CEG,AI infra,D10,long
+ADI,Semis,S10,long
+MELI,Internet,D03,long
+IWM,Index ETF,S16,long
+GEN,Software,D20,long
+ANF,Consumer,S30,long
+TECL,Leveraged ETF,S02,leveraged
+TSM,Semis,D34,long
+OXY,Energy,S07,long
+PATH,Software,D21,long
+KO,Consumer,S14,leveraged
+XBI,Sector ETF,S14,long
+GM,Autos,S49,long
+TZA,Leveraged ETF,D40,long
+IGV,Sector ETF,S39,long
+BMY,Biotech,D21,long
+TSLA,Autos,S38,long
+IBM,Financials,S34,long
+AAL,Industrials,S38,long
+GDX,Sector ETF,S39,long
+CMI,Industrials,D39,leveraged
+MA,Financials,S22,long
+PH,Industrials,S30,long
+IBM,Financials,D24,long
+AMGN,Biotech,S45,long
+MCHP,Semis,D22,leveraged
+GEN,Software,D40,long
+JNJ,Biotech,S24,long
+NFLX,Internet,D20,long
+VXX,Leveraged ETF,D36,long
+C,Banks,D49,long
+PEP,Consumer,S38,long
+IWM,Index ETF,D15,long
+CI,Health,S49,long
+COST,Consumer,S27,leveraged
+MNST,Consumer,D32,long
+TSM,Semis,D35,long
+PBR,Energy,D48,leveraged
+TRV,Financials,S26,long
+DXCM,Health,S16,long
+TRV,Financials,S43,long
+IP,Materials,D41,long
+TENB,Software,D49,long
+DE,Industrials,S26,long
+VXX,Leveraged ETF,S21,leveraged
+IEMG,Global ETF,S50,long
+TXN,Semis,D21,long
+TRV,Financials,S42,long
+NVO,Biotech,D24,leveraged
+TSLQ,Leveraged ETF,D22,leveraged
+XLV,Sector ETF,S12,long
+XPO,Industrials,D39,long
+JPM,Banks,S44,long
+PYPL,Financials,S22,long
+EBAY,Internet,S03,long
+DE,Industrials,D48,leveraged
+XLP,Sector ETF,S31,long
+TRV,Financials,S31,long
+DT,Software,S33,long
+QCOM,Semis,D49,long
+AMKR,Semis,S31,long
+NVDL,Leveraged ETF,D10,long
+BITX,Leveraged ETF,D48,leveraged
+W,Internet,D24,leveraged
+COP,Energy,S30,long
+V,Financials,S22,long
+ILMN,Health,D16,long
+FLEX,Hardware,S09,long
+IWM,Index ETF,S23,long
+KRE,Sector ETF,S34,long
+TER,Semis,D32,long
+CMCSA,Travel and media,D49,leveraged
+TJX,Consumer,S14,long
+NCLH,Travel and media,D24,leveraged
+MCD,Consumer,S44,long
+QLYS,Software,D22,long
+MNST,Consumer,S48,long
+TJX,Consumer,S31,leveraged
+ODFL,Industrials,D39,long
+AXP,Financials,S21,long
+NVDA,Semis,D21,long
+XOM,Energy,D18,leveraged
+CARR,Industrials,D40,leveraged
+EWY,Global ETF,D44,leveraged
+CBOE,Financials,D16,leveraged
+ABBV,Biotech,S34,long
+MNST,Consumer,S01,long
+BURL,Consumer,D32,long
+FANG,Energy,S06,long
+LIN,Materials,S15,leveraged
+ILMN,Health,S15,long
+CME,Financials,S38,long
+QLD,Leveraged ETF,S21,long
+BKNG,Internet,S09,long
+S,Software,D49,long
+XLP,Sector ETF,S23,long
+TRV,Financials,S02,long
+SO,Solar and utilities,S31,long
+MDLZ,Consumer,S09,long
+XLB,Sector ETF,S23,long
+MSFT,Software,D32,long
+RKLB,Industrials,D12,long
+UPS,Industrials,S44,leveraged
+RKT,Real estate,D19,long
+WING,Consumer,S47,long
+PLTR,Software,S22,long
+PBR,Energy,S46,long
+MOH,Health,D31,long
+PLTR,Software,D40,long
+IEMG,Global ETF,S15,long
+IBIT,Commodity and crypto ETF,D22,long
+CDNS,Software,D48,long
+GEN,Software,D19,long
+BABA,Internet,D37,long
+IBB,Sector ETF,S19,leveraged
+LNG,Energy,D17,leveraged
+AAPL,Hardware,S16,long
+KEYS,Hardware,S14,long
+DIS,Travel and media,S01,long
+TSLL,Leveraged ETF,D39,long
+TMUS,Travel and media,S46,long
+NXPI,Semis,S33,long
+PFE,Biotech,S11,long
+XOP,Sector ETF,S45,long
+LIN,Materials,S47,long
+LIN,Materials,S21,long
+NVO,Biotech,D24,long
+ASML,Semis,S49,long
+HLT,Travel and media,S34,long
+MA,Financials,D34,leveraged
+CRM,Software,D40,long
+AMD,Semis,S47,long
+CDNS,Software,S37,long
+VUG,Index ETF,S14,long
+TZA,Leveraged ETF,D18,leveraged
+WMT,Consumer,S45,long
+DLTR,Consumer,D44,long
+PFE,Biotech,D40,long
+IBM,Financials,S48,long
+NEM,Materials,D44,long
+LSCC,Semis,D23,long
+XLP,Sector ETF,S19,long
+URI,Industrials,D43,long
+LYB,Materials,S47,long
+XLP,Sector ETF,S02,long
+DHR,Health,D35,long
+LIN,Materials,S01,long
+PWR,Industrials,D22,long
+AMGN,Biotech,D15,long
+EQT,Energy,D33,long
+IBIT,Commodity and crypto ETF,D38,leveraged
+CHTR,Travel and media,D23,leveraged
+XLY,Sector ETF,S14,long
+V,Financials,S37,long
+HUT,AI infra,D49,leveraged
+BMY,Biotech,S33,long
+XLB,Sector ETF,S39,long
+DHI,Real estate,D36,long
+CLS,Hardware,S45,long
+FDX,Industrials,S34,long
+WELL,Real estate,S14,long
+XLV,Sector ETF,S45,long
+PG,Consumer,S50,long
+SOXX,Sector ETF,D22,long
+IBB,Sector ETF,S10,long
+XEL,Solar and utilities,S47,long
+EOG,Energy,S16,long
+CNC,Health,S21,long
+TSLL,Leveraged ETF,D41,long
+S,Software,S41,long
+DHR,Health,D39,leveraged
+BBY,Consumer,S15,long
+ABBV,Biotech,S44,long
+IBIT,Commodity and crypto ETF,D11,leveraged
+XLU,Sector ETF,D44,long
+TMO,Health,D15,long
+ACN,Financials,S39,long
+IBIT,Commodity and crypto ETF,D50,long
+TZA,Leveraged ETF,D36,long
+IBIT,Commodity and crypto ETF,S42,long
+ON,Semis,S42,long
+IEMG,Global ETF,D39,leveraged
+CMCSA,Travel and media,S49,long
+MSFT,Software,S15,long
+EMR,Industrials,S16,long
+ODFL,Industrials,D49,long
+APH,Hardware,D36,long
+DVN,Energy,S29,leveraged
+GM,Autos,D20,long
+APO,Financials,D14,long
+LUV,Industrials,S42,long
+HYG,Bond and currency ETF,S01,long
+ABT,Health,S33,long
+XLF,Sector ETF,D44,long
+AAPL,Hardware,D35,long
+CIBR,Sector ETF,S15,long
+GDXJ,Sector ETF,D48,long
+DLTR,Consumer,D21,long
+GM,Autos,S44,long
+NEM,Materials,S31,long
+MNST,Consumer,S45,long
+KLAC,Semis,D23,long
+IP,Materials,S10,long
+HON,Industrials,S30,long
+PH,Industrials,S14,leveraged
+META,Internet,D23,long
+EOG,Energy,S14,long
+CRM,Software,D18,long
+REGN,Biotech,S49,long
+AAPL,Hardware,D32,long
+NXT,Solar and utilities,D48,long
+U,Software,D44,long
+NXT,Solar and utilities,D16,long
+IBKR,Financials,D15,long
+HYG,Bond and currency ETF,S09,long
+DLR,Real estate,S30,long
+MAR,Travel and media,D38,long
+PYPL,Financials,D35,long
+PCOR,Software,D43,long
+SITM,Semis,D23,long
+NXPI,Semis,D32,long
+TT,Industrials,S15,long
+CB,Financials,S21,long
+LOW,Consumer,S49,long
+EFA,Global ETF,S46,long
+STM,Semis,S48,long
+XLY,Sector ETF,S20,leveraged
+LIN,Materials,S15,long
+CL,Consumer,S02,long
+KMB,Consumer,D49,long
+SNOW,Software,D22,long
+BBY,Consumer,D44,long
+ADBE,Software,D36,long
+CARR,Industrials,S42,long
+PCG,Solar and utilities,D36,long
+HL,Materials,S39,long
+JNJ,Biotech,S16,long
+FOXA,Travel and media,S30,long
+BSX,Health,S49,long
+IWD,Index ETF,S45,long
+SWKS,Semis,D21,long
+GFS,Semis,D39,long
+AMAT,Semis,D32,long
+UVXY,Leveraged ETF,D41,long
+VWO,Global ETF,S15,long
+MCHP,Semis,D23,long
+BRK-B,Financials,S39,long
+PM,Consumer,S32,long
+DINO,Energy,S49,long
+AEM,Materials,S42,long
+NEE,Solar and utilities,S10,leveraged
+RIG,Energy,S21,long
+QQQM,Index ETF,S14,long
+DLTR,Consumer,D23,long
+AEM,Materials,D35,leveraged
+MSFT,Software,S09,long
+XLI,Sector ETF,S50,long
+EEM,Global ETF,S31,long
+HON,Industrials,S47,long
+SHOP,Software,D17,long
+ZM,Software,D36,long
+PCAR,Industrials,S24,long
+SLV,Commodity and crypto ETF,S46,long
+MCD,Consumer,S06,long
+PG,Consumer,S48,long
+LIN,Materials,S45,long
+VOO,Index ETF,S12,leveraged
+INTC,Semis,D23,long
+KMI,Energy,S11,long
+ULTA,Consumer,D35,long
+AFRM,Banks,D12,leveraged
+KEYS,Hardware,S11,long
+V,Financials,S49,long
+ELV,Health,S46,leveraged
+IVV,Index ETF,S12,leveraged
+WFC,Banks,S49,long
+TWLO,Software,D38,long
+IWD,Index ETF,S30,leveraged
+LRCX,Semis,D24,leveraged
+HPQ,Hardware,D22,long
+CPNG,Consumer,D44,long
+KRE,Sector ETF,S37,long
+MELI,Internet,D27,long
+CL,Consumer,S42,long
+OWL,Financials,D22,long
+FSLY,Software,D22,leveraged
+MOH,Health,S48,long
+TER,Semis,D22,long
+IEMG,Global ETF,D44,leveraged
+NET,Software,D35,long
+XLE,Sector ETF,S07,long
+MOS,Materials,D38,long
+XLU,Sector ETF,S46,long
+APLD,AI infra,S44,long
+XLV,Sector ETF,S14,leveraged
+KDP,Consumer,S30,leveraged
+MO,Consumer,S48,long
+TTWO,Travel and media,D39,long
+HWM,Industrials,D35,long
+COF,Banks,D36,leveraged
+USB,Banks,S48,leveraged
+IP,Materials,S48,long
+BKR,Energy,S39,long
+MDT,Health,S14,leveraged
+DLTR,Consumer,D24,long
+PEP,Consumer,S47,long
+RKLB,Industrials,S45,leveraged
+APO,Financials,D49,long
+CF,Materials,D22,long
+SBUX,Consumer,D31,long
+WDC,Hardware,D49,long
+TECL,Leveraged ETF,S45,leveraged
+AMGN,Biotech,D32,long
+VST,AI infra,D20,long
+TMUS,Travel and media,S48,long
+TNA,Leveraged ETF,D40,long
+SOXX,Sector ETF,S19,long
+SHOP,Software,D10,long
+REGN,Biotech,D44,long
+HYG,Bond and currency ETF,S27,long
+IGV,Sector ETF,S16,long
+PLD,Real estate,S15,long
+TGT,Consumer,D16,long
+FSLR,Solar and utilities,D49,long
+GE,Industrials,S03,leveraged
+MCHP,Semis,D35,long
+APP,Software,D48,leveraged
+CSCO,Hardware,D13,long
+IBIT,Commodity and crypto ETF,D26,long
+FISV,Financials,S14,leveraged
+PH,Industrials,D49,leveraged
+QQQ,Index ETF,D38,leveraged
+DE,Industrials,D21,long
+XLK,Sector ETF,D35,long
+IBIT,Commodity and crypto ETF,D41,long
+NXT,Solar and utilities,D48,leveraged
+TDG,Industrials,D43,long
+ALL,Financials,S39,long
+STM,Semis,D09,long
+ULTA,Consumer,D40,leveraged
+TER,Semis,D18,leveraged
+UNP,Industrials,S48,long
+SCHW,Banks,S30,long
+MMM,Industrials,S32,long
+APP,Software,D49,long
+TTWO,Travel and media,S10,long
+CAT,Industrials,D40,leveraged
+TMO,Health,D39,leveraged
+HPQ,Hardware,S15,long
+CME,Financials,S32,long
+BBY,Consumer,S07,long
+RKT,Real estate,S37,long
+NVR,Real estate,D20,long
+COST,Consumer,S15,long
+INTU,Software,D40,long
+AMZN,Internet,D37,long
+SNOW,Software,S16,long
+TMO,Health,S21,long
+ADI,Semis,S44,long
+AKAM,Software,S15,long
+SCHW,Banks,D36,long
+SAP,Global ADRs,S15,long
+GEN,Software,S25,long
+TRV,Financials,S50,long
+NVO,Biotech,S49,long
+XOP,Sector ETF,S22,leveraged
+AXP,Financials,D49,long
+ROK,Industrials,S14,long
+UNP,Industrials,S06,long
+HSY,Consumer,D16,long
+AMGN,Biotech,S23,long
+NOW,Software,D22,long
+SEDG,Solar and utilities,S45,long
+ONON,Consumer,D13,long
+DINO,Energy,D49,leveraged
+PCG,Solar and utilities,D44,long
+IBIT,Commodity and crypto ETF,D28,long
+UPRO,Leveraged ETF,S30,long
+XLB,Sector ETF,S11,long
+WDAY,Software,S47,long
+XBI,Sector ETF,D31,long
+PANW,Software,D24,leveraged
+BRK-B,Financials,S30,long
+JCI,Industrials,S49,long
+META,Internet,D39,long
+AMT,Real estate,D21,long
+DG,Consumer,D39,long
+XLC,Sector ETF,S21,long
+WM,Industrials,S39,long
+DIA,Index ETF,S44,long
+RKT,Real estate,S46,long
+SCHW,Banks,S39,long
+REGN,Biotech,D39,leveraged
+MCHP,Semis,D24,long
+OXY,Energy,S30,long
+EFA,Global ETF,S43,long
+SO,Solar and utilities,S06,long
+HYG,Bond and currency ETF,S42,long
+MDLZ,Consumer,S02,long
+TXN,Semis,S18,leveraged
+URI,Industrials,D22,long
+JPM,Banks,S30,long
+SCCO,Materials,S15,long
+XOP,Sector ETF,D44,long
+EBAY,Internet,S49,long
+IBIT,Commodity and crypto ETF,S22,long
+WMT,Consumer,S14,long
+PHM,Real estate,D40,leveraged
+ABT,Health,S01,long
+MPWR,Semis,D44,long
+GEN,Software,S21,long
+LUV,Industrials,D32,long
+ALL,Financials,S41,long
+KO,Consumer,D17,leveraged
+DUK,Solar and utilities,S18,long
+XLY,Sector ETF,S30,long
+RSP,Index ETF,S09,long
+JPM,Banks,S19,long
+AMZN,Internet,S15,long
+NOC,Industrials,S20,leveraged
+PANW,Software,D22,long
+CB,Financials,S15,long
+GTLB,Software,S15,leveraged
+CVX,Energy,D35,leveraged
+DIA,Index ETF,S16,long
+ADBE,Software,D38,long
+ISRG,Health,S17,long
+HLT,Travel and media,S23,long
+DLR,Real estate,S45,long
+PSX,Energy,S46,long
+URI,Industrials,S30,long
+ABT,Health,S07,long
+DUK,Solar and utilities,S22,long
+JNJ,Biotech,D15,long
+ADBE,Software,D39,long
+LIN,Materials,S22,long
+ROIV,Biotech,D35,long
+KLAC,Semis,S33,long
+IBM,Financials,D22,long
+XLC,Sector ETF,S49,long
+CVX,Energy,D35,long
+XLK,Sector ETF,D21,long
+CDNS,Software,S38,leveraged
+DUOL,Internet,D35,long
+TDG,Industrials,S32,long
+ULTA,Consumer,S42,long
+PSQ,Leveraged ETF,S14,leveraged
+TOST,Software,D40,long
+CF,Materials,S15,leveraged
+KO,Consumer,D34,long
+ONON,Consumer,D16,long
+JCI,Industrials,D44,long
+VTI,Index ETF,S20,long
+CF,Materials,D49,leveraged
+QLD,Leveraged ETF,S30,leveraged
+DHI,Real estate,D23,long
+HLT,Travel and media,D32,long
+COR,Health,S45,long
+COF,Banks,D32,long
+NVO,Biotech,D35,long
+PM,Consumer,S47,long
+EFA,Global ETF,D31,long
+BITX,Leveraged ETF,D50,long
+VTI,Index ETF,S20,leveraged
+EWZ,Global ETF,D39,leveraged
+EMR,Industrials,S15,long
+UNH,Health,S15,long
+IP,Materials,S19,long
+RTX,Industrials,S23,long
+CARR,Industrials,D20,long
+ILMN,Health,D14,long
+ADBE,Software,D40,leveraged
+MDT,Health,D22,leveraged
+MCO,Financials,S40,leveraged
+UNP,Industrials,S02,long
+DIS,Travel and media,D44,long
+ETN,Industrials,D35,long
+GOOG,Internet,S44,long
+FDX,Industrials,S50,long
+HLT,Travel and media,D15,long
+DG,Consumer,D39,leveraged
+PG,Consumer,S02,leveraged
+CVX,Energy,S44,long
+MDLZ,Consumer,D34,long
+EWY,Global ETF,D49,long
+TSLA,Autos,D14,long
+DLR,Real estate,D33,long
+TECL,Leveraged ETF,D38,long
+GLD,Commodity and crypto ETF,S39,long
+MDT,Health,S33,long
+SAP,Global ADRs,D17,long
+RTX,Industrials,S24,long
+ILMN,Health,D09,long
+BAC,Banks,S50,long
+IONQ,Hardware,S38,long
+VTV,Index ETF,S44,long
+XLE,Sector ETF,S44,long
+MCD,Consumer,S22,long
+CVX,Energy,S26,leveraged
+KRE,Sector ETF,S44,long
+QBTS,Hardware,D39,long
+IBIT,Commodity and crypto ETF,D45,long
+JNJ,Biotech,D39,long
+IWF,Index ETF,S30,long
+AKAM,Software,D21,leveraged
+XLV,Sector ETF,S32,long
+XLP,Sector ETF,S27,long
+MS,Banks,S19,long
+CPNG,Consumer,D16,long
+ANET,Hardware,D37,long
+APP,Software,D30,long
+AVGO,Semis,D44,long
+QQQM,Index ETF,S09,long
+MO,Consumer,D40,long
+LMT,Industrials,S32,long
+KMB,Consumer,S38,long
+CSX,Industrials,S42,long
+HD,Consumer,D44,long
+WM,Industrials,S21,long
+IBIT,Commodity and crypto ETF,D48,long
+CHTR,Travel and media,D40,long
+LIN,Materials,S49,long
+KMB,Consumer,S21,long
+IOT,Software,S01,long
+BMY,Biotech,D39,long
+CSCO,Hardware,D36,long
+ENTG,Semis,D23,long
+NOC,Industrials,S11,long
+CARR,Industrials,D44,long
+VKTX,Biotech,S30,long
+MP,Materials,D32,long
+AMAT,Semis,S47,long
+TRV,Financials,D32,long
+MELI,Internet,D44,long
+AMD,Semis,D07,long
+VALE,Materials,S22,long
+AMAT,Semis,S39,long
+AMZN,Internet,D44,leveraged
+CSCO,Hardware,D44,long
+EWY,Global ETF,D44,long
+RSP,Index ETF,S39,long
+BMY,Biotech,D35,long
+RMBS,Semis,S44,long
+EWZ,Global ETF,S19,long
+MELI,Internet,D28,long
+EWY,Global ETF,S42,long
+NTAP,Hardware,D35,long
+VOO,Index ETF,D35,long
+TMUS,Travel and media,S20,long
+SPXU,Leveraged ETF,D06,leveraged
+AXP,Financials,S01,long
+CARR,Industrials,S19,long
+IBIT,Commodity and crypto ETF,S33,long
+MMM,Industrials,S30,long
+EFA,Global ETF,S15,long
+LIN,Materials,S37,long
+COR,Health,D44,long
+CMCSA,Travel and media,S28,leveraged
+FDX,Industrials,D32,long
+KR,Consumer,D44,long
+SWKS,Semis,D38,long
+NFLX,Internet,D27,leveraged
+MOS,Materials,D19,long
+COIN,Crypto stocks,D11,long
+PLD,Real estate,D49,leveraged
+UNP,Industrials,S26,long
+PFE,Biotech,D22,long
+V,Financials,D35,long
+EMR,Industrials,D34,long
+IEMG,Global ETF,D43,leveraged
+UNP,Industrials,S23,long
+BITO,Commodity and crypto ETF,D41,long
+TSM,Semis,S45,long
+FLEX,Hardware,D36,long
+EL,Consumer,D39,long
+W,Internet,D23,long
+CB,Financials,S22,long
+ADBE,Software,S40,long
+NRG,Solar and utilities,D19,long
+AMZN,Internet,D44,long
+SAP,Global ADRs,D18,long
+ORCL,Software,D39,long
+GOOGL,Internet,S44,long
+ANET,Hardware,D39,long
+PFE,Biotech,S09,long
+KDP,Consumer,S45,long
+BITX,Leveraged ETF,D11,long
+LYB,Materials,D41,long
+WING,Consumer,S11,long
+VTV,Index ETF,S48,long
+PG,Consumer,D15,leveraged
+HCA,Health,S31,long
+FOXA,Travel and media,D44,long
+EWZ,Global ETF,D22,long
+XLB,Sector ETF,S22,long
+FOXA,Travel and media,D49,long
+OWL,Financials,S30,long
+XLV,Sector ETF,S48,long
+DLTR,Consumer,D21,leveraged
+CBOE,Financials,D41,long
+UNP,Industrials,S31,long
+VOO,Index ETF,S39,long
+NOK,Hardware,S44,long
+PGR,Financials,D19,long
+GME,Consumer,D44,long
+RIG,Energy,S01,long
+AMT,Real estate,D39,leveraged
+XLV,Sector ETF,S16,long
+CARR,Industrials,D22,long
+HYG,Bond and currency ETF,S39,long
+SO,Solar and utilities,S38,long
+ANET,Hardware,S44,long
+SPGI,Financials,S38,long
+WFC,Banks,S45,long
+NRG,Solar and utilities,D36,long
+WMB,Energy,D48,long
+AXP,Financials,D40,leveraged
+MA,Financials,S49,long
+IBIT,Commodity and crypto ETF,D24,long
+CSX,Industrials,S21,long
+IBM,Financials,D23,long
+EEM,Global ETF,S15,long
+KLAC,Semis,D40,long
+ICE,Financials,S37,leveraged
+QLYS,Software,D35,long
+USB,Banks,D39,long
+MA,Financials,D20,long
+RVMD,Biotech,D35,long
+CRM,Software,D38,long
+EWZ,Global ETF,S21,long
+XLU,Sector ETF,D41,leveraged
+KO,Consumer,S15,long
+KDP,Consumer,S16,long
+GLD,Commodity and crypto ETF,S47,leveraged
+KDP,Consumer,S42,long
+IBKR,Financials,D19,long
+CDNS,Software,D34,long
+REGN,Biotech,S15,long
+CPNG,Consumer,S33,long
+SHOP,Software,D40,long
+TSLQ,Leveraged ETF,D39,long
+KO,Consumer,S46,long
+ESTC,Software,D35,long
+DLTR,Consumer,S24,long
+CF,Materials,D36,long
+PSX,Energy,S14,long
+XLP,Sector ETF,S42,long
+JNJ,Biotech,S06,leveraged
+DELL,Hardware,D40,long
+MDLZ,Consumer,S45,long
+MELI,Internet,D48,long
+JPM,Banks,D14,long
+TT,Industrials,D15,long
+TLT,Bond and currency ETF,S15,leveraged
+CMCSA,Travel and media,D43,long
+MOS,Materials,D16,long
+COP,Energy,S21,long
+AFRM,Banks,S16,long
+UNH,Health,D48,long
+INTU,Software,S09,long
+ALNY,Biotech,D16,long
+ASTS,Industrials,S48,long
+SHOP,Software,D45,long
+PEP,Consumer,D49,leveraged
+WDAY,Software,D48,leveraged
+UPS,Industrials,D35,long
+SCHD,Index ETF,S46,long
+PEP,Consumer,S45,long
+GOOG,Internet,D38,long
+CL,Consumer,S50,long
+COHR,Semis,S38,long
+KRE,Sector ETF,S50,long
+CARR,Industrials,S39,long
+BA,Industrials,D09,long
+DUK,Solar and utilities,D40,leveraged
+ARES,Financials,S14,leveraged
+EBAY,Internet,D35,long
+WMB,Energy,D44,long
+ACN,Financials,S18,long
+CRM,Software,D49,long
+ETN,Industrials,D18,leveraged
+ACN,Financials,S25,long
+SPOT,Internet,D41,long
+WMB,Energy,S30,long
+CMG,Consumer,S30,long
+SCHW,Banks,D35,long
+LNG,Energy,D43,long
+CCL,Travel and media,D24,long
+AAPL,Hardware,D41,long
+TQQQ,Leveraged ETF,S29,leveraged
+LYB,Materials,D20,long
+BURL,Consumer,S10,long
+HON,Industrials,S33,long
+CAT,Industrials,D40,long
+ASTS,Industrials,S07,leveraged
+QQQM,Index ETF,S45,long
+XLB,Sector ETF,S14,long
+SCCO,Materials,D24,long
+GLW,Hardware,D21,long
+IBM,Financials,D39,leveraged
+XLV,Sector ETF,D22,leveraged
+ARES,Financials,D49,long
+APO,Financials,D38,long
+SCHD,Index ETF,S41,long
+BMY,Biotech,D17,leveraged
+TMO,Health,S20,leveraged
+CCI,Real estate,D48,long
+EW,Health,S06,long
+FOXA,Travel and media,S14,long
+KHC,Consumer,D38,long
+IBM,Financials,D48,long
+CSX,Industrials,S09,leveraged
+CNC,Health,S47,long
+VALE,Materials,S46,long
+CLF,Materials,S45,long
+LSCC,Semis,S23,long
+MO,Consumer,D44,long
+IWF,Index ETF,S14,long
+RSP,Index ETF,S14,long
+XLY,Sector ETF,D35,long
+DIS,Travel and media,S16,long
+KR,Consumer,D35,long
+IEMG,Global ETF,D44,long
+XPO,Industrials,D43,long
+MAR,Travel and media,D36,long
+BITX,Leveraged ETF,D41,long
+AG,Materials,D39,long
+ICE,Financials,S50,long
+XBI,Sector ETF,S01,long
+ARES,Financials,S42,long
+REGN,Biotech,S11,long
+BKNG,Internet,S38,long
+HD,Consumer,D14,long
+RCL,Travel and media,D20,long
+ONTO,Semis,S39,long
+MDLZ,Consumer,D40,leveraged
+EBAY,Internet,D35,leveraged
+FOXA,Travel and media,D44,leveraged
+BRK-B,Financials,S16,long
+MCK,Health,S48,long
+NUE,Materials,D15,long
+INTC,Semis,S14,long
+SHW,Materials,S42,long
+AMGN,Biotech,D36,long
+BMY,Biotech,S44,long
+PM,Consumer,D32,long
+MCO,Financials,D18,leveraged
+SBUX,Consumer,D22,long
+CAH,Health,S46,long
+EL,Consumer,S44,long
+ROIV,Biotech,S22,long
+EWY,Global ETF,D40,leveraged
+MDT,Health,D49,leveraged
+ABT,Health,S30,long
+JNJ,Biotech,D41,leveraged
+GLD,Commodity and crypto ETF,D22,long
+AMAT,Semis,D22,long
+IEMG,Global ETF,D37,long
+XOP,Sector ETF,D14,long
+GIS,Consumer,D15,long
+MP,Materials,D15,long
+MSTR,Crypto stocks,D06,long
+MMM,Industrials,S49,long
+FIX,Industrials,S26,leveraged
+MA,Financials,S29,long
+TMO,Health,S44,long
+COST,Consumer,D32,long
+ABBV,Biotech,D14,long
+KLAC,Semis,S37,long
+URI,Industrials,D15,long
+TMUS,Travel and media,D23,leveraged
+NU,Banks,D39,leveraged
+VTI,Index ETF,S49,long
+NOC,Industrials,S31,long
+QQQM,Index ETF,S21,long
+AKAM,Software,D48,long
+CVX,Energy,S50,long
+CORZ,AI infra,D44,long
+NOW,Software,S32,long
+TGT,Consumer,D39,long
+KO,Consumer,S14,long
+RSP,Index ETF,S10,long
+ICE,Financials,D41,long
+KHC,Consumer,D19,long
+GEN,Software,D21,long
+IEMG,Global ETF,S23,long
+TWLO,Software,D35,long
+PATH,Software,D35,long
+PATH,Software,D33,long
+WFC,Banks,D49,leveraged
+XLV,Sector ETF,D22,long
+GEN,Software,D44,long
+SPY,Index ETF,S12,leveraged
+LIN,Materials,D37,long
+AMT,Real estate,S10,long
+TT,Industrials,S18,long
+CARR,Industrials,S16,leveraged
+WMT,Consumer,D44,long
+DLR,Real estate,D44,long
+EEM,Global ETF,D34,long
+OXY,Energy,D44,long
+SPXS,Leveraged ETF,S46,leveraged
+CSCO,Hardware,D39,long
+ABNB,Internet,D16,long
+XOM,Energy,S14,long
+HYG,Bond and currency ETF,S10,long
+UPS,Industrials,D36,long
+V,Financials,D21,long
+BX,Financials,D22,long
+RMBS,Semis,S46,long
+EMB,Bond and currency ETF,S31,long
+COST,Consumer,S38,long
+ICE,Financials,S48,long
+COR,Health,S44,long
+TXN,Semis,D06,long
+NVO,Biotech,D21,long
+NVO,Biotech,D23,long
+QCOM,Semis,S27,long
+CARR,Industrials,D17,long
+PG,Consumer,S16,long
+CAH,Health,S14,long
+AAPL,Hardware,D14,long
+SNAP,Internet,D32,long
+GLW,Hardware,D49,long
+WFC,Banks,S48,long
+AMKR,Semis,S49,long
+STLD,Materials,D40,long
+VXX,Leveraged ETF,D44,leveraged
+COST,Consumer,D39,long
+AMZN,Internet,D39,long
+HYG,Bond and currency ETF,S06,long
+ACN,Financials,D49,long
+IP,Materials,D12,long
+BX,Financials,S44,long
+DHI,Real estate,D37,long
+GOOG,Internet,D12,leveraged
+ONON,Consumer,D35,long
+VWO,Global ETF,S12,long
+NCLH,Travel and media,S44,long
+IBIT,Commodity and crypto ETF,D21,long
+QCOM,Semis,D43,long
+HIMS,Biotech,D20,long
+MOS,Materials,D49,leveraged
+ASML,Semis,D36,leveraged
+KO,Consumer,S44,long
+AMGN,Biotech,D23,long
+PG,Consumer,D15,long
+RIG,Energy,S28,leveraged
+ON,Semis,D39,long
+CHWY,Internet,D20,long
+LIN,Materials,S44,long
+COF,Banks,D44,long
+IP,Materials,D09,long
+COST,Consumer,S19,long
+MDLZ,Consumer,D16,long
+RBLX,Internet,D39,long
+WM,Industrials,D44,long
+LSCC,Semis,D39,long
+AAPL,Hardware,D08,long
+APH,Hardware,D34,long
+ABNB,Internet,D19,long
+SCCO,Materials,D23,long
+LYFT,Internet,D21,long
+TWLO,Software,D43,long
+UNP,Industrials,D49,leveraged
+XLV,Sector ETF,S44,long
+CMI,Industrials,D49,long
+XLV,Sector ETF,S46,long
+PFE,Biotech,D44,long
+GFS,Semis,S30,long
+EW,Health,D48,long
+BABA,Internet,S46,long
+LQD,Bond and currency ETF,S15,long
+GDX,Sector ETF,S30,leveraged
+IP,Materials,D16,long
+MRK,Biotech,S39,long
+BMY,Biotech,D32,long
+KEYS,Hardware,D34,long
+URI,Industrials,D44,leveraged
+TECL,Leveraged ETF,S20,leveraged
+SCHD,Index ETF,S29,long
+MA,Financials,S09,long
+DVN,Energy,D38,leveraged
+EWZ,Global ETF,D39,long
+ON,Semis,S15,long
+JPM,Banks,D16,long
+FTNT,Software,D43,long
+MELI,Internet,D17,long
+PYPL,Financials,D12,long
+DOCU,Software,D34,long
+AMAT,Semis,S48,long
+ADBE,Software,D31,long
+LQD,Bond and currency ETF,S49,leveraged
+MDLZ,Consumer,S33,long
+SO,Solar and utilities,D16,long
+AMGN,Biotech,D38,long
+EEM,Global ETF,D44,long
+DIS,Travel and media,S34,long
+CEG,AI infra,D11,leveraged
+AKAM,Software,D21,long
+CVS,Health,S22,long
+UPRO,Leveraged ETF,D06,long
+KO,Consumer,S15,leveraged
+MSTR,Crypto stocks,D24,leveraged
+KMI,Energy,S49,long
+EOG,Energy,D40,long
+C,Banks,D16,long
+MDT,Health,S10,long
+NRG,Solar and utilities,D37,long
+AAPL,Hardware,D15,long
+ABBV,Biotech,D16,long
+QLYS,Software,D15,long
+KDP,Consumer,S47,long
+WDAY,Software,D14,long
+UNH,Health,S42,long
+ADSK,Software,D44,long
+IEMG,Global ETF,D34,long
+KMI,Energy,D49,long
+DINO,Energy,S29,leveraged
+KMI,Energy,S21,long
+NKE,Consumer,D49,long
+DE,Industrials,D32,long
+EEM,Global ETF,S23,long
+SNPS,Software,S45,long
+GLD,Commodity and crypto ETF,S46,leveraged
+PGR,Financials,D39,long
+ALL,Financials,S37,long
+XLK,Sector ETF,S20,long
+XLK,Sector ETF,D12,long
+ADI,Semis,D49,long
+PYPL,Financials,D37,long
+DIA,Index ETF,S31,leveraged
+HD,Consumer,S23,long
+STLD,Materials,D41,long
+ROIV,Biotech,S09,long
+EFA,Global ETF,D37,long
+AAPL,Hardware,D43,long
+AEP,Solar and utilities,D44,long
+VTI,Index ETF,S45,long
+RBLX,Internet,D49,long
+IWD,Index ETF,S48,long
+SMH,Sector ETF,D22,long
+BITX,Leveraged ETF,D48,long
+PGR,Financials,D38,long
+MSFT,Software,D49,leveraged
+IEMG,Global ETF,D22,long
+F,Autos,S18,long
+FDX,Industrials,D35,long
+MDLZ,Consumer,D32,long
+DAL,Industrials,D16,long
+VXX,Leveraged ETF,D44,long
+HOOD,Crypto stocks,D20,long
+STLD,Materials,S17,leveraged
+TLT,Bond and currency ETF,S15,long
+SHW,Materials,D17,long
+DINO,Energy,S30,long
+CSX,Industrials,S25,long
+LQD,Bond and currency ETF,S41,long
+PHM,Real estate,D35,long
+PM,Consumer,D33,long
+XLF,Sector ETF,S15,long
+IEMG,Global ETF,D43,long
+DLR,Real estate,D39,long
+PM,Consumer,S34,long
+MELI,Internet,D41,long
+IP,Materials,S46,long
+LQD,Bond and currency ETF,S49,long
+HON,Industrials,S43,long
+IEMG,Global ETF,D20,long
+PM,Consumer,D21,long
+STLD,Materials,D43,long
+INTU,Software,D20,long
+XLV,Sector ETF,S15,long
+XLB,Sector ETF,D48,long
+JBL,Hardware,D35,long
+TGT,Consumer,S46,long
+QQQ,Index ETF,D38,long
+PBR,Energy,D48,long
+GDX,Sector ETF,D48,long
+CI,Health,S21,long
+FIS,Financials,D44,long
+ADI,Semis,S29,long
+PHM,Real estate,D36,long
+NOW,Software,D21,long
+KHC,Consumer,D38,leveraged
+MCD,Consumer,D16,long
+SLB,Energy,S35,long
+RBLX,Internet,S37,long
+IWM,Index ETF,D16,long
+VXX,Leveraged ETF,D41,long
+TMUS,Travel and media,D48,long
+MCD,Consumer,S21,long
+ICE,Financials,S27,leveraged
+MSFT,Software,D21,long
+SCHW,Banks,S19,long
+EMB,Bond and currency ETF,S39,long
+DT,Software,D41,long
+AAPL,Hardware,S44,long
+PG,Consumer,S22,long
+WMB,Energy,D22,long
+XLE,Sector ETF,S14,leveraged
+KO,Consumer,S45,leveraged
+STLD,Materials,D49,long
+XLK,Sector ETF,D19,long
+GS,Banks,D49,long
+NFLX,Internet,D50,long
+SO,Solar and utilities,S07,long
+XLU,Sector ETF,D41,long
+BX,Financials,D16,long
+DLR,Real estate,D43,leveraged
+MDT,Health,D49,long
+SBUX,Consumer,D40,long
+ABT,Health,S44,long
+CARR,Industrials,D39,long
+DLR,Real estate,S23,long
+HLT,Travel and media,D13,long
+NVO,Biotech,D29,long
+DUK,Solar and utilities,D43,long
+UPS,Industrials,S33,long
+SLV,Commodity and crypto ETF,D28,leveraged
+PG,Consumer,D16,long
+ULTA,Consumer,D39,long
+BMY,Biotech,D22,long
+FLEX,Hardware,D22,long
+IBIT,Commodity and crypto ETF,D11,long
+TER,Semis,D21,long
+ONTO,Semis,S10,long
+AFRM,Banks,D27,long
+BITX,Leveraged ETF,D24,leveraged
+VTV,Index ETF,S17,leveraged
+ABT,Health,D40,long
+TLT,Bond and currency ETF,D35,long
+IWM,Index ETF,D40,long
+AMGN,Biotech,D16,long
+TLT,Bond and currency ETF,S19,long
+FCEL,AI infra,D38,long
+VOO,Index ETF,S49,leveraged
+CCI,Real estate,D48,leveraged
+AAPL,Hardware,D38,long
+ANET,Hardware,S46,long
+UNP,Industrials,S46,long
+ABT,Health,S48,long
+A,Health,D32,long
+CARR,Industrials,S38,long
+ADSK,Software,S37,long
+WHR,Consumer,D40,long
+ANET,Hardware,D41,long
+CMG,Consumer,D40,long
+ABNB,Internet,D23,long
+SWKS,Semis,D12,long
+UNH,Health,D36,long
+GLW,Hardware,D36,long
+DECK,Consumer,D49,long
+SPXL,Leveraged ETF,D06,long
+A,Health,D39,long
+WMT,Consumer,S16,long
+CRWD,Software,D16,long
+XLU,Sector ETF,S03,long
+HSY,Consumer,S10,long
+XOM,Energy,D09,long
+SNPS,Software,D39,long
+KDP,Consumer,S27,long
+STX,Hardware,D37,long
+NOW,Software,D39,leveraged
+SPY,Index ETF,S45,long
+AEM,Materials,D49,long
+DIA,Index ETF,S48,long
+BBY,Consumer,S41,long
+CIBR,Sector ETF,D43,leveraged
+COR,Health,D39,long
+CRL,Health,D42,long
+ASML,Semis,D24,long
+FLEX,Hardware,S33,long
+RVMD,Biotech,D32,long
+CL,Consumer,S49,long
+V,Financials,D49,leveraged
+XOM,Energy,S31,leveraged
+INTC,Semis,D24,long
+ABT,Health,S39,long
+KMB,Consumer,D48,long
+XLB,Sector ETF,S16,long
+GILD,Biotech,S47,long
+DVN,Energy,D27,long
+META,Internet,D38,long
+TLT,Bond and currency ETF,S16,long
+PG,Consumer,D36,long
+MA,Financials,S32,long
+COST,Consumer,D27,long
+MCHP,Semis,S38,long
+EEM,Global ETF,D24,long
+V,Financials,D49,long
+SBUX,Consumer,S02,long
+FCX,Materials,S30,long
+MRK,Biotech,D39,long
+FISV,Financials,D22,long
+BMY,Biotech,D40,long
+NVR,Real estate,D22,long
+SYK,Health,S45,long
+ILMN,Health,D12,long
+WM,Industrials,D35,long
+NU,Banks,D39,long
+PEP,Consumer,S14,leveraged
+IBB,Sector ETF,S37,long
+FXI,Global ETF,D11,long
+IEMG,Global ETF,D39,long
+OWL,Financials,S37,long
+MA,Financials,D19,long
+RMBS,Semis,S11,long
+HYG,Bond and currency ETF,S11,long
+HYG,Bond and currency ETF,S15,long
+IEMG,Global ETF,D24,long
+MP,Materials,D43,long
+HLT,Travel and media,D36,long
+GILD,Biotech,D40,long
+WING,Consumer,S01,long
+GOOG,Internet,S20,long
+DIS,Travel and media,D39,leveraged
+XLV,Sector ETF,D39,long
+MO,Consumer,S49,long
+S,Software,S48,long
+ALL,Financials,S47,long
+UNP,Industrials,D32,long
+ADSK,Software,S45,long
+DVN,Energy,D28,long
+PEP,Consumer,D16,long
+AVGO,Semis,D11,long
+VTI,Index ETF,D12,long
+SPXU,Leveraged ETF,S30,long
+TGT,Consumer,S37,long
+JNJ,Biotech,D19,long
+TSLQ,Leveraged ETF,D20,long
+XLF,Sector ETF,D41,leveraged
+MCO,Financials,S15,long
+WFC,Banks,D39,long
+CVS,Health,D39,long
+MCHP,Semis,S31,long
+MDLZ,Consumer,D32,leveraged
+MA,Financials,S44,long
+HYG,Bond and currency ETF,S16,long
+SHW,Materials,S01,long
+TMUS,Travel and media,S27,leveraged
+GOOG,Internet,D49,long
+PFE,Biotech,D27,long
+KMI,Energy,S47,long
+DINO,Energy,D34,long
+MCK,Health,D39,long
+XLE,Sector ETF,D16,long
+CMCSA,Travel and media,D32,long
+UNH,Health,S49,long
+TOST,Software,S34,long
+CF,Materials,S47,long
+INTC,Semis,D22,leveraged
+URI,Industrials,D35,long
+IBB,Sector ETF,D22,long
+TEAM,Software,D17,long
+V,Financials,D40,long
+CMI,Industrials,D39,long
+BABA,Internet,D23,long
+BND,Bond and currency ETF,S44,long
+ELV,Health,S15,long
+MCD,Consumer,D14,long
+PWR,Industrials,D43,long
+IWF,Index ETF,D17,long
+SLV,Commodity and crypto ETF,D34,long
+CB,Financials,D49,leveraged
+CSCO,Hardware,D49,long
+LQD,Bond and currency ETF,S16,long
+MDLZ,Consumer,D40,long
+PCAR,Industrials,D21,long
+INTU,Software,D38,long
+ODFL,Industrials,S50,long
+VOO,Index ETF,S30,long
+LOW,Consumer,D23,long
+CIBR,Sector ETF,D43,long
+JNJ,Biotech,S25,long
+WMB,Energy,D36,long
+PODD,Health,D15,long
+IGV,Sector ETF,D23,long
+MPC,Energy,D16,long
+APO,Financials,D09,long
+MCD,Consumer,D12,long
+UNH,Health,S27,long
+SPXU,Leveraged ETF,D44,leveraged
+EMR,Industrials,D48,leveraged
+CSCO,Hardware,S15,long
+HON,Industrials,S45,long
+MMM,Industrials,D36,long
+DE,Industrials,D19,long
+EFA,Global ETF,D40,long
+CL,Consumer,S19,long
+CSCO,Hardware,D35,long
+CARR,Industrials,S01,long
+RSP,Index ETF,S25,long
+MCO,Financials,S16,long
+QLD,Leveraged ETF,D38,long
+LIN,Materials,D15,long
+CSCO,Hardware,D14,long
+EWZ,Global ETF,D12,long
+MDT,Health,D22,long
+ETN,Industrials,D18,long
+LQD,Bond and currency ETF,D18,long
+LQD,Bond and currency ETF,D17,long
+IWM,Index ETF,S37,long
+CF,Materials,D23,long
+MCD,Consumer,S34,long
+BABA,Internet,S31,long
+ZTS,Biotech,D22,long
+CLS,Hardware,D17,long
+IWD,Index ETF,D38,long
+HYG,Bond and currency ETF,S47,long
+AEHR,Semis,S50,long
+PEP,Consumer,S02,long
+LMT,Industrials,D40,long
+XLE,Sector ETF,D11,long
+MMM,Industrials,D39,leveraged
+TSLA,Autos,D18,long
+IBM,Financials,D20,long
+BA,Industrials,D06,long
+XLY,Sector ETF,D17,long
+UNP,Industrials,D49,long
+UNP,Industrials,D40,long
+BA,Industrials,D12,long
+TQQQ,Leveraged ETF,D12,long
+CCI,Real estate,D21,long
+DECK,Consumer,D16,long
+IWD,Index ETF,S16,long
+HYG,Bond and currency ETF,D41,long
+AGG,Bond and currency ETF,S44,long
+PODD,Health,D40,long
+DASH,Internet,D32,long
+ABT,Health,D16,long
