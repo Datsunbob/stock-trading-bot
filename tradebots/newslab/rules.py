@@ -4,6 +4,9 @@ import json
 import sys
 from pathlib import Path
 
+from .portfolio import MATRIX_HOLD
+
+TWINS = ("sec: insider_buy_big", "press: target_raise", "source: The Verge", "press: earnings_beat", "source: CNBC", "matrix", "press: upgrade", "sec: holder_buy", "press: offering", "press: target_cut", "sec: shelf", "sec: merger_filing")
 OUT = Path(__file__).parent.parent / "news_rules.json"
 SEC = {"8k_results": "Quarterly results filing", "8k_deal_closed": "Deal closed filing", "8k_agreement": "Major agreement filing", "8k_agreement_ended": "Agreement ended filing", "8k_leadership": "Leadership change filing",
        "8k_new_debt": "New debt filing", "8k_share_sale": "Private share sale filing", "8k_restructuring": "Restructuring filing", "8k_investor_update": "Investor update filing", "8k_other_event": "Other event filing",
@@ -39,12 +42,14 @@ def build(log: str, words: str, every: str = "", more: str = "", early: str = ""
     seven_years = {k: v for x in every.splitlines() if x.startswith("EVERY {") for k, v in json.loads(x[6:]).items()}
     for n, s in enumerate(sorted(end.get("passed", []), key=lambda s: -full[s]["alone"])):
         out.append(seven(s) | {k: rows[s].get(k) for k in KEEP} | {"name": name(s), "speed": speed.get(s, {}), "select": small(rows[s]["select"]), "exam": small(rows[s]["exam"]), "added": "2027-01-04", "weight": None, "rank": 100 + n, "beats_random": seven_years[s]["beats_random"]})
-    # the twin that also opens trades before the open and after the close; only this one clearly gained in its seven-year test
-    found = {k: v for x in lines(early, "EARLY") if isinstance(x, dict) for k, v in x.items()}
-    if twin := found.get("filings, early bot, real spread"):
-        one, usual = next(r for r in out if r["signal"] == "sec: insider_buy_big"), found["filings, usual bot"]
-        out.append({k: one[k] for k in KEEP} | {"signal": one["signal"] + ", extended hours", "of": one["signal"], "name": one["name"] + ", early and after hours", "speed": one["speed"], "weight": None, "rank": one["rank"] + 0.5, "added": "2027-01-04",
-                    "full": {k: twin[k] for k in ("alone", "money", "spy", "trades", "average")} | {"alone_drop": twin["worst_alone"], "money_drop": twin["worst"], "usual_alone": usual["alone"], "from": "2019-10-01"}})
+    # twins that also open trades before the open and after the close: those that made money in the corrected seven-year test,
+    # meet the 50% rule and have ChatGPT's approval (2027-01-01; CNBC after it saw that its worst fall was 49.5%)
+    found = {k: v for x in lines(early, "EXTENDED") for k, v in x.items()}
+    for s in TWINS if found else ():
+        twin, usual, dear = (found[f"{s}, {t}"] for t in ("early bot, real spread", "usual bot", "early bot, same trades at double spread"))
+        one = next((r for r in out if r["signal"] == s), {"sign": 1, "mode": "fixed", "hold": MATRIX_HOLD, "family": "matrix", "name": "Agreement bot", "rank": 0, "speed": {}})
+        out.append({k: one.get(k) for k in KEEP} | {"signal": s + ", extended hours", "of": s, "name": one["name"] + ", early and after hours", "speed": one["speed"], "weight": None, "rank": one["rank"] + 0.5, "added": "2027-01-04",
+                    "full": {k: twin[k] for k in ("alone", "money", "spy", "trades", "average")} | {"alone_drop": twin["worst_alone"], "money_drop": twin["worst"], "usual_alone": usual["alone"], "double_cost_alone": dear["alone"], "from": "2019-10-01"}})
     race = next((json.loads(x.split(": ", 1)[1]) for x in words.splitlines() if x.startswith("Source race")), {})
     return {"tested": len([r for r in rows.values() if "select" in r]), "luck": {k: v for k, v in end.items() if k != "passed"} | {"passed": len(end.get("passed", []))}, "signals": out, "matrix": seven("matrix") | {k: small(v) for k, v in top["matrix"].items()}, "race": race, "everyday": lines(words, "EVERYDAY")[-1]}
 

@@ -490,16 +490,21 @@ class NewsDesk:
     async def _early(self, client, tries, at, fill, m):
         """The bots that may also open trades outside regular hours. Whole-market quotes are free only once 15 minutes old, so
         each trade is booked afterwards, at the price a limit order would have paid at the first moment the rules allowed."""
-        done, days = [], {at.date().toordinal(), market.previous_session(at.date()).toordinal()}
+        done, hits, quotes, days = [], {}, {}, {at.date().toordinal(), market.previous_session(at.date()).toordinal()}
         for e, side, *vote in tries:
             k, sym = self.early[e["signal"]], e["sym"]
             rule, when = self.by[k] | ({"sign": vote[0]} if vote else {}), (at.timestamp(), side, fill(sym), m) if side else None
             if k in self.stopped or self.s[k].get("hold") or self.s[k]["spy"] is None:
                 continue
             marks = [t for t in moments(max(e["t"], e["seen"]), at.timestamp(), days) if t >= datetime.fromisoformat(self.s[k]["start"]).timestamp()]  # nothing from before the bot existed
-            if marks:
+            # as in the test, quotes are looked up only while the bot has a free place at the moment of the news
+            b, taken = self.s[k], hits.setdefault(k, [])
+            if marks and sym not in b["held"] and sum(t <= e["t"] for t in taken) < SLOTS - len(b["held"]):
                 try:
-                    when = await self._first_fill(client, sym, rule, max(e["t"], e["seen"]), marks) or when
+                    early = await self._first_fill(client, sym, rule, max(e["t"], e["seen"]), marks, quotes)
+                    if early:
+                        when = early
+                        taken.append(early[0])
                 except Exception as x:  # the usual order stands
                     log.warning("no quotes before the open for %s: %r", sym, x)
             if when:
@@ -508,14 +513,21 @@ class NewsDesk:
             if self.buy(k, sym, side, rule["hold"], price, spy, at, why, datetime.fromtimestamp(t, NY)):
                 self.sql.append(("insert into events(ts,kind,text) values(?,?,?)", (at.isoformat(timespec="seconds"), "News", f"{sym} {'bought' if side > 0 else 'sold short'} at ${price:,.2f}, order of {datetime.fromtimestamp(t, NY):%b %d %H:%M} New York: {k}")))
 
-    async def _first_fill(self, client, sym, rule, readable, marks):
+    async def _first_fill(self, client, sym, rule, readable, marks, known=None):
         """(moment, side, price, SPY's price) of the first order that would have been filled, or None."""
         iso = lambda t: datetime.fromtimestamp(t, timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        known = {} if known is None else known  # answers shared by the bots that look at the same stock
 
         async def ask(path, **params):
-            r = await client.get(f"{data._ALPACA}/{path}", params=params | {"feed": "sip"}, headers=data._alpaca_headers())
-            r.raise_for_status()
-            return r.json()
+            key = (path, *params.values())
+            while key not in known:
+                r = await client.get(f"{data._ALPACA}/{path}", params=params | {"feed": "sip"}, headers=data._alpaca_headers())
+                if getattr(r, "status_code", 200) == 429:
+                    await asyncio.sleep(3)
+                    continue
+                r.raise_for_status()
+                known[key] = r.json()
+            return known[key]
         bars = {}
         for kind in ("raw", "all"):
             got = (await ask("bars", symbols=f"{sym},SPY", timeframe="5Min", start=iso(readable - 6 * 3600), end=iso(marks[-1]), limit=10000, adjustment=kind)).get("bars") or {}

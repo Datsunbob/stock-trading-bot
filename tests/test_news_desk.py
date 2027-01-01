@@ -243,7 +243,7 @@ def test_the_extended_hours_matrix_votes_when_the_news_is_out(desk):
     step(d, datetime(2026, 12, 29, 9, 58, tzinfo=NY))
     asked = []
 
-    async def first(client, sym, rule, readable, marks):
+    async def first(client, sym, rule, readable, marks, known):
         asked.append((sym, rule["sign"], readable))
         return marks[0], rule["sign"], 97.0, 598.0
     d._first_fill = first
