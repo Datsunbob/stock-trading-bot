@@ -37,8 +37,8 @@ def load(root) -> list:
     return out
 
 
-def table(root):
-    x = study.tabulate(root, load(root))
+def table(root, early=False):
+    x = study.tabulate(root, load(root), early=early)
     import pickle
     with open(root / "daily.pkl", "rb") as f:
         bars = pickle.load(f)["bars"]

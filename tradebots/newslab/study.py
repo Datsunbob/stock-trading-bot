@@ -85,6 +85,9 @@ def measure(times, b, spy5, clock, stock, spy) -> dict | None:
     k = np.minimum(k + late, len(clock.day) - 1)
     entry = clock.open[k] + np.where(late, 1, GRID[np.minimum(g, len(GRID) - 1)])
     d = np.searchsorted(stock["day"], clock.day[k])
+    # what could be known the evening before: the stock traded that day and is big enough. Whether it opens next morning is not
+    last = np.minimum(d, len(stock["day"]) - 1)
+    known = good & np.isin(clock.day[k - 1], stock["day"]) & liquid(stock)[last] & np.isfinite(stock["beta"][last])
     good &= (d < len(stock["day"]))
     d = np.minimum(d, len(stock["day"]) - 1)
     good &= (stock["day"][d] == clock.day[k]) & liquid(stock)[d]
@@ -123,7 +126,7 @@ def measure(times, b, spy5, clock, stock, spy) -> dict | None:
         out[f"r{h}"] = px / pe - 1
     vol = stock["vol"][d]
     out["stale"] = np.abs(out["pre"]) > 3 * vol
-    return {n: v for n, v in out.items()} | {"good": good & np.isfinite(out["gap"]), "k": k, "entry": at, "price": pe, "day_no": clock.day[k], "vol": vol}
+    return {n: v for n, v in out.items()} | {"good": good & np.isfinite(out["gap"]), "known": known, "k": k, "entry": np.where(at >= 0, at, entry), "price": pe, "day_no": clock.day[k], "vol": vol}
 
 
 def prepare(stock, spy):
@@ -164,8 +167,9 @@ def load_grid(root, clock, bars) -> dict:
     return out
 
 
-def tabulate(root, events: list, placebo=5, seed=1) -> dict:
-    """All measurements as columns, real events first, then the same stocks and clock times on other days (`fake`)."""
+def tabulate(root, events: list, placebo=5, seed=1, early=False) -> dict:
+    """All measurements as columns, real events first, then the same stocks and clock times on other days (`fake`). With
+    `early`, also the events whose usual order found no trade the next morning; column `ok` tells them apart."""
     with open(root / "daily.pkl", "rb") as f:
         bars = pickle.load(f)["bars"]
     spy = bars["SPY"]
@@ -205,7 +209,8 @@ def tabulate(root, events: list, placebo=5, seed=1) -> dict:
             if not ok.any():
                 continue
             m = measure(times[ok], b, spy5, clock, stock, spy)
-            keep = m.pop("good")
+            m["ok"], known = m.pop("good"), m.pop("known")
+            keep = m["ok"] | known if early else m["ok"]
             parts.append({k: v[keep] for k, v in m.items()} | {"sig": sig[ok][keep], "origin": origin[ok][keep], "sym": np.full(keep.sum(), si), "t": times[ok][keep], "fake": np.full(keep.sum(), r)})
     out = {k: np.concatenate([p[k] for p in parts]) for k in parts[0]}
     return out | {"names": names, "symbols": symbols, "clock": clock, "spy5": spy5}
