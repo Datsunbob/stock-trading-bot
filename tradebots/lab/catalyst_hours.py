@@ -385,8 +385,9 @@ def report(files, more, workers=4) -> list:
                     by[b[1]].append(b[2])
                 err = float(np.sqrt(sum((sum(v) - mean * len(v)) ** 2 for v in by.values())) / len(x))  # a day is one observation
                 log.info("CATX window %s", json.dumps({"arm": arm, "window": window, "trades_per_bot": round(len(x) / len(g), 1), "days": len(by), "r": round(mean, 4), "error": round(err, 4), "pnl_per_bot": round(sum(b[3] for b in x) / len(g), 2), "any_news_r": same[1], "random_r": each(l)[1] if window != "regular" else None}))
-    for r in rows:
-        log.info("CATXBOT %s", json.dumps([r["plan"], r["arm"], round(r["pnl"], 1), r["trades"], round(r["worst"], 3), r["rule"], r["halted"], r["years"]]))
+    lines = [[r["plan"], r["arm"], round(r["pnl"], 1), r["trades"], round(r["worst"], 3), r["rule"], r["halted"], r["years"]] for r in rows]
+    for i in range(0, len(lines), 25):               # few, long lines: the log drops the rest when they come too fast
+        log.info("CATXBOTS %s", json.dumps(lines[i:i + 25], separators=(",", ":")))
     return rows
 
 
