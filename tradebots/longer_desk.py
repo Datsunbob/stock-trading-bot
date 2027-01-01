@@ -101,6 +101,7 @@ class LongerDesk:
             if datetime.now(NY) < end + DELAY:
                 return False
             # half-hour candles build the same hours as minutes do, in a fraction of the download
+            data.PRIORITY.set(data.HISTORY)                       # about 600 requests, once
             b = await self._fetch(client, "30Min", end - timedelta(days=HISTORY), end - timedelta(seconds=1), "all")
             r, split = await self._ratios(client, last, last), await self._ratios(client, last, last, "split")
             for s, x in b.items():                                # quoted in the last session's own dollars
@@ -108,6 +109,7 @@ class LongerDesk:
                     x[k] = x[k] / r[s][last]
                 x["v"] = x["v"] * split[s][last]
             self._save("history", b)
+        data.PRIORITY.set(data.LIVE)
         self.history = {s: self._inside(x) for s, x in self._load(path).items() if s != "upto"}
         return True
 
@@ -127,7 +129,7 @@ class LongerDesk:
             if before not in r[s]:
                 raise RuntimeError(f"no close for {s} on {before}")
             f = r[s][before] / r[s].get(d, 1.0)
-            if abs(f - 1) > 1e-6:
+            if abs(f - 1) > 5e-5:      # smaller is rounding in the prices
                 new.append([d.isoformat(), s, f, split[s][before] / split[s].get(d, 1.0)])  # dividends change prices, not volume
         self.store.set("longer_factors", {"days": [*self.adjusted, d.isoformat()], "factors": self.factors + new})
         self.factors, self.adjusted = self.factors + new, [*self.adjusted, d.isoformat()]

@@ -116,6 +116,8 @@ def main(stage):
         seconds.report(seconds.study(config.DATA_DIR / "lab" / "seconds", asyncio.run(rest())))
     elif stage == "extended2":
         asyncio.run(extended2.study(config.DATA_DIR / "lab"))
+    elif stage == "rehearse":      # the live early and after-hours desk on real minutes, against the long test's saved ones
+        asyncio.run(rehearse())
     elif stage == "late_volume":   # does a decision day's volume from after 16:30 change what the evening portfolios buy?
         from ..feed import KNOWN
         from ..stock_desk import VARIANTS
@@ -183,6 +185,56 @@ def main(stage):
         seconds.report(seconds.study(folder, asyncio.run(seconds.prepare(folder))))
     elif stage == "rounds":
         rounds(*asyncio.run(collect()))
+
+
+async def rehearse(start="2026-12-07"):
+    import resource
+    import tempfile
+    from datetime import date, timedelta
+    from .. import fast, longer_desk as ld, stops
+    from ..strategies import Bars
+    from ..trader import Store
+    ld.START = date.fromisoformat(start)
+    home = Path(tempfile.mkdtemp())
+    store = Store(home / "x.db")
+    store.db.executescript(stops.SCHEMA)
+    desk = ld.LongerDesk(store, config.DATA_DIR / "lab" / "rehearsal")
+    async with data.new_client(60) as client:
+        await desk.step(client, datetime.now(config.NY))
+    with np.load(config.DATA_DIR / "lab" / "extended" / "SPY.npz") as z:
+        newest = datetime.fromtimestamp(float(z["t"][-1]), config.NY).date()
+    desk.days = {d: x for d, x in desk.days.items() if d <= newest}      # the saved test minutes stop here
+    desk.upto = desk._end(newest).timestamp()
+    async with data.new_client(60) as client:      # the minutes are kept between rehearsals, but this store starts empty
+        for d in sorted(desk.days):
+            if d.isoformat() not in desk.adjusted:
+                await desk._adjust(client, d)
+    began = time.time()
+    desk.rows = desk.replay()
+    log.info("REHEARSE %d bots, replay %.1f s, memory %d MB, minutes to %s, adjustments %s", len(desk.rows), time.time() - began, resource.getrusage(resource.RUSAGE_SELF).ru_maxrss // 1024, datetime.fromtimestamp(desk.upto, config.NY), desk.factors[:6])
+    begins, off, trades = datetime(ld.START.year, ld.START.month, ld.START.day, 4, tzinfo=config.NY).timestamp(), [], []
+    for s in ld.SYMBOLS:
+        with np.load(config.DATA_DIR / "lab" / "extended" / f"{s}.npz") as z:
+            raw = {k: z[k].astype(float) for k in z.files}
+        end = min(raw["t"][-1] + 60, desk.upto)
+        sec = fast.session_seconds(raw["t"])[1]
+        keep = (raw["t"] < end) & (raw["t"] > end - 86400 * ld.HISTORY) & (sec >= extended.EARLY) & (sec < extended.LATE)
+        raw = {k: x[keep] for k, x in raw.items()}
+        m, tm = extended2.prepare(raw, True), fast.terms(s)
+        cost = extended2.minute_costs(m, [np.array(x) for x in ld.KNOWN["costs"][s]], tm.cost)
+        for bot in (b for b in ld.KNOWN["bots"] if b["ticker"] == s):
+            size, rule = 60 * bot["minutes"], ld.RULES[bot["sid"]]
+            b = fast.resample(raw, size)
+            x = Bars(*(b[k] for k in "ohlcv"))
+            with np.errstate(all="ignore"):
+                sig = [np.asarray(y, bool) for y in rule.rule(x)]
+            r, eq, _ = extended2.play(m, b["c"], x.atr(), extended2.signals_at(b, size, m, True), sig, rule, fast.exposure(bot["book"], s, size), tm, size, begins, 0, cost)
+            row = desk.rows[ld.bot_id(bot)]
+            off.append(abs(row["equity"] - 1000 * eq[-1]))
+            trades.append((row["trades"], int(r[:, 0].sum())))
+            if off[-1] > 1:
+                log.info("REHEARSE differs %s live %.2f test %.2f trades %s last test minute %s", ld.bot_id(bot), row["equity"], 1000 * eq[-1], trades[-1], datetime.fromtimestamp(end, config.NY))
+    log.info("REHEARSE largest difference $%.2f, median $%.4f, over $1: %d of %d, trades live %d test %d", max(off), float(np.median(off)), sum(x > 1 for x in off), len(off), sum(a for a, _ in trades), sum(b for _, b in trades))
 
 
 if __name__ == "__main__":
