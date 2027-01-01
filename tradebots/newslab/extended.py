@@ -132,7 +132,7 @@ async def main(root, names=ORDER):
             by = {}
             for row in rows:
                 by.setdefault(row[2][1], []).append(row)
-            for label, wide in (("real", 1.0), ("double", 2.0)):
+            for label, wide, extra_half in (("real", 1.0, 0), ("double", 2.0, 0), ("same trades at double", 1.0, 1)):  # the last one skips nothing, so only the cost differs
                 held, orders, looked, bought, extra, gain, when, spread = {}, [], 0, 0, 0, [], [], []
                 for k in sorted(by):
                     held = {s: u for s, u in held.items() if u >= k}
@@ -146,6 +146,7 @@ async def main(root, names=ORDER):
                             hit = early(v | {"readable": float(x["t"][n]), "sym": sym}, rule | ({"sign": s} if name == "matrix" else {}), wide)
                             usable = x["ok"][n] and np.isfinite(x["react"][n]) and x["react"][n] != 0
                             if hit:
+                                hit = (*hit[:2], hit[2] * (1 + hit[1] * extra_half * hit[3] / 2), hit[3])
                                 p = hit[2] * factor(sym, hit[0])
                                 if usable:
                                     gain.append(1e4 * hit[1] * (o[5] / p - 1))
