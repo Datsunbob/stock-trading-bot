@@ -4,6 +4,7 @@ import hmac
 import json
 import logging
 import secrets
+import threading
 import time
 from base64 import b64decode
 from contextlib import asynccontextmanager
@@ -17,7 +18,7 @@ import pandas as pd
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, Response
 
-from . import catalyst, config, data, falls, fast, market, stops, watch
+from . import catalyst, config, data, falls, fast, feed, market, stops, watch
 from .audit import audit
 from .catalyst_desk import CatalystDesk
 from .index_bots import IndexDesk
@@ -318,6 +319,11 @@ def _login(note="", code=200):
 
 @app.middleware("http")
 async def password(request: Request, call_next):
+    if request.url.path == "/feed.json":  # has its own key, which opens nothing else
+        key = request.query_params.get("key", "")
+        if request.method != "GET" or not config.FEED_KEY or not secrets.compare_digest(key.encode(), config.FEED_KEY.encode()):
+            return Response(status_code=401)
+        return await call_next(request)
     if request.url.path in ("/health", "/login") or not config.DASH_PASSWORD:
         return await call_next(request)
     if secrets.compare_digest(request.cookies.get("signed_in", "").encode(), _pass().encode()):
@@ -351,6 +357,27 @@ async def login(request: Request):
 @app.get("/health")
 def health():
     return {"ok": True}
+
+
+class _HideKeys(logging.Filter):
+    """The feed's key is in its address, so requests for it stay out of the log."""
+    def filter(self, record):
+        return "/feed.json" not in record.getMessage()
+
+
+logging.getLogger("uvicorn.access").addFilter(_HideKeys())
+_feed, _feed_lock = {"at": 0.0, "body": None}, threading.Lock()
+
+
+@app.get("/feed.json")
+def ranking_feed():
+    """Paper results for BOBBY's ranking page, at most one minute old."""
+    with _feed_lock:
+        if time.monotonic() - _feed["at"] > 60 or _feed["body"] is None:
+            if not service.desk.bots:
+                raise HTTPException(503, "Starting")
+            _feed.update(body=json.dumps(feed.build(service, _price), separators=(",", ":"), allow_nan=False), at=time.monotonic())
+        return Response(_feed["body"], media_type="application/json", headers={"Cache-Control": "private, max-age=60"})
 
 
 @app.get("/")

@@ -14,4 +14,5 @@ ALPACA_KEY = os.environ.get("ALPACA_KEY_ID", "")
 ALPACA_SECRET = os.environ.get("ALPACA_SECRET_KEY", "")
 DASH_USER = os.environ.get("DASH_USER", "")
 DASH_PASSWORD = os.environ.get("DASH_PASSWORD", "")
+FEED_KEY = os.environ.get("FEED_KEY", "").strip()  # opens /feed.json only
 LUCK_RUNS = int(os.environ.get("LUCK_RUNS", 20))
