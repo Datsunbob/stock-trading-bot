@@ -4,12 +4,13 @@ import json
 import logging
 import os
 import time
+from datetime import datetime
 from pathlib import Path
 
 import numpy as np
 
 from .. import config, data, filings
-from . import costs, extended, full, old_news, run, sample, seconds, stocks
+from . import catalyst_hours, costs, evening, evening_daily, extended, full, old_news, run, sample, seconds, stocks
 
 logging.basicConfig(level=logging.INFO, format="%(message)s")
 logging.getLogger("httpx").setLevel(logging.WARNING)
@@ -117,8 +118,23 @@ if __name__ == "__main__":
             seconds.report(seconds.study(config.DATA_DIR / "lab" / "seconds", asyncio.run(rest())))
         elif stage == "extended":
             asyncio.run(extended.study(config.DATA_DIR / "lab"))
+        elif stage == "catalyst_hours":
+            asyncio.run(catalyst_hours.study(config.DATA_DIR / "lab"))
+        elif stage == "evening_daily":
+            asyncio.run(evening_daily.study(config.DATA_DIR / "lab"))
         elif stage == "overnight":
             asyncio.run(probe_overnight())
+        elif stage == "evening":
+            from .. import market
+            from ..config import NY
+            from ..stock_desk import VARIANTS
+
+            async def evenings():
+                folder = config.DATA_DIR / "lab"
+                await evening.funds(folder, market.as_int(market.next_open(datetime.now(NY)).date()))
+                d = await stocks.download(folder, path=folder / "stocks_whole.npz")  # saved by "whole"
+                await evening.portfolios(folder, d, await dates_of_results(folder), list(VARIANTS.values()))
+            asyncio.run(evenings())
         elif stage == "sheets":
             asyncio.run(costs.sheets(config.DATA_DIR / "lab"))
         elif stage == "costs":

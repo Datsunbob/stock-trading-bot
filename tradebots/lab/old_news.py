@@ -8,6 +8,7 @@ import gzip
 import json
 import logging
 import os
+from contextlib import aclosing
 from datetime import date, datetime, timedelta
 
 import httpx
@@ -51,7 +52,8 @@ def parse(path) -> list:
     return sorted(out)
 
 
-async def collect(root) -> tuple:
+async def desk_for(root) -> tuple:
+    """The desk with its archived news and filings, an open client, company names, and the months to test, newest first."""
     folder = root / "catalyst2"  # the second run: live feed, each year's own volume pattern, 67% limit
     folder.mkdir(parents=True, exist_ok=True)
     rows = await headlines(root / "headlines.tsv.gz")
@@ -65,10 +67,17 @@ async def collect(root) -> tuple:
         months.append((y, m))
         y, m = (y, m - 1) if m > 1 else (y - 1, 12)
     desk.test_feed = "iex"
-    async with data.new_client(60) as client:
-        desk.curves = await curves(desk, client, folder / "curves.json", range(min(y for y, _ in months), last.year + 1))
-        names = await desk._asset_names(client)
-        desk.filings = await filings.fetch({s: x for s, x in names.items() if not FUNDS.search(x)}, folder / "filings.json.gz", progress=log.info)
+    client = data.new_client(60)
+    desk.curves = await curves(desk, client, folder / "curves.json", range(min(y for y, _ in months), last.year + 1))
+    names = await desk._asset_names(client)
+    desk.filings = await filings.fetch({s: x for s, x in names.items() if not FUNDS.search(x)}, folder / "filings.json.gz", progress=log.info)
+    return desk, client, names, months
+
+
+async def collect(root) -> tuple:
+    desk, client, names, months = await desk_for(root)
+    folder, last = desk.folder, market.previous_session(datetime.now(NY).date())
+    async with aclosing(client):
         gate = asyncio.Semaphore(3)
 
         async def one(y, m):
