@@ -8,13 +8,6 @@ from tradebots import index_bots
 from tradebots.lab import evening
 
 
-def test_an_order_fills_in_the_evening_only_if_enough_traded():
-    assert evening.moved(100, 105, [101, 5e4]) == (101, True)
-    assert evening.moved(100, 105, [101, 1e4]) == (105, False)
-    assert evening.moved(100, 105, None) == (105, False)
-    assert evening.moved(100, 105, [150, 5e5]) == (105, False)
-
-
 def test_funds_evening_price_replaces_the_next_open(tmp_path, monkeypatch, caplog):
     from datetime import date, timedelta
     d, days = date(2015, 12, 28), []
@@ -57,3 +50,44 @@ def test_the_evening_simulator_trades_all_or_nothing(monkeypatch):
     w = index_bots.targets(r, px, ends, 260)
     eq, asked, done = evening.same_evening(r, px, ends, 260, only)
     assert done <= 1 and asked > 3
+
+
+def world(n=400, m=12, seed=4):
+    g = np.random.default_rng(seed)
+    C = 50 * np.exp(np.cumsum(g.normal(.0003, .02, (n, m)), 0))
+    O = np.vstack([C[:1], C[:-1]]) * np.exp(g.normal(0, .008, (n, m)))
+    when = np.arange(99, n - 1, 15)
+    idx = np.array([np.r_[g.permutation(np.arange(3, m))[:5], 2] for _ in when])
+    w = np.tile(np.r_[np.full(5, .16), .2], (len(when), 1))
+    return O, C, g.random((n, m)) > .02, when, idx, w, np.full(m, .0005)
+
+
+def test_portfolio_without_evening_trades_matches_the_next_open():
+    from tradebots.lab.portfolio import rebalance
+    O, C, live, when, idx, w, cost = world()
+    eq, moved, late = evening.split_rebalance(O, C, live, when, idx, w, cost, 100, lambda t, j: None)
+    want, turn = rebalance(O, C, live, when, idx, w, cost, 0, 100)
+    assert late == 0 and np.allclose(eq, want, rtol=1e-6) and abs(moved - turn.sum()) < 1e-3
+
+
+def test_portfolio_evening_trades_never_borrow_and_pay_their_price():
+    O, C, live, when, idx, w, cost = world()
+    at = lambda k, c=.0005: (lambda t, j: (C[t, j] * k, c))
+    flat, moved, late = evening.split_rebalance(O, C, live | True, when, idx, w, cost, 100, at(1.0))
+    assert late / moved > .95
+    dear = evening.split_rebalance(O, C, live | True, when, idx, w, cost, 100, at(1.0, .01))[0]
+    assert dear[-1] < flat[-1]
+    some = lambda t, j: (C[t, j], .0005) if (t + j) % 3 else None               # a mix of evening and morning
+    mix, moved, late = evening.split_rebalance(O, C, live, when, idx, w, cost, 100, some)
+    assert 0 < late < moved and np.isfinite(mix).all() and .7 < mix[-1] / flat[-1] < 1.4
+
+
+def test_a_stock_that_cannot_open_leaves_its_share_to_the_index_fund():
+    O, C, live, when, idx, w, cost = world()
+    live = np.ones_like(live)
+    live[when[0] + 1, idx[0][0]] = False
+    one = (when[:1], idx[:1], w[:1])
+    only = lambda t, j: (C[t, j], .0005) if j == 2 else None                    # T-bills trade in the evening, the stocks wait
+    eq = evening.split_rebalance(O, C, live, *one, cost, 100, only)[0]
+    plain = evening.split_rebalance(O, C, live, *one, cost, 100, lambda t, j: None)[0]
+    assert np.allclose(eq, plain, rtol=.02)

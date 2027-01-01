@@ -1,9 +1,8 @@
 """The fund strategies and stock portfolios, trading the evening they decide instead of the next morning.
 
-The decision needs the whole market's closing prices, which reach us about 16 minutes after the close. So the order goes in at
-16:25 New York and fills at the first price of the five minutes from then, if the stock traded at least $20,000 in them. If not,
-it waits for the next open, as now. Same rules, same days, nothing tuned. The evening's quoted spread is measured on a
-sample of the orders that filled then. Every trade pays a blend of it and the usual cost, by the share that filled in the evening."""
+Same rules, same days, nothing tuned. The bot decides a millisecond before 16:30 New York, from the day's closing prices, the
+dollars traded in the four full minutes from 16:25, and the quote standing at that moment. Orders that can't trade then go to the
+next open. Funds move all at once or not at all; stock portfolios trade what they can and finish the rest at the open."""
 import asyncio
 import json
 import logging
@@ -13,8 +12,7 @@ import numpy as np
 
 from .. import data, falls, fast, index_bots
 from ..config import NY
-from . import costs, round1 as r1, run
-from .portfolio import rebalance
+from . import round1 as r1, run
 
 log = logging.getLogger("lab")
 AT, ENOUGH = (16, 25), 20000.0
@@ -22,54 +20,6 @@ AT, ENOUGH = (16, 25), 20000.0
 
 def symbol(x) -> str:
     return str(x).split("#")[0].replace("-", ".")  # Alpaca writes BRK.B
-
-
-async def prices(path, want: dict) -> dict:
-    """{(day, symbol): [first price, dollars traded]} of the five minutes from 16:25, on the daily history's adjustment.
-    want: {day number 20260102: symbols}."""
-    have = json.loads(path.read_text()) if path.exists() else {}
-    todo, gate = {d: sorted(set(s) - set(have.get(str(d), {}))) for d, s in want.items()}, asyncio.Semaphore(8)
-    async with data.new_client(60) as client:
-        async def one(d, names):
-            a = datetime.strptime(str(d), "%Y%m%d").replace(hour=AT[0], minute=AT[1], tzinfo=NY)
-            got, back = dict.fromkeys(names), {symbol(n): n for n in names}
-            async with gate:
-                for i in range(0, len(names), 200):
-                    async for body in fast._pages(client, f"{data._ALPACA}/bars", {"symbols": ",".join(symbol(n) for n in names[i:i + 200]), "timeframe": "5Min", "start": a.isoformat(), "end": (a + timedelta(minutes=4, seconds=59)).isoformat(), "limit": 10000, "adjustment": "all", "feed": "sip"}):
-                        for s, b in (body.get("bars") or {}).items():
-                            got[back[s]] = [b[0]["o"], b[0]["vw"] * b[0]["v"]]
-            have.setdefault(str(d), {}).update(got)
-        await asyncio.gather(*(one(d, s) for d, s in todo.items() if s))
-    path.write_text(json.dumps(have))
-    return {(int(d), s): x for d, v in have.items() for s, x in v.items()}
-
-
-async def half_spreads(path, orders, n=500) -> dict:
-    """Mean half spread in basis points at 16:25, over a random sample of the (day, symbol) orders. The mean, not the
-    median, because a few very wide ones are what hurts."""
-    if path.exists():
-        return json.loads(path.read_text())
-    pick = [orders[i] for i in np.random.default_rng(5).permutation(len(orders))[:n]]
-    gate, got = asyncio.Semaphore(8), []
-    async with data.new_client(60) as client:
-        async def one(d, s):
-            a = datetime.strptime(str(d), "%Y%m%d").replace(hour=AT[0], minute=AT[1], tzinfo=NY)
-            async with gate:
-                body = await anext(fast._pages(client, f"{data._ALPACA}/{symbol(s)}/quotes", {"start": a.isoformat(), "end": (a + timedelta(minutes=2)).isoformat(), "limit": 2000, "feed": "sip"}))
-            x = costs.half_spread(body.get("quotes") or [], a.timestamp(), a.timestamp() + 120)
-            if np.isfinite(x):
-                got.append(x)
-        await asyncio.gather(*(one(*x) for x in pick))
-    q = np.minimum(got, 300)  # a quote wider than 6% is nobody's price: a limit order would wait for the morning
-    out = {"mean": float(q.mean()), "median": float(np.median(q)), "p90": float(np.quantile(q, .9)), "quoted": len(got), "asked": len(pick)}
-    path.write_text(json.dumps(out))
-    return out
-
-
-def moved(close, nxt, got) -> tuple:
-    """The price an order gets, and whether it filled in the evening. A price over 40% from the close is taken as an error."""
-    ok = got is not None and got[1] >= ENOUGH and close > 0 and abs(got[0] / close - 1) <= .4
-    return (got[0], True) if ok else (nxt, False)
 
 
 def line(kind, i, name, day, a, eq, spy, before):
@@ -84,34 +34,6 @@ def ordinals(dates):
     return np.array([date(int(x) // 10000, int(x) // 100 % 100, int(x) % 100).toordinal() for x in dates])
 
 
-async def portfolios(folder, raw, filings, variants):
-    d, first = run.load(raw, filings)
-    dates, cache, want = np.asarray(d["dates"]), {}, {}
-    plans = {v.id: run.held(v, d, first, cache=cache) for v in variants}
-    for when, idx, _ in plans.values():
-        was = np.array([], int)
-        for t, row in zip(when, idx):
-            now = row[row >= 0]
-            if t + 1 < len(dates):
-                want.setdefault(int(t), set()).update(now.tolist(), was.tolist(), [r1.SPY])
-            was = now
-    got = await prices(folder / "evening_stocks.json", {int(dates[t]): {symbol(d["ids"][j]) for j in js} for t, js in want.items()})
-    O, done, asked, filled = d["po"].copy(), 0, 0, set()
-    for t, js in want.items():
-        for j in js:
-            O[t + 1, j], ok = moved(d["pc"][t, j], d["po"][t + 1, j], got.get((int(dates[t]), symbol(d["ids"][j]))))
-            done, asked = done + ok, asked + 1
-            if ok:
-                filled.add((int(dates[t]), symbol(d["ids"][j])))
-    spread = await half_spreads(folder / "evening_spread_stocks2.json", sorted(filled))
-    log.info("EVENING stocks: %d of %d orders could fill, half spread %s", done, asked, json.dumps(spread))
-    pay, day, spy = run.costs(d), ordinals(dates), np.asarray(d["pc"][:, r1.SPY], float)
-    dear, a = pay + done / asked * np.maximum(spread["mean"] / 1e4 - pay, 0), int(np.searchsorted(dates, 20200101)) - 1
-    for v in variants:
-        eq = rebalance(O, d["pc"], d["live"], *plans[v.id], dear, 0, first)[0]
-        line("stock", v.id, v.name, day, a, eq, spy, run.curve(v, d, first, cache=cache)[0])
-
-
 WIDEST = 25.0  # half spread in basis points. A dearer quote waits for the morning
 
 
@@ -123,7 +45,9 @@ async def tonight(path, want: dict) -> dict:
     have, gate = {}, asyncio.Semaphore(8)
     async with data.new_client(60) as client:
         closes = {}
-        async for body in fast._pages(client, f"{data._ALPACA}/bars", {"symbols": ",".join(index_bots.FUNDS), "timeframe": "1Day", "start": "2015-12-28", "end": (datetime.now(NY) - timedelta(minutes=20)).isoformat(), "limit": 10000, "adjustment": "raw", "feed": "sip"}):
+        every = sorted({s for v in want.values() for s in v})
+        for i in range(0, len(every), 100):
+          async for body in fast._pages(client, f"{data._ALPACA}/bars", {"symbols": ",".join(every[i:i + 100]), "timeframe": "1Day", "start": f"{min(want) // 10000}-01-01", "end": (datetime.now(NY) - timedelta(minutes=20)).isoformat(), "limit": 10000, "adjustment": "raw", "feed": "sip"}):
             for s, b in (body.get("bars") or {}).items():
                 closes |= {(int(x["t"][:10].replace("-", "")), s): x["c"] for x in b}
 
@@ -202,3 +126,92 @@ async def funds(folder, following):
         after, asked, done = same_evening(r, px, ends, first, night)
         log.info("EVENING share %s", json.dumps({"id": r.id, "orders": asked, "evening": done}))
         line("fund", r.id, r.name, day, a, after, spy, before)
+
+
+def split_rebalance(O, C, live, when, idx, w, cost, first, night) -> tuple:
+    """portfolio.rebalance, but each name trades on the evening of the decision if it can. The evening's orders are sized on the
+    account at the closing prices. Sales go first, and purchases share the cash there is: none waits on money the next morning
+    brings. Names that could not trade, or not fully, are finished at the open. night(t, j): (price, cost) or None.
+    Returns equity, dollars traded and dollars traded in the evening, both as shares of the account."""
+    n, m = C.shape
+    eq, qty, cash, moved, late = np.ones(n), np.zeros(m), 1.0, 0.0, 0.0
+    plans, rest = {int(t): (i[i >= 0], x[i >= 0]) for t, i, x in zip(when, idx, w)}, None
+    for t in range(first - 1, n):
+        if rest is not None:
+            want, done = rest
+            held = np.flatnonzero(qty)
+            value = cash + qty[held] @ O[t, held]
+            left, spare = {j: x for j, x in want.items() if j not in done}, 0.0
+            dead = {j: min(left.pop(j), qty[j] * O[t, j] / value) for j in list(left) if not live[t, j]}  # can only shrink
+            spare = sum(want[j] - x for j, x in dead.items())
+            if spare > 0:                              # as in the regular test, it goes to the S&P 500 fund
+                left[0] = left.get(0, 0) if 0 not in done else qty[0] * O[t, 0] / value
+                left[0] += spare
+                done.discard(0)
+            both, share = {*left, *dead, *(int(j) for j in held if j not in done)}, sum(left.values())
+            if both:
+                fixed = cash + sum(qty[j] * O[t, j] for j in held if j not in done)   # what the unfinished names may use
+                fee = 0.0
+                for _ in range(20):                    # all of them together take what the finished ones left
+                    kept = {j: x * (value - fee) for j, x in dead.items()}
+                    size = max(fixed - fee - sum(kept.values()), 0) / share if share > 0 else 0.0
+                    goal = kept | {j: x * size for j, x in left.items()}
+                    fee = sum(cost[j] * abs(goal.get(j, 0) - qty[j] * O[t, j]) for j in both)
+                cash = fixed - fee - sum(goal.values())
+                for j in both:
+                    moved += abs(goal.get(j, 0) - qty[j] * O[t, j]) / value
+                    qty[j] = goal.get(j, 0) / O[t, j]
+            rest = None
+        held = np.flatnonzero(qty)
+        eq[t] = cash + qty[held] @ C[t, held] if t >= first else 1.0
+        if t not in plans or t + 1 >= n:
+            continue
+        want = {}
+        for j, x in zip(*plans[t]):
+            want[int(j)] = want.get(int(j), 0) + float(x)
+        now, done, value = {*want, *(int(j) for j in held)}, set(), eq[t]
+        got = {j: x for j in now if live[t, j] and (x := night(t, j))}
+        need = {j: want.get(j, 0) * value / C[t, j] - qty[j] for j in got}             # shares, from the closing prices
+        for j, x in need.items():
+            if x <= 0:
+                p, c = got[j]
+                cash, qty[j] = cash - x * p * (1 - c), max(qty[j] + x, 0.0) if want.get(j, 0) > 0 else 0.0
+                moved, late = moved - x * p / value, late - x * p / value
+                done.add(j)
+        buys = {j: x for j, x in need.items() if x > 0}
+        bill = sum(x * got[j][0] * (1 + got[j][1]) for j, x in buys.items())
+        k = min(1.0, max(cash, 0.0) / bill) if bill > 0 else 0.0
+        for j, x in buys.items():
+            p, c = got[j]
+            cash, qty[j] = cash - k * x * p * (1 + c), qty[j] + k * x
+            moved, late = moved + k * x * p / value, late + k * x * p / value
+            if k == 1 or len(got) == len(now):         # complete, or short only by fees and price moves, not by a late sale
+                done.add(j)
+        rest = want, done
+    return eq, moved, late
+
+
+async def portfolios(folder, raw, filings, variants):
+    d, first = run.load(raw, filings)
+    dates, cache, want = np.asarray(d["dates"]), {}, {}
+    plans = {v.id: run.held(v, d, first, cache=cache) for v in variants}
+    for when, idx, _ in plans.values():
+        was = set()
+        for t, row in zip(when, idx):
+            now = {int(j) for j in row[row >= 0]} | {r1.SPY, r1.BIL}
+            if t + 1 < len(dates):
+                want.setdefault(int(dates[t]), set()).update(symbol(d["ids"][j]) for j in now | was)
+            was = now
+    log.info("EVENING stocks: %d orders on %d evenings to look up", sum(map(len, want.values())), len(want))
+    night = await tonight(folder / "tonight_stocks.json", want)
+    log.info("EVENING stocks: %d of %d orders could fill, mean half spread %.1f", len(night), sum(map(len, want.values())), 1e4 * np.mean([x[1] for x in night.values()]))
+    pay, day, spy = run.costs(d), ordinals(dates), np.asarray(d["pc"][:, r1.SPY], float)
+    a = int(np.searchsorted(dates, 20200101)) - 1
+
+    def at(t, j):
+        x = night.get((int(dates[t]), symbol(d["ids"][j])))
+        return x and (x[0] * d["pc"][t, j], max(x[1], pay[j]) + 0.0002 * (j > r1.BIL))  # the same extra for impact as the daily bots
+    for v in variants:
+        eq, moved, late = split_rebalance(d["po"], d["pc"], d["live"], *plans[v.id], pay, first, at)
+        log.info("EVENING share %s", json.dumps({"id": v.id, "traded_in_evening": round(late / moved, 3)}))
+        line("stock", v.id, v.name, day, a, eq, spy, run.curve(v, d, first, cache=cache)[0])

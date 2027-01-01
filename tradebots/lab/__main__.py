@@ -127,13 +127,10 @@ def main(stage):
         from ..config import NY
         asyncio.run(evening.funds(config.DATA_DIR / "lab", market.as_int(market.next_open(datetime.now(NY)).date())))
     elif stage == "evening":
-        from .. import market
-        from ..config import NY
         from ..stock_desk import VARIANTS
 
         async def evenings():
             folder = config.DATA_DIR / "lab"
-            await evening.funds(folder, market.as_int(market.next_open(datetime.now(NY)).date()))
             d = await stocks.download(folder, path=folder / "stocks_whole.npz")  # saved by "whole"
             await evening.portfolios(folder, d, await dates_of_results(folder), list(VARIANTS.values()))
         asyncio.run(evenings())

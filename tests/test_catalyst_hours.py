@@ -91,8 +91,18 @@ def test_session_setups_apply_the_draft_rules():
     assert not go(b, st | {"prev": 93.9}) and not go(b | {"v": b["v"] / 10}, st | {"adv": 3e5 * 7})
 
 
-def test_random_times_stay_in_their_session():
-    e = evening({})
+def test_random_times_stay_in_their_session_and_under_the_days_rise():
+    e = evening({})[20260105]
     for seed in range(30):
-        x = ch.random_times(e, seed)[20260105]["setups"][0][0]
-        assert CLOSE + 5 <= x.bar < CLOSE + ch.LAST_POST
+        go = lambda prev: list(ch.random_times(e["setups"], e["bars"], [{}, {"AAA": prev}], np.random.default_rng(seed)))
+        x, w, _ = go(100.0)[0]
+        assert CLOSE + 5 <= x.bar < CLOSE + ch.LATE_FROM - 1 and w == "evening" and np.isclose(x.ceiling, 100.3)
+        assert not go(92.0)                          # up over 8% on the day
+
+
+def test_a_fill_inside_a_candle_never_earns_from_that_candles_high():
+    e = evening({})
+    b = e[20260105]["bars"]["AAA"]
+    b["o"][CLOSE + 6] = b["h"][CLOSE + 6] = 110.0    # opens far above the limit, then falls to it
+    r = ch.run(PLAN, [days()], e)["log"][0]
+    assert r[4][1] == CLOSE + 6 and r[7] == "19:45"

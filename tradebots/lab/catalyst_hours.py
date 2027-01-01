@@ -7,11 +7,16 @@ lives five minutes. Evening trades end at 19:45 unless a holding bot is up by it
 daily loss cover all hours together.
 
 Four arms: half or full risk in those hours, and two kinds of prices. "free" sees the whole market 16 minutes late from 17:00 on,
-so entries, stops and the 19:45 decision come late. "paid" always sees it at once. Before 17:00 both assume real-time prices of the
+so entries and stops come late, and the 19:45 decision goes by the newest price it has. "paid" always sees it at once. Before 17:00 both assume real-time prices of the
 whole market, which the free feed only approximates with one exchange.
 
+When the market closes at 13:00, evening trading ends at 17:00, so every evening time moves three hours earlier.
+A limit order that fills after a candle's first price counts that candle for its stop, never for its target.
+The random control buys the same stocks at a random later time of the same session, under the same limits on the quoted gap
+(measured at that time), the day's rise and the order price, but without the signals (VWAP, average, break, volume).
 Regular-hours trades use the saved days of the corrected seven-year test. Not modelled: a stop's move to breakeven is
-immediate also when prices are late, and an exit is charged the quoted gap measured at the entry."""
+immediate also when prices are late, an exit is charged the quoted gap measured at the entry, and dividends on the few positions
+kept overnight are left out."""
 import asyncio
 import gzip
 import json
@@ -35,6 +40,7 @@ log = logging.getLogger("lab")
 OPENS, PRE, POST = 480, 18, 48                 # slots of 5 minutes: 18 from 8:00 to 9:30, 48 from the close on
 LAST_PRE, LAST_POST, OUT = 16, 41, 45          # last entry slot of each session, and the 19:45 exit, counted from its start
 LATE, LATE_FROM = 4, 12                        # the free plan's delay in slots, and where it begins after the close (17:00)
+SEEDS = 3
 ENOUGH, GAP, LIMIT, IMPACT = 1e6, 0.0025, 0.003, 0.0002
 ARMS = [(size, feed) for size in (0.5, 1.0) for feed in ("free", "paid")]
 NAMES = "AAPL AMD NVDA TSLA PFE BAC XOM F CSCO KO DIS INTC MRNA UBER SNAP NFLX CCL OXY MU GM".split()
@@ -54,6 +60,29 @@ def part(b, a, z):
     if a:
         out["v"][0] = min(out["v"][0], 1.0)
     return out
+
+
+def random_times(setups, bars, prev, g):
+    """The same stocks in the same sessions, with the same stop distances, at a random later time. What a bot could not buy
+    because of the day's rise is left out, as in session_setups."""
+    for x, w, gaps in setups:
+        b = bars[x.symbol]
+        # the waits with which the original could be bought: both tests draw on the same opportunities
+        can = {k for k, g in gaps.items() if x.bar + k < len(b["c"]) and fill(x, b, x.bar + k, g) > x.floor}
+        last = LAST_PRE - 1 if w == "early" else len(b["c"]) - POST + LAST_POST - 1 - LATE   # late prices can still buy it
+        turn = len(b["c"]) - POST + LATE_FROM - 2        # the last signal that is bought before 17:00 with prompt prices
+        if w == "evening" and x.bar <= turn:
+            last = turn                              # the two parts of the evening are compared separately
+        i = int(g.integers(x.bar, max(x.bar, last) + 1))
+        c, cap = float(b["c"][i]), prev[w == "evening"][x.symbol] * (1 + cat.CHASE)
+        if cat.MIN_PRICE <= c < cap:
+            yield replace(x, bar=i, close=c, floor=0.0, ceiling=min(c * (1 + LIMIT), cap), stops={k: c * v / x.close for k, v in x.stops.items()}), w, can
+
+
+def fill(x, b, i, gap) -> float:
+    """What a limit order sent at the start of candle i pays before costs, or 0. The limit covers half the quoted gap too."""
+    most = x.ceiling * .99999 / (1 + gap)
+    return 0 if not gap <= GAP or b["v"][i] <= 0 else b["o"][i] if b["o"][i] <= most else most if b["l"][i] < most * .999 else 0
 
 
 # ---------------------------------------------------------------- data
@@ -150,20 +179,22 @@ async def month(desk, client, names, y, m, path, usual):
                 if s in whole:
                     for q in session_setups(s, part(whole[s], a, z), st, x, weak, opens.timestamp(), until, usual[y][k]):
                         found.append((replace(q, bar=q.bar + a), ("early", "evening")[k]))
-        # the quoted gap in the two minutes before the order, read once per stock and half hour
-        asks = {}
-        for x, _ in found:
-            for wait in (1, 1 + LATE):
-                asks.setdefault((x.symbol, (x.bar + wait) // 6), x.bar + wait)
-
+        # the quoted gap in the two minutes before each order
         async def gap(key, slot):
             z = start + timedelta(minutes=5 * slot)
             body = await pace.get(client, f"{data._ALPACA}/{key[0]}/quotes", {"start": (z - timedelta(minutes=2)).isoformat(), "end": z.isoformat(), "limit": 5000, "feed": "sip"})
             return costs.half_spread(body.get("quotes") or [], z.timestamp() - 120, z.timestamp()) / 1e4
-        for key, slot in asks.items():
-            asks[key] = await gap(key, slot)
-        out = [(x, w, {wait: asks[x.symbol, (x.bar + wait) // 6] for wait in (1, 1 + LATE)}) for x, w in found]
+        async def priced(items):
+            asks = {k: await gap(k, k[1]) for k in sorted({(x.symbol, x.bar + wait) for x, _ in items for wait in (1, 1 + LATE)})}
+            return [(x, w, {wait: asks[x.symbol, x.bar + wait] for wait in (1, 1 + LATE)}) for x, w in items]
+        out = await priced(found)
         out = [x for x in out if any(g <= GAP for g in x[2].values())]  # also drops stocks with no quote
+        prev = [{s: p[0]["prev"] for s, p in x.items()} for x in picks]
+        chance = []
+        for seed in range(SEEDS):
+            items = list(random_times(out, whole, prev, np.random.default_rng([number(d), seed])))
+            own = await priced([(x, w) for x, w, _ in items])
+            chance.append(sorted([(x, w, {k: g if k in can else np.nan for k, g in gaps.items()}) for (x, w, gaps), (_, _, can) in zip(own, items)], key=lambda x: x[0].bar))
         stay, follow = sorted({x.symbol for x, _, _ in out if x.can_hold}), {}
         if stay:
             later = await fetch_bars(pace, client, stay, "5Min", start + timedelta(hours=15), min(start + timedelta(days=7), now - timedelta(minutes=16)), "split")
@@ -175,7 +206,7 @@ async def month(desk, client, names, y, m, path, usual):
                 for e in [e for e in sorted(by) if e > d][:4]:
                     if b := bars_by_slot(by[e], PRE + regular(e) + POST, scale, OPENS):
                         follow[number(e), s] = b
-        return {"day": number(d), "bars": {s: whole[s] for s in {x.symbol for x, _, _ in out}}, "setups": sorted(out, key=lambda x: (x[0].bar, -x[0].rel_volume)), "follow_out": follow, "follow": {}, "candidates": len(want)}
+        return {"day": number(d), "bars": {s: whole[s] for s in {x.symbol for x, _, _ in out}}, "setups": sorted(out, key=lambda x: (x[0].bar, -x[0].rel_volume)), "random": chance, "follow_out": follow, "follow": {}, "candidates": len(want)}
 
     gate = asyncio.Semaphore(4)
 
@@ -241,6 +272,7 @@ def run(plan, days, extra, size=1.0, feed="paid") -> dict:
                 a._sell(t, a.s["open"][t]["qty"], price, (today, i), why)
                 a.cost = cat.COST
 
+            middle = set()                           # bought during this candle, so its high may have come before
             held = [t for t in a.s["open"] if inside or own[t][1] is not None]
             for t in held:                           # what the first price of these five minutes decides
                 b, at = candles(t)
@@ -272,10 +304,12 @@ def run(plan, days, extra, size=1.0, feed="paid") -> dict:
                     gap, b = gaps[wait], e["bars"][x.symbol]
                     if not gap <= GAP or i > last or b["v"][i] <= 0 or not a.wants(x):
                         continue
-                    price = b["o"][i] if b["o"][i] < x.ceiling else x.ceiling * .99999 if b["l"][i] < x.ceiling * .999 else 0
+                    price = fill(x, b, i, gap)
                     a.cost, a.risk = gap + IMPACT, size
                     if price and a.enter(x, price, (today, i)):
                         own[x.symbol] = today, gap
+                        if price != b["o"][i]:
+                            middle.add(x.symbol)
                         when = "early" if window == "early" else "to 17:00" if i < close + LATE_FROM else "after 17:00"
                         a.s["open"][x.symbol]["why"] = when + "|" + a.s["open"][x.symbol]["why"]
                     a.cost, a.risk = cat.COST, 1.0
@@ -287,7 +321,11 @@ def run(plan, days, extra, size=1.0, feed="paid") -> dict:
                 if b is None or i - at < b.get("first", 0):
                     continue
                 q, p = i - at, a.s["open"][t]
-                if b["v"][q] > 0 and "sell" not in p:
+                if b["v"][q] > 0 and "sell" in p and not inside and not p["half"] and t not in middle and b["h"][q] >= p["target"]:
+                    charge(t)                        # the sale is not out yet, so the resting target can still fill
+                    a.touch(t, b["o"][q], b["h"][q], max(b["l"][q], p["stop"] * 1.000001), (today, i))
+                    a.cost = cat.COST
+                elif b["v"][q] > 0 and "sell" not in p:
                     if inside:
                         a.touch(t, b["o"][q], b["h"][q], b["l"][q], (today, i))
                         p = a.s["open"].get(t)
@@ -297,14 +335,29 @@ def run(plan, days, extra, size=1.0, feed="paid") -> dict:
                     elif b["l"][q] <= p["stop"]:     # no stop orders in these hours: the bot has to see it and sell
                         why = "stop" if p["stop"] < p["entry"] else "trailing stop"
                         if slow:
+                            if not p["half"] and t not in middle and b["h"][q] >= p["target"]:
+                                charge(t)            # the target rests in the market, and the stop is not seen yet
+                                a.touch(t, b["o"][q], b["h"][q], max(b["l"][q], p["stop"] * 1.000001), (today, i))
+                                a.cost = cat.COST
                             p.update(sell=i + LATE, sell_day=today, sell_why=why)
                         else:
-                            sell(t, min(b["o"][q], p["stop"], b["c"][q]) * (1 - cat.STOP_SLIP), why)
-                    else:                            # the target is a resting limit order, which these hours allow
+                            sell(t, min(b["o"][q], p["stop"]) * (1 - cat.STOP_SLIP), why)
+                    elif t not in middle:            # the target is a resting limit order, which these hours allow
                         charge(t)
                         a.touch(t, b["o"][q], b["h"][q], max(b["l"][q], p["stop"] * 1.000001), (today, i))
                         a.cost = cat.COST
-                a.manage(t, b["l"][max(q - 2, 0):q + 1], b["c"][q])
+                        p = a.s["open"].get(t)
+                        if p and p["stop"] <= p["entry"] and p["high"] >= p["entry"] + p["risk"] and b["c"][q] <= p["entry"]:
+                            p["stop"] = p["entry"]   # up by its risk and back within one candle, as in regular hours
+                            if slow:
+                                p.update(sell=i + LATE, sell_day=today, sell_why="breakeven stop")
+                            else:
+                                sell(t, p["entry"] * (1 - cat.STOP_SLIP), "breakeven stop")
+                        elif p and p["high"] >= p["entry"] + p["risk"]:
+                            p["stop"] = max(p["stop"], p["entry"])
+                back = LATE if slow else 0           # late prices also mean a late mark and a late trailing stop
+                if t in a.s["open"] and (q - back >= 0 and (not back or i - back >= close + LATE_FROM and p["opened"] <= (today, i - back))):
+                    a.manage(t, b["l"][max(q - back - 2, 0):q - back + 1], b["c"][q - back])
             if a.s["open"]:
                 a.check_limits()
 
@@ -312,9 +365,7 @@ def run(plan, days, extra, size=1.0, feed="paid") -> dict:
                 for t in list(a.s["open"]):
                     b, at = candles(t)
                     z = close - at
-                    if "sell" in a.s["open"][t]:
-                        continue
-                    if b is not None and b["v"][z - 6:z].sum() > 0:
+                    if "sell" not in a.s["open"][t] and b is not None and b["v"][z - 6:z].sum() > 0:
                         a.close_day(t, b["c"][z - 1], (today, i + 1), b["c"][z - 2])
                     elif a.s["open"][t]["nights"] > cat.MAX_NIGHTS + 1:
                         a._sell(t, a.s["open"][t]["qty"], a.s["open"][t]["mark"], (today, i + 1), "no price")
@@ -322,8 +373,10 @@ def run(plan, days, extra, size=1.0, feed="paid") -> dict:
             if i == close + OUT - 1:                 # 19:45: only a winner of a holding bot stays
                 for t in list(a.s["open"]):
                     p = a.s["open"][t]
-                    if own[t] != (today, own[t][1]) or own[t][1] is None or p["opened"][1] < close or "sell" in p:
+                    if own[t] != (today, own[t][1]) or own[t][1] is None or p["opened"][1] < close:
                         continue
+                    if p.get("sell", 1e9) <= i + 1:
+                        continue                     # a stop seen later than this does not count in the decision
                     seen = candles(t)[0]["c"][i - LATE if feed == "free" else i]
                     if not (plan.hold and p["can_hold"] and seen >= p["entry"] + p["risk"]):
                         p.update(sell=i + 1, sell_day=today, sell_why="19:45")
@@ -331,26 +384,11 @@ def run(plan, days, extra, size=1.0, feed="paid") -> dict:
     return {"curve": np.array(curve), "log": a.log, "halted": a.s["halted"]}
 
 
-def random_times(extra, seed) -> dict:
-    """The same stocks in the same sessions, with the same stop distances and gaps, bought at a random later time."""
-    g, out = np.random.default_rng(seed), {}
-    for day, e in extra.items():
-        new = []
-        for x, w, gaps in e["setups"]:
-            b = e["bars"][x.symbol]
-            last = LAST_PRE - 1 if w == "early" else len(b["c"]) - POST + LAST_POST - 1
-            i = int(g.integers(min(x.bar, last), last + 1))
-            c = float(b["c"][i])
-            new.append((replace(x, bar=i, close=c, floor=0.0, ceiling=c * (1 + LIMIT), stops={k: c * v / x.close for k, v in x.stops.items()}), w, gaps))
-        out[day] = e | {"setups": sorted(new, key=lambda x: x[0].bar)}
-    return out
-
-
 def _test(job):
     files, more, plans, arms, seed, spy = job
     days, extra = _load(files), {d["day"]: d for d in _load(more)}
     if seed is not None:
-        extra = random_times(extra, seed)
+        extra = {d: e | {"setups": e["random"][seed]} for d, e in extra.items()}
     when, out = np.array([falls._ordinal(d["day"]) for d in days]), []
     for p in plans:
         for arm in arms:
@@ -368,7 +406,7 @@ def report(files, more, workers=4) -> list:
     few = [p.id for p in cat.PLANS if p.entry == "both" and p.catalyst == "any" and p.size == 1.0]
     with ProcessPoolExecutor(workers, get_context("spawn")) as pool:
         rows = [r for x in pool.map(_test, [(files, more, ids[i::workers * 2], [None, *ARMS], None, line) for i in range(workers * 2)]) for r in x]
-        chance = [r for x in pool.map(_test, [(files, more, few, ARMS, seed, line) for seed in range(10)]) for r in x]
+        chance = [r for x in pool.map(_test, [(files, more, few, ARMS, seed, line) for seed in range(SEEDS)]) for r in x]
     base = {r["plan"]: r["pnl"] for r in rows if r["arm"] == "regular"}
     for arm in dict.fromkeys(r["arm"] for r in rows):
         g, l = [r for r in rows if r["arm"] == arm], [r for r in chance if r["arm"] == arm]
@@ -401,9 +439,9 @@ async def study(root):
         gate = asyncio.Semaphore(3)
 
         async def one(y, m):
-            path = folder / f"ext_{y}{m:02d}.pkl.gz"
+            path = folder / f"ext2_{y}{m:02d}.pkl.gz"
             if not path.exists():
                 async with gate:
                     await month(desk, client, names, y, m, path, usual)
         await asyncio.gather(*(one(*x) for x in months))
-    await asyncio.to_thread(report, [desk._days_file(*x) for x in months], [folder / f"ext_{y}{m:02d}.pkl.gz" for y, m in months])
+    await asyncio.to_thread(report, [desk._days_file(*x) for x in months], [folder / f"ext2_{y}{m:02d}.pkl.gz" for y, m in months])
