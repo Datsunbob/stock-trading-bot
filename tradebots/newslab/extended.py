@@ -18,6 +18,7 @@ from .run import clean, family, table
 from .study import load_five, once_a_day, within
 
 ORDER = ("press: target_raise", "source: The Verge", "press: earnings_beat", "source: Seeking Alpha", "source: CNBC", "sec: 8k_deal_closed", "sec: 13d", "matrix")
+ADDED = ("press: upgrade", "sec: holder_buy", "press: offering", "press: target_cut", "sec: shelf", "wire: results_date", "sec: offering", "sec: merger_filing")  # passed the seven-year test of every signal
 
 
 def fill(q, at, side, wide):
@@ -29,12 +30,16 @@ def fill(q, at, side, wide):
     return mid + side * half if 2 * half / mid <= MAX_SPREAD and shown >= MIN_SHOWN else None
 
 
-async def main(root):
+async def added(root):
+    await main(root, ADDED)
+
+
+async def main(root, names=ORDER):
     new = root / "whole"
     x, spy5, closes = await asyncio.to_thread(table, new)
     clock, first, code = x["clock"], once_a_day(x), {n: c for c, n in enumerate(x["names"])}
     result = json.loads((new / "result.json").read_text())
-    rules = {r["signal"]: r for r in result["signals"] if r["signal"] in result["chosen"]}
+    rules = {r["signal"]: r for r in result["signals"] if "mode" in r}
     with open(new / "daily.pkl", "rb") as f:
         bars = pickle.load(f)["bars"]
     a, z = portfolio.bounds(clock, "full")
@@ -94,7 +99,7 @@ async def main(root):
 
     async with httpx.AsyncClient(timeout=60) as client:
         slow = Slow(client)
-        for name in ORDER:
+        for name in names:
             if name == "matrix":
                 picks = {code[s]: rules[s] for s in result["chosen"]}
                 who = lambda c: family(x["names"][c])
