@@ -122,6 +122,10 @@ def main(stage):
         asyncio.run(evening_daily.study(config.DATA_DIR / "lab"))
     elif stage == "overnight":
         asyncio.run(probe_overnight())
+    elif stage == "evening_funds":
+        from .. import market
+        from ..config import NY
+        asyncio.run(evening.funds(config.DATA_DIR / "lab", market.as_int(market.next_open(datetime.now(NY)).date())))
     elif stage == "evening":
         from .. import market
         from ..config import NY

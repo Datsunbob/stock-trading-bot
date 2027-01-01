@@ -29,11 +29,9 @@ def test_funds_evening_price_replaces_the_next_open(tmp_path, monkeypatch, caplo
         raw[f] = {"date": np.array(days), "c": c, "h": c, "l": c, "o": np.append(100, c[:-1]) * np.exp(g.normal(0, .01, n))}
 
     async def daily(*a, **k): return raw
-    async def prices(path, want): return {(day, f): [raw[f]["c"][days.index(day)], 1e6] for day, fs in want.items() for f in fs}
-    async def spread(*a, **k): return {"mean": 1.0}
+    async def tonight(path, want): return {(day, f): (1.0, .0001) for day, fs in want.items() for f in fs}
     monkeypatch.setattr(evening.data, "fetch_daily", daily)
-    monkeypatch.setattr(evening, "prices", prices)
-    monkeypatch.setattr(evening, "half_spreads", spread)
+    monkeypatch.setattr(evening, "tonight", tonight)
     caplog.set_level(logging.INFO, "lab")
     asyncio.run(evening.funds(tmp_path, 20261231))
     rows = {r["id"]: r for m in caplog.messages if m.startswith("EVENING {") for r in [json.loads(m[8:])]}
@@ -41,3 +39,21 @@ def test_funds_evening_price_replaces_the_next_open(tmp_path, monkeypatch, caplo
     hold = rows["hold-SPY"]
     assert abs(hold["evening"] - hold["spy"]) < 40  # a held fund gains nothing from the evening
     assert sum(r["evening"] != r["morning"] for r in rows.values()) > 20
+
+
+def test_the_evening_simulator_trades_all_or_nothing(monkeypatch):
+    n, g = 900, np.random.default_rng(3)
+    days = np.array([int((np.datetime64("2016-01-01") + k).astype(str).replace("-", "")) for k in range(n)])
+    px = {}
+    for f in index_bots.FUNDS:
+        c = 100 * np.exp(np.cumsum(g.normal(.0003, .01, n)))
+        px[f] = {"date": days, "c": c, "h": c, "l": c, "o": np.append(100, c[:-1]) * np.exp(g.normal(0, .01, n))}
+    ends = index_bots.period_ends(days, 20300101)
+    for r in index_bots.RULES:  # nothing fills in the evening: the live rules' own simulator gives the same account
+        eq, asked, done = evening.same_evening(r, px, ends, 260, {})
+        assert done == 0 and np.allclose(eq, index_bots.simulate(r, px, ends, 260)["equity"])
+    r = index_bots.BY_ID["trend-SPY-200-bil"]
+    only = {(int(d), "SPY"): (1.0, 0.0) for d in days}  # one side of a switch has no evening price, so the switch waits
+    w = index_bots.targets(r, px, ends, 260)
+    eq, asked, done = evening.same_evening(r, px, ends, 260, only)
+    assert done <= 1 and asked > 3

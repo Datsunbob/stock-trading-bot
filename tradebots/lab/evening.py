@@ -112,6 +112,73 @@ async def portfolios(folder, raw, filings, variants):
         line("stock", v.id, v.name, day, a, eq, spy, run.curve(v, d, first, cache=cache)[0])
 
 
+WIDEST = 25.0  # half spread in basis points. A dearer quote waits for the morning
+
+
+async def tonight(path, want: dict) -> dict:
+    """{(day, fund): (price against that day's close, cost)} for the orders that could fill the same evening, using only what
+    was known in time. want: {day: funds}. A millisecond before 16:30 New York the bot decides: enough must have traded in
+    the four full minutes from 16:25 to 16:29, and the quote standing at that moment must be tight. Then it trades against that quote: its middle is the
+    price, half its spread the cost, but never less than the cost the next-open test assumes. Orders are $1,000 or less, so the shares on show are enough."""
+    have, gate = {}, asyncio.Semaphore(8)
+    async with data.new_client(60) as client:
+        closes = {}
+        async for body in fast._pages(client, f"{data._ALPACA}/bars", {"symbols": ",".join(index_bots.FUNDS), "timeframe": "1Day", "start": "2015-12-28", "end": (datetime.now(NY) - timedelta(minutes=20)).isoformat(), "limit": 10000, "adjustment": "raw", "feed": "sip"}):
+            for s, b in (body.get("bars") or {}).items():
+                closes |= {(int(x["t"][:10].replace("-", "")), s): x["c"] for x in b}
+
+        async def one(d, names):
+            a = datetime.strptime(str(d), "%Y%m%d").replace(hour=AT[0], minute=AT[1], tzinfo=NY)
+            z, traded = a + timedelta(minutes=5), {}
+            async with gate:
+                async for body in fast._pages(client, f"{data._ALPACA}/bars", {"symbols": ",".join(names), "timeframe": "1Min", "start": a.isoformat(), "end": (z - timedelta(seconds=61)).isoformat(), "limit": 10000, "adjustment": "raw", "feed": "sip"}):
+                    for s, b in (body.get("bars") or {}).items():
+                        traded[s] = traded.get(s, 0) + sum(x["vw"] * x["v"] for x in b)
+                for s in names:
+                    if traded.get(s, 0) < ENOUGH or (d, s) not in closes:
+                        continue
+                    # newest first: the last quote before 16:30
+                    body = await anext(fast._pages(client, f"{data._ALPACA}/{s}/quotes", {"start": (z - timedelta(minutes=1)).isoformat(), "end": (z - timedelta(milliseconds=1)).isoformat(), "limit": 1, "feed": "sip", "sort": "desc"}))
+                    q = (body.get("quotes") or [None])[0]
+                    if q and q["bp"] > 0 and q["ap"] >= q["bp"] and q["bs"] and q["as"] and (q["ap"] - q["bp"]) / (q["ap"] + q["bp"]) * 1e4 <= WIDEST:
+                        have[f"{d} {s}"] = [(q["ap"] + q["bp"]) / 2 / closes[d, s], (q["ap"] - q["bp"]) / (q["ap"] + q["bp"])]
+        await asyncio.gather(*(one(d, sorted(s)) for d, s in want.items()))
+    path.write_text(json.dumps(have))
+    return {(int(k.split()[0]), k.split()[1]): tuple(x) for k, x in have.items()}
+
+
+def same_evening(rule, px, ends, first, night) -> tuple:
+    """index_bots.simulate, but an order decided at a close trades that evening if every fund it touches can, and otherwise
+    wholly at the next open. So no trade is ever sized or paid for with a price from another time. Returns equity, number of
+    orders, number filled in the evening."""
+    n, want, dates = len(px["SPY"]["c"]), index_bots.targets(rule, px, ends, first), px["SPY"]["date"]
+    shares, cash, eq, order, asked, done = {}, 1.0, np.ones(n), None, 0, 0
+
+    def trade(w, price, cost):
+        nonlocal shares, cash
+        old = {f: q * price[f] for f, q in shares.items()}
+        value, fee = cash + sum(old.values()), 0.0
+        for _ in range(20):
+            fee = sum(cost[f] * abs(w.get(f, 0) * (value - fee) - old.get(f, 0)) for f in set(w) | set(old))
+        shares, cash = {f: x * (value - fee) / price[f] for f, x in w.items() if x > 0}, 0.0
+
+    for t in range(first, n):
+        if order is not None:
+            trade(order, {f: px[f]["o"][t] for f in index_bots.FUNDS}, index_bots.COST)
+        eq[t] = cash + sum(q * px[f]["c"][t] for f, q in shares.items())
+        now, order = {f: q * px[f]["c"][t] / eq[t] for f, q in shares.items()}, want[t]
+        if order is not None and rule.kind == "vol" and shares and abs(index_bots._exposure(rule, order) - index_bots._exposure(rule, now)) < 0.10:
+            order = None
+        if order is None or t + 1 == n:
+            continue
+        asked += 1
+        got = {f: night.get((int(dates[t]), f)) for f in {f for f, w in order.items() if w > 0} | set(shares)}
+        if all(got.values()):
+            trade({f: w for f, w in order.items() if w > 0}, {f: x[0] * px[f]["c"][t] for f, x in got.items()}, {f: max(x[1], index_bots.COST[f]) for f, x in got.items()})
+            order, done = None, done + 1
+    return eq, asked, done
+
+
 async def funds(folder, following):
     raw = await data.fetch_daily(list(index_bots.FUNDS), datetime(2015, 12, 28))
     dates = raw["SPY"]["date"]
@@ -119,22 +186,19 @@ async def funds(folder, following):
         dates = np.intersect1d(dates, raw[f]["date"])
     px = {f: {k: raw[f][k][np.isin(raw[f]["date"], dates)] for k in ("o", "h", "l", "c", "date")} for f in index_bots.FUNDS}
     ends, first = index_bots.period_ends(dates, following), int(np.searchsorted(dates, index_bots.START)) - 1
-    days = sorted({int(dates[t]) for r in index_bots.RULES for t, w in enumerate(index_bots.targets(r, px, ends, first)) if w is not None and t >= first and t + 1 < len(dates)})
-    got = await prices(folder / "evening_funds.json", {d: index_bots.FUNDS for d in days})
-    late, done, filled = {f: x | {"o": x["o"].copy()} for f, x in px.items()}, 0, []
-    at = {int(x): t for t, x in enumerate(dates)}
-    for (d, f), x in got.items():
-        if d in at and at[d] + 1 < len(dates):
-            late[f]["o"][at[d] + 1], ok = moved(px[f]["c"][at[d]], px[f]["o"][at[d] + 1], x)
-            done += ok
-            if ok:
-                filled.append((d, f))
-    spread = await half_spreads(folder / "evening_spread_funds2.json", sorted(filled))
-    log.info("EVENING funds: %d of %d orders could fill, half spread %s", done, len(got), json.dumps(spread))
-    day, a = ordinals(dates), int(np.searchsorted(dates, 20200101)) - 1
-    spy = np.asarray(px["SPY"]["c"], float)
-    usual = np.mean([index_bots.COST[f] for f in index_bots.FUNDS])
+    want = {}
+    for r in index_bots.RULES:
+        held = set()
+        for t, w in enumerate(index_bots.targets(r, px, ends, first)):
+            if w is not None and t >= first and t + 1 < len(dates):
+                want.setdefault(int(dates[t]), set()).update(w, held)
+                held |= set(w)  # a skipped order can leave an older holding in place
+    night = await tonight(folder / "tonight_funds4.json", want)
+    night = {k: x for k, x in night.items() if abs(x[0] - 1) <= .4}
+    log.info("EVENING funds: %d of %d orders could fill, mean half spread %.1f", len(night), sum(map(len, want.values())), 1e4 * np.mean([x[1] for x in night.values()]))
+    day, a, spy = ordinals(dates), int(np.searchsorted(dates, 20200101)) - 1, np.asarray(px["SPY"]["c"], float)
     for r in index_bots.RULES:
         before = index_bots.simulate(r, px, ends, first)["equity"]
-        after = index_bots.simulate(r, late, ends, first, cost=1 + done / len(got) * max(spread["mean"] / 1e4 / usual - 1, 0))["equity"]
+        after, asked, done = same_evening(r, px, ends, first, night)
+        log.info("EVENING share %s", json.dumps({"id": r.id, "orders": asked, "evening": done}))
         line("fund", r.id, r.name, day, a, after, spy, before)
