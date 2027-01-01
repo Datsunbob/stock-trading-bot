@@ -6,7 +6,8 @@ traded from 16:25 to 16:29 and a quote within the last minute no wider than 25 b
 order goes to the next open.
 
 The free price plan shows those quotes 15 minutes late. So the trade is written down from 16:51 on, at the 16:30 quote. Trading
-real money this way would need live whole-market quotes."""
+real money this way would need live whole-market quotes. After an outage that lasts past the next open, the missed order goes
+to a later open; the long test has no outages."""
 import asyncio
 import json
 import logging
@@ -99,9 +100,14 @@ class EveningDesk(index_bots.IndexDesk):
 
     def _finish(self, last):
         """Save the holdings and the evening they belong to in one step, so a restart never trades an evening twice."""
-        self.done = market.as_int(last)
-        with self.store.write() as db:
-            db.executemany("insert or replace into kv values(?,?)", [(f"{self.KEY}_prices", json.dumps(self.prices)), (f"{self.KEY}_bots", json.dumps(self.s)), ("evening_done", json.dumps(self.done))])
+        done = market.as_int(last)
+        try:
+            with self.store.write() as db:
+                db.executemany("insert or replace into kv values(?,?)", [(f"{self.KEY}_prices", json.dumps(self.prices)), (f"{self.KEY}_bots", json.dumps(self.s)), ("evening_done", json.dumps(done))])
+        except Exception:
+            self.s = self.store.get(f"{self.KEY}_bots", {})  # back to what is saved, so the next try starts clean
+            raise
+        self.done = done
 
     async def _closes(self, client, day) -> dict:
         a = datetime(day.year, day.month, day.day, tzinfo=NY)

@@ -111,3 +111,24 @@ def test_paused_bot_sells_at_the_next_open(world):
         db.execute("insert into stops values('evening',?,'test','now',0)", (k,))
     run(desk, now, day(dates[t + 2]), regular); run(desk, now, day(dates[t + 3]), regular)
     assert not desk.s[k]["shares"] and desk.s[k]["cash"] > 900
+
+
+def test_failed_save_is_tried_again_from_the_start(world, monkeypatch):
+    px, dates, _, now, store, regular = world
+    desk, t = ed.EveningDesk(store, regular), 330
+    now[0] = datetime.combine(day(dates[t - 1]), datetime.min.time(), NY).replace(hour=18)
+    regular.study["last"] = int(dates[t - 1])
+    asyncio.run(desk.refresh(None))
+    regular.study |= {"last": int(dates[t]), "rows": [{"id": i, "weights": {"SPY": 1.0}} for i in ib.BY_ID]}
+    now[0] = datetime.combine(day(dates[t]), datetime.min.time(), NY).replace(hour=17)
+    write = type(store).write
+
+    def broken(self):
+        raise OSError("disk full")
+    monkeypatch.setattr(type(store), "write", broken)
+    with pytest.raises(OSError):
+        asyncio.run(desk.refresh(None))
+    assert not desk.s and desk.done == int(dates[t - 1])
+    monkeypatch.setattr(type(store), "write", write)
+    asyncio.run(desk.refresh(None))
+    assert len(desk.s) == 23 and desk.done == int(dates[t])
