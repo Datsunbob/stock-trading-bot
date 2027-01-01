@@ -473,7 +473,7 @@ class NewsDesk:
             rule, when = self.by[k], (at.timestamp(), side, fill(sym), m)
             if k in self.stopped or self.s[k].get("hold") or self.s[k]["spy"] is None:
                 continue
-            marks = moments(max(e["t"], e["seen"]), at.timestamp(), days)
+            marks = [t for t in moments(max(e["t"], e["seen"]), at.timestamp(), days) if t >= datetime.fromisoformat(self.s[k]["start"]).timestamp()]  # nothing from before the bot existed
             if marks:
                 try:
                     when = await self._first_fill(client, sym, rule, max(e["t"], e["seen"]), marks) or when
@@ -551,6 +551,6 @@ class NewsDesk:
             r, w = self.by.get(k, {}), won.get(k, {"n": 0, "won": 0})
             pnl = self.equity(k) - config.BOT_CASH
             out.append({"id": k, "hold": b.get("hold"), "top": round(b.get("top", config.BOT_CASH), 2), "pnl": round(pnl, 2), "over_spy": round(pnl - config.BOT_CASH * (spy / b["spy_start"] - 1), 2) if spy and b["spy_start"] else None, "closed": w["n"], "won": w["won"], "holds": [{"ticker": s, "side": p["side"], "until": p["until"]} for s, p in b["held"].items()],
-                        "rule": {x: r.get(x) for x in ("name", "sign", "mode", "hold", "weight", "family", "qualifies", "proven", "speed", "select", "exam", "rank", "fresh", "right", "full", "stopped", "added", "beats_random")} if r else self.rules.get(k, {})})
+                        "rule": {x: r.get(x) for x in ("name", "sign", "mode", "hold", "weight", "family", "qualifies", "proven", "speed", "select", "exam", "rank", "fresh", "right", "full", "stopped", "added", "beats_random", "of")} if r else self.rules.get(k, {})})
         events = self.store.rows("select t, sym, signal, title, side, react, stale, used from news_events order by id desc limit 60")
         return {"status": self.status, "feeds": self.feeds, "bots": out, "events": events, "race": self.rules.get("race"), "tested": self.rules.get("tested"), "luck": self.rules.get("luck")}

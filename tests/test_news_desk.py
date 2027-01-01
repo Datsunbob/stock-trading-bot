@@ -190,6 +190,7 @@ def test_the_extended_hours_twin_buys_at_the_first_quote_that_fits(tmp_path, des
     d = news_desk.NewsDesk(desk.store)
     d.stats, d.px, d._candles, d._closes, d.adjusted = desk.stats, desk.px, desk._candles, desk._closes, {}
     evening, asked = datetime(2026, 12, 29, 18, 2, 0, tzinfo=NY), []
+    step(d, datetime(2026, 12, 29, 9, 58, tzinfo=NY))  # the bot starts a day earlier, and never trades before its own start
     iso = lambda t: datetime.fromtimestamp(t, NY).isoformat()
 
     class Web:

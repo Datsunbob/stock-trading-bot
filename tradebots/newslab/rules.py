@@ -1,5 +1,5 @@
 """Turns the study's log into news_rules.json, the file the live bots read:
-python -m tradebots.newslab.rules LOG EVERYDAY_LOG EVERY_LOG MORE_LOG"""
+python -m tradebots.newslab.rules LOG EVERYDAY_LOG EVERY_LOG MORE_LOG EARLY_LOG"""
 import json
 import sys
 from pathlib import Path
@@ -24,9 +24,9 @@ def name(signal: str) -> str:
     return text if head == "exchange" else f"{text} ({'press release' if head == 'wire' else 'press'})"
 
 
-def build(log: str, words: str, every: str = "", more: str = "") -> dict:
+def build(log: str, words: str, every: str = "", more: str = "", early: str = "") -> dict:
     def lines(text, tag):
-        return [json.loads(x[len(tag) + 1:]) for x in text.splitlines() if x.startswith(tag + " ")]
+        return [json.loads(x[len(tag) + 1:]) for x in text.splitlines() if x.startswith((tag + " {", tag + " ["))]
     rows, top = {r["signal"]: r for r in lines(log, "RESULT")}, lines(log, "CHOSEN")[-1]
     speed = {k: v for x in lines(log, "PACE") + lines(more, "PACE") for k, v in x.items()}
     small = lambda r: {k: r.get(k) for k in ("n", "trades", "net", "random", "right", "money", "spy", "edge", "edge_low", "p")}
@@ -39,6 +39,12 @@ def build(log: str, words: str, every: str = "", more: str = "") -> dict:
     seven_years = {k: v for x in every.splitlines() if x.startswith("EVERY {") for k, v in json.loads(x[6:]).items()}
     for n, s in enumerate(sorted(end.get("passed", []), key=lambda s: -full[s]["alone"])):
         out.append(seven(s) | {k: rows[s].get(k) for k in KEEP} | {"name": name(s), "speed": speed.get(s, {}), "select": small(rows[s]["select"]), "exam": small(rows[s]["exam"]), "added": "2027-01-04", "weight": None, "rank": 100 + n, "beats_random": seven_years[s]["beats_random"]})
+    # the twin that also opens trades before the open and after the close; only this one clearly gained in its seven-year test
+    found = {k: v for x in lines(early, "EARLY") if isinstance(x, dict) for k, v in x.items()}
+    if twin := found.get("filings, early bot, real spread"):
+        one, usual = next(r for r in out if r["signal"] == "sec: insider_buy_big"), found["filings, usual bot"]
+        out.append({k: one[k] for k in KEEP} | {"signal": one["signal"] + ", extended hours", "of": one["signal"], "name": one["name"] + ", early and after hours", "speed": one["speed"], "weight": None, "rank": one["rank"] + 0.5, "added": "2027-01-04",
+                    "full": {k: twin[k] for k in ("alone", "money", "spy", "trades", "average")} | {"alone_drop": twin["worst_alone"], "money_drop": twin["worst"], "usual_alone": usual["alone"], "from": "2019-10-01"}})
     race = next((json.loads(x.split(": ", 1)[1]) for x in words.splitlines() if x.startswith("Source race")), {})
     return {"tested": len([r for r in rows.values() if "select" in r]), "luck": {k: v for k, v in end.items() if k != "passed"} | {"passed": len(end.get("passed", []))}, "signals": out, "matrix": seven("matrix") | {k: small(v) for k, v in top["matrix"].items()}, "race": race, "everyday": lines(words, "EVERYDAY")[-1]}
 

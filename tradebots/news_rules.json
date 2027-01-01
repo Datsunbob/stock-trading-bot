@@ -2202,6 +2202,61 @@
    },
    "added": "2027-01-04",
    "beats_random": 0.925
+  },
+  {
+   "signal": "sec: insider_buy_big, extended hours",
+   "sign": 1,
+   "mode": "fixed",
+   "hold": 1,
+   "weight": null,
+   "family": "insiders",
+   "rank": 4.5,
+   "qualifies": false,
+   "proven": false,
+   "right": 0.504021,
+   "fresh": 0.149796,
+   "of": "sec: insider_buy_big",
+   "name": "Large insider buying, early and after hours",
+   "speed": {
+    "pre": -0.000304,
+    "after": 0.009375,
+    "early_share": 0.031421,
+    "half_minutes": 4.809766,
+    "path": [
+     0.004873,
+     0.005156,
+     0.005568,
+     0.006399,
+     0.007094,
+     0.00662,
+     0.006716,
+     0.009375
+    ],
+    "size": [
+     0.005585,
+     0.006225,
+     0.007017,
+     0.007502,
+     0.008514,
+     0.009231,
+     0.009444,
+     0.022898
+    ],
+    "lost_before_entry": 0.011266,
+    "n": 146
+   },
+   "added": "2027-01-04",
+   "full": {
+    "alone": 10032.32737,
+    "money": 22529.561529,
+    "spy": 2732.862606,
+    "trades": 1494,
+    "average": 0.008409,
+    "alone_drop": -0.192101,
+    "money_drop": -0.326694,
+    "usual_alone": 6583.621581,
+    "from": "2019-10-01"
+   }
   }
  ],
  "matrix": {
