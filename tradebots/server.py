@@ -693,6 +693,15 @@ def stop_bots():
     return {"stopped": stops.apply(service, _price)}
 
 
+@app.post("/api/stops/hold")
+def hold_bot(kind: str, bot: str, reason: str):
+    """Keep one bot, or a fund or stock portfolio by its id, from trading."""
+    try:
+        return {"held": stops.hold(service, kind, bot, reason)}
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+
+
 @app.post("/api/stops/undo")
 def undo_stop(reason: str = "", kind: str = "", bot: str = ""):
     """Let a whole group, named by its reason, or one bot trade again."""

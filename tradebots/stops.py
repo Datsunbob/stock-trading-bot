@@ -69,6 +69,19 @@ def apply(service, price) -> int:
     return len(new)
 
 
+KINDS = ("daily", "fast", "catalyst", "fund", "stock")
+
+
+def hold(service, kind, bot, reason) -> int:
+    """Keep one bot from trading until it is let go again with undo."""
+    if kind not in KINDS or not bot or not reason:
+        raise ValueError(f"name a kind ({', '.join(KINDS)}), a bot and a reason")
+    with service.store.write() as db:
+        n = db.execute("insert or ignore into stops values(?,?,?,?,?)", (kind, bot, reason, datetime.now(NY).isoformat(timespec="seconds"), 0.0)).rowcount
+    mark(service)
+    return n
+
+
 def undo(service, reason="", kind="", bot="") -> int:
     if not (reason or (kind and bot)):
         raise ValueError("name a reason or one bot")
