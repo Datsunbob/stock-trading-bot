@@ -25,7 +25,7 @@ from .stock_desk import StockDesk
 from .data import NY
 from .engine import LEVERAGED_BOOK, LONG_BOOK
 from .news_desk import NewsDesk
-from .repair import from_real_start, repair
+from .repair import from_real_start, open_ratios, repair
 from .research import VERSION, choose_universe, confirm_on_five_minutes, load_outlook, pick_bots, research, terms_at
 from .strategies import BY_ID, STRATEGIES
 from .trader import Desk, Store
@@ -69,32 +69,7 @@ class Service:
         return [VERSION, 0 if outlook is None else int(pd.util.hash_pandas_object(outlook).sum() % 2**53)]
 
     async def open_ratios(self, daily):
-        """First-five-minute average over the recorded open, per ticker and day. Kept on disk, so a normal night
-        fetches one day. A ratio does not change when history is re-adjusted later."""
-        path = config.DATA_DIR / "opens.json"
-        known = json.loads(path.read_text()) if path.exists() else {}
-        want = {}
-        for t, b in daily.items():
-            have = known.setdefault(t, {})
-            for d in b["date"][-int(252 * config.YEARS + 260):]:
-                if str(int(d)) not in have:
-                    want.setdefault(int(d), []).append(t)
-        gate, left = asyncio.Semaphore(4), [len(want)]
-
-        async def one(day, tickers):
-            async with gate:
-                got = await data.fetch_open_averages(self.client, tickers, day)
-            for t in tickers:
-                i = np.searchsorted(daily[t]["date"], day)
-                known[t][str(day)] = round(got[t] / float(daily[t]["o"][i]), 6) if t in got else 1.0
-            left[0] -= 1
-            self.status["job"] = f"Checking opening prices: {left[0]:,} days to go"
-            if left[0] % 50 == 0:  # a restart loses little
-                path.write_text(json.dumps(known))
-
-        await asyncio.gather(*(one(d, t) for d, t in want.items()))
-        await asyncio.to_thread(path.write_text, json.dumps(known))
-        return {t: {int(d): k for d, k in v.items()} for t, v in known.items()}
+        return await open_ratios(self.client, daily, lambda job: self.status.update(job=job))
 
     async def five_minutes(self, tickers):
         """5-minute history for these tickers, kept on disk for a week."""

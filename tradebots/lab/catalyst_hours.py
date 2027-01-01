@@ -106,7 +106,7 @@ async def month(desk, client, names, y, m, path, usual):
             rows += filings.rows(desk.filings, *span) + read_rows(desk.archive(*(x.timestamp() for x in span)), names)
     news = defaultdict(list)
     for ts, s, reading, _ in sorted(rows, key=lambda r: r[0]):
-        if not FUNDS.search(names[s]):
+        if s in names and not FUNDS.search(names[s]):  # a cached filing can name a stock that has left the list since
             news[s].append((ts, reading))
     first, now = datetime(y, m, 1, tzinfo=NY), datetime.now(NY)
     last = min(datetime(y + m // 12, m % 12 + 1, 1, tzinfo=NY), now - timedelta(minutes=16))

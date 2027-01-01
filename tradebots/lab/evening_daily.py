@@ -9,7 +9,7 @@ import json
 import logging
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import replace
-from datetime import datetime
+from datetime import datetime, timedelta
 from multiprocessing import get_context
 from pathlib import Path
 
@@ -19,6 +19,8 @@ from numba import njit
 
 from .. import config, data, falls
 from ..engine import BORROW_RATE, MARGIN_RATE, leverage, liquidation_price, run_day, simulate
+from ..config import NY
+from ..repair import from_real_start, open_ratios, repair
 from ..research import periods, terms_at
 from ..strategies import BY_ID, Bars
 from . import evening
@@ -130,7 +132,10 @@ async def study(root):
     folder.mkdir(exist_ok=True)
     bots = pd.read_csv(Path(__file__).parent / "daily_pairs.csv", keep_default_na=False)
     tickers = sorted(bots.ticker.unique())
-    raw = await data.fetch_daily(sorted({*tickers, "SPY"}), datetime(datetime.now().year - 8, 1, 1))
+    raw = await data.fetch_daily(sorted({*tickers, "SPY"}), datetime.now(NY) - timedelta(days=int(365.25 * (config.YEARS + 1.2))))
+    raw = {t: from_real_start(t, b) for t, b in raw.items()}
+    async with data.new_client(60) as client:          # the same repairs of wrong opening prices as the live service
+        raw, fixes = repair(raw, await open_ratios(client, raw, lambda job: log.info(job) if job.endswith("00 days to go") else None))
     tickers = [t for t in tickers if t in raw]
     want, tier = {}, {}
     groups = bots.drop_duplicates("ticker").set_index("ticker").group
