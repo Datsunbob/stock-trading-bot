@@ -1,0 +1,92 @@
+{
+ "bots": [
+  {
+   "plan": "both-upgrade-range-2R-day-100",
+   "size": 0.5,
+   "test": {
+    "pnl": 109.3,
+    "regular": 70.9,
+    "worst": 0.043,
+    "trades": 71,
+    "spy": 1480
+   }
+  },
+  {
+   "plan": "both-upgrade-range-2R-hold-100",
+   "size": 0.5,
+   "test": {
+    "pnl": 101.8,
+    "regular": 65.4,
+    "worst": 0.043,
+    "trades": 71,
+    "spy": 1480
+   }
+  },
+  {
+   "plan": "both-upgrade-range-1.5R-hold-100",
+   "size": 0.5,
+   "test": {
+    "pnl": 100.1,
+    "regular": 64.0,
+    "worst": 0.043,
+    "trades": 71,
+    "spy": 1480
+   }
+  },
+  {
+   "plan": "both-upgrade-range-1.5R-day-100",
+   "size": 0.5,
+   "test": {
+    "pnl": 97.9,
+    "regular": 59.4,
+    "worst": 0.043,
+    "trades": 71,
+    "spy": 1480
+   }
+  },
+  {
+   "plan": "both-upgrade-range-2R-day-50",
+   "size": 0.5,
+   "test": {
+    "pnl": 82.3,
+    "regular": 35.3,
+    "worst": 0.034,
+    "trades": 71,
+    "spy": 1480
+   }
+  },
+  {
+   "plan": "both-upgrade-range-1.5R-hold-50",
+   "size": 0.5,
+   "test": {
+    "pnl": 74.4,
+    "regular": 26.0,
+    "worst": 0.034,
+    "trades": 71,
+    "spy": 1480
+   }
+  },
+  {
+   "plan": "both-upgrade-range-2R-hold-50",
+   "size": 0.5,
+   "test": {
+    "pnl": 74.4,
+    "regular": 27.5,
+    "worst": 0.034,
+    "trades": 71,
+    "spy": 1480
+   }
+  },
+  {
+   "plan": "both-upgrade-range-1.5R-day-50",
+   "size": 0.5,
+   "test": {
+    "pnl": 73.7,
+    "regular": 23.3,
+    "worst": 0.034,
+    "trades": 71,
+    "spy": 1480
+   }
+  }
+ ]
+}

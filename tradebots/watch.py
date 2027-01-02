@@ -51,6 +51,9 @@ def running(service, price) -> list:
     for r in longer.page()["rows"] if longer else []:
         if r["started"] and not r["stopped"]:
             out.append(("longer", r["id"], r["name"] + ", early and after hours", r["equity"], r["test"]["worst"]))
+    for r in service.catalyst_late.page()["rows"] if hasattr(service, "catalyst_late") else []:
+        if (r["trades"] or r["holding"]) and not r["stopped"]:  # they pause themselves at 67%
+            out.append(("catalyst_late", r["id"], r["name"], r["equity"], r["test"]["worst"]))
     news = getattr(service, "signals", None)
     if news is not None and news.rules:
         for k, b in news.s.items():

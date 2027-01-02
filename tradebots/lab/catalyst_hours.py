@@ -106,7 +106,9 @@ async def curves(pace, client, path, years) -> dict:
                         got[k].append(np.cumsum(part(b, i, j)["v"]) / b["v"].sum())
             out[str(y)] = [np.maximum(np.median(g, 0), 1e-6).round(7).tolist() for g in got]
             log.info("CATX usual volume %d: early %.4f, evening %.4f of the day", y, out[str(y)][0][-1], out[str(y)][1][-1])
-        path.write_text(json.dumps(out))
+        tmp = path.with_suffix(".tmp")
+        tmp.write_text(json.dumps(out))
+        tmp.replace(path)
     return {int(k): [np.array(x) for x in v] for k, v in json.loads(path.read_text()).items()}
 
 
@@ -121,7 +123,7 @@ def session_setups(s, b, stat, news, weak, start, last, curve) -> list:
     return out
 
 
-async def month(desk, client, names, y, m, path, usual):
+async def month(desk, client, names, y, m, path, usual, seeds=SEEDS):
     """Like CatalystDesk._month, for the early and evening sessions, on whole-market prices."""
     from .. import filings
     from ..catalyst_desk import NEWS_FROM
@@ -191,7 +193,7 @@ async def month(desk, client, names, y, m, path, usual):
         out = [x for x in out if any(g <= GAP for g in x[2].values())]  # also drops stocks with no quote
         prev = [{s: p[0]["prev"] for s, p in x.items()} for x in picks]
         chance = []
-        for seed in range(SEEDS):
+        for seed in range(seeds):
             items = list(random_times(out, whole, prev, np.random.default_rng([number(d), seed])))
             own = await priced([(x, w) for x, w, _ in items])
             chance.append(sorted([(x, w, {k: g if k in can else np.nan for k, g in gaps.items()}) for (x, w, gaps), (_, _, can) in zip(own, items)], key=lambda x: x[0].bar))
@@ -243,11 +245,13 @@ class Trader(cat.Account):
             cat.COST = keep
 
 
-def run(plan, days, extra, size=1.0, feed="paid") -> dict:
-    """days: the regular test's days. extra: {day: this module's day}, or {} for regular hours only, which must match cat.run."""
+def run(plan, days, extra, size=1.0, feed="paid", off=()) -> dict:
+    """days: the regular test's days. extra: {day: this module's day}, or {} for regular hours only, which must match cat.run.
+    off: days on which the bot is paused: it buys nothing and sells what it holds at the first regular price."""
     a, curve, own = Trader(plan), [], {}            # own: {stock: (day bought, half gap or None for a regular-hours trade)}
     for d in days:
         today, n, e = d["day"], d["n"], extra.get(d["day"])
+        a.stopped = "paused" if today in off else ""
         a.new_day(2 if today < 20240528 else 1)
         todo, k, more, j = d["setups"], 0, e["setups"] if e else [], 0
         close = PRE + n
@@ -381,7 +385,7 @@ def run(plan, days, extra, size=1.0, feed="paid") -> dict:
                     if not (plan.hold and p["can_hold"] and seen >= p["entry"] + p["risk"]):
                         p.update(sell=i + 1, sell_day=today, sell_why="19:45")
         curve.append(a.equity())
-    return {"curve": np.array(curve), "log": a.log, "halted": a.s["halted"]}
+    return {"curve": np.array(curve), "log": a.log, "halted": a.s["halted"], "open": a.s["open"]}
 
 
 def _test(job):

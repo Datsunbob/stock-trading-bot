@@ -116,7 +116,9 @@ async def curves(desk, client, path, years) -> dict:
             shares = np.array(shares)
             out[str(y)] = np.median(np.cumsum(shares, 1) / np.array(totals)[:, None], 0).round(4).tolist()
             log.info("NEWS volume pattern for %d from %d stock-days: %s", y, len(shares), out[str(y)][::13])
-        path.write_text(json.dumps(out))
+        tmp = path.with_suffix(".tmp")
+        tmp.write_text(json.dumps(out))
+        tmp.replace(path)
     return {int(k): np.array(v) for k, v in json.loads(path.read_text()).items()}
 
 

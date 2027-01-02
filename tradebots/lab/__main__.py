@@ -118,6 +118,8 @@ def main(stage):
         asyncio.run(extended2.study(config.DATA_DIR / "lab"))
     elif stage == "rehearse":      # the live early and after-hours desk on real minutes, against the long test's saved ones
         asyncio.run(rehearse())
+    elif stage == "rehearse_late":  # the live early and evening catalyst desk on real news and prices, against the long test's saved days
+        asyncio.run(rehearse_late())
     elif stage == "late_volume":   # does a decision day's volume from after 16:30 change what the evening portfolios buy?
         from ..feed import KNOWN
         from ..stock_desk import VARIANTS
@@ -185,6 +187,43 @@ def main(stage):
         seconds.report(seconds.study(folder, asyncio.run(seconds.prepare(folder))))
     elif stage == "rounds":
         rounds(*asyncio.run(collect()))
+
+
+async def rehearse_late(start="2026-12-07", end="2026-12-30"):
+    import tempfile
+    from datetime import date
+    from pathlib import Path
+    from .. import catalyst as cat, catalyst_late as cl, stops
+    from ..catalyst_desk import _load
+    from ..trader import Store
+    cl.START = date.fromisoformat(start)
+    home = Path(tempfile.mkdtemp())
+    store = Store(home / "x.db")
+    store.db.executescript(stops.SCHEMA)
+    desk, root = cl.CatalystLate(store, home / "late"), config.DATA_DIR / "lab"
+    import shutil
+    had = [f for f in (root / "catalyst2").glob("raw_2026*.json.gz")]
+    for f in had:
+        shutil.copy2(f, desk.folder / f.name)    # the headlines the long test read; a month read before it ended is read again
+    log.info("LATE months of news at hand: %s", sorted(f.name for f in had))
+    began = time.time()
+    async with data.new_client(60) as client:
+        await desk.collect(client, date.fromisoformat(end))
+    desk.replay()
+    keep = lambda days: [d for d in days if cl.number(cl.START) <= d["day"] <= cl.number(date.fromisoformat(end))]
+    a = keep(_load([root / "catalyst2" / f"days_202612_v2.pkl.gz"]))
+    b = {d["day"]: d for d in keep(_load([root / "catalyst_hours" / "ext2_202612.pkl.gz"]))}
+    mine = [len(d["setups"]) for d in desk.days["regular"].values()], [len(d["setups"]) for d in desk.days["extra"].values()]
+    log.info("LATE collected in %.0f s, setups live %s %s, test %s %s", time.time() - began, *mine, [len(d["setups"]) for d in a], [len(d["setups"]) for d in b.values()])
+    off, n = [], [0, 0]
+    for p in cat.PLANS:                          # every rule, so the comparison rests on many trades
+        for size in (.5, 1.0):
+            x = cl.test.run(p, cl.joined(desk.days["regular"]), {d["day"]: d for d in cl.joined(desk.days["extra"])}, size, "free")
+            y = cl.test.run(p, a, b, size, "free")
+            off.append(float(x["curve"][-1] - y["curve"][-1]))
+            n[0] += len(x["log"]); n[1] += len(y["log"])
+    log.info("LATE %d runs, largest difference $%.2f, %d over $1, trades %s", len(off), max(map(abs, off)), sum(abs(x) > 1 for x in off), n)
+    log.info("LATE page %s", json.dumps([{k: r[k] for k in ("id", "live_pnl", "trades", "holding")} for r in desk.page()["rows"]]))
 
 
 async def rehearse(start="2026-12-07"):

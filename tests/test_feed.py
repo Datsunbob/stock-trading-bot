@@ -14,6 +14,7 @@ def whole(service):  # noqa: F811
     service.index = SimpleNamespace(s={"a": {"start": "2026-12-29T09:31"}}, page=lambda: {"rows": [fund, fund | {"id": "hold-SPY", "group": "control", "seven": {"ret": 1.4, "mdd": .3}}]})
     service.evening = SimpleNamespace(page=lambda: {"rows": [{"id": "evening:a", "name": "A fund", "test": {"pnl": 500.0, "spy": 900.0, "worst": 20.0}, "live_pnl": 0.0, "stopped": "", "live_trades": 0, "holding": [], "next": None, "started": None}]})
     service.evening_stocks = SimpleNamespace(page=lambda: {"rows": [{"id": "evening-stock:a", "name": "A portfolio", "test": {"pnl": 500.0, "spy": 900.0, "worst": 20.0}, "live_pnl": 0.0, "stopped": "", "live_trades": 0, "holding": [], "next": None, "started": None}]})
+    service.catalyst_late = SimpleNamespace(page=lambda: {"rows": []})
     service.longer = SimpleNamespace(page=lambda: {"rows": [{"id": "longer:SPY:60:long:S03", "name": "SPY 60m A rule", "ticker": "SPY", "minutes": 60, "book": "long", "test": {"pnl": 500.0, "spy": 900.0, "worst": .2}, "equity": 1001.0, "trades": 1, "side": 0, "stopped": "", "started": 1798750000.0, "last_trade": 1798750000.0}]})
     service.signals = SimpleNamespace(s={}, page=lambda: {"bots": [{"id": "matrix", "pnl": 0.0, "closed": 0, "holds": [], "rule": {}}]})
     service.stocks = SimpleNamespace(s={}, page=lambda: {"rows": []})

@@ -16,8 +16,8 @@ from .engine import LONG_BOOK
 
 KNOWN = json.loads((Path(__file__).parent / "feed_static.json").read_text())
 TOP = 300
-DAILY, SECONDS, MINUTES, HOURS, CATALYST, FUNDS, EVENING, NEWS, STOCKS, LONGER, EVENING_STOCKS = ("Daily bots", "Fast bots, under 1 minute", "Fast bots, 1 to 30 minutes", "Fast bots, 45 minutes to 4 hours", "Catalyst bots", "Fund bots", "Fund bots, evening", "News bots", "Stock portfolios", "Fast bots, early and after hours", "Stock portfolios, evening")
-ORDER = [DAILY, HOURS, LONGER, MINUTES, SECONDS, CATALYST, FUNDS, EVENING, NEWS, STOCKS, EVENING_STOCKS]
+DAILY, SECONDS, MINUTES, HOURS, CATALYST, FUNDS, EVENING, NEWS, STOCKS, LONGER, EVENING_STOCKS, CATALYST_LATE = ("Daily bots", "Fast bots, under 1 minute", "Fast bots, 1 to 30 minutes", "Fast bots, 45 minutes to 4 hours", "Catalyst bots", "Fund bots", "Fund bots, evening", "News bots", "Stock portfolios", "Fast bots, early and after hours", "Stock portfolios, evening", "Catalyst bots, early and evening")
+ORDER = [DAILY, HOURS, LONGER, MINUTES, SECONDS, CATALYST, CATALYST_LATE, FUNDS, EVENING, NEWS, STOCKS, EVENING_STOCKS]
 
 
 def unix(x):
@@ -100,6 +100,9 @@ def bots(service, price) -> list:
     for r in service.evening_stocks.page()["rows"]:
         t = r["test"]
         add(r["id"], r["name"] + ", evening", EVENING_STOCKS, r["stopped"], unix(r["started"]), config.BOT_CASH + r["live_pnl"], r["live_trades"], r["holding"], None, _test(t["pnl"], t["spy"], t["worst"], True, config.YEARS, "agree", day))
+    for r in service.catalyst_late.page()["rows"]:
+        t = r["test"]
+        add(r["id"], f"Catalyst: {r['name']}", CATALYST_LATE, r["stopped"], None, r["equity"], r["trades"], r["holding"], r["last_trade"], _test(t["pnl"], t["spy"], round(100 * t["worst"], 1), True, config.YEARS, "agree", day))
     for r in service.longer.page()["rows"]:
         t = r["test"]
         add(r["id"], f"{r['ticker']} {fast.label(60 * r['minutes'])} with early and after hours, {r['name'].split(' ', 2)[2].replace('-day', '-candle')}, {book(r['book'])}", LONGER, r["stopped"], unix(r["started"]), r["equity"], r["trades"], r["side"], r["last_trade"], _test(t["pnl"], t["spy"], round(100 * t["worst"], 1), True, config.YEARS, "agree", day))
